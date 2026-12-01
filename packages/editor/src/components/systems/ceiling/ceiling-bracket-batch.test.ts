@@ -28,6 +28,7 @@ import {
 
 type AttributesBackend = {
   createAttribute(): void
+  destroyAttribute(): void
   updateAttribute(attribute: BufferAttribute): void
 }
 const Attributes = UntypedAttributes as new (
@@ -371,6 +372,7 @@ test('WebGPU attribute updates skip resting frames and upload only written slots
   const attributes = new Attributes(
     {
       createAttribute() {},
+      destroyAttribute() {},
       updateAttribute(attribute: BufferAttribute) {
         uploads.push({ attribute, ranges: attribute.updateRanges.map((range) => ({ ...range })) })
         attribute.clearUpdateRanges()
