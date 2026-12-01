@@ -1,0 +1,16 @@
+// E-002: viewer and editor dispatch through nodeRegistry. This rule checks switches on
+// `<expr>.type`, `nodeType` or `nodeKind` whose own cases name a kind shipped by the editor.
+// The architecture plugin test exercises every built-in and the trees plugin namespace.
+language js
+
+JsSwitchStatement(discriminant = $discriminant, cases = $cases) where {
+  $discriminant <: r"^[\s(]*(?:[\s\S]*\.type|nodeType|nodeKind)[\s)!]*(?:\s(?:as|satisfies)\s[\s\S]+)?$",
+  $cases <: contains bubble JsCaseClause(test = $label) where {
+    $label <: r"^['\"](?:block|box-vent|building|cabinet|cabinet-module|ceiling|chimney|column|construction-dimension|cupola|door|dormer|downspout|duct-fitting|duct-segment|duct-terminal|elevator|eyebrow-vent|fence|fence-gate|fence-opening|floor-opening|guide|gutter|hvac-equipment|imported-mesh|item|lean-to-extension|level|lineset|liquid-line|measurement|pipe-fitting|pipe-segment|pipe-trap|procedural-item|ridge-vent|roof|roof-segment|scan|separator|shelf|site|skylight|slab|solar-panel|spawn|stair|stair-segment|structural-grid|trees:[a-z][a-z0-9-]*|turbine-vent|unit|wall|window|zone)['\"]$",
+    register_diagnostic(
+      span = $label,
+      message = "Put per-kind behavior on the owning NodeDefinition and read its fields or capabilities through nodeRegistry.get(node.type). See DECISIONS.md E-002.",
+      severity = "error"
+    )
+  } until JsSwitchStatement()
+}

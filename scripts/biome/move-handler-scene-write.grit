@@ -1,0 +1,30 @@
+// E-007: a `:move` handler runs on every pointer move, so it must not write useScene. The handler
+// is inline, or a variable or function of the same file; a variable's whole initializer is
+// searched, so `useCallback(…)` / `useMemo(…)` wrappers are covered.
+language js
+
+pattern scene_write() {
+  JsCallExpression(callee = $callee) where {
+    $callee <: r"^(?:[\s\S]*\.)?(?:(?:create|update|delete)Nodes?|setNode|applyNodeChanges)$|^useScene\.setState$"
+  }
+}
+
+`$emitter.on($event, $handler)` as $call where {
+  $event <: r"^(?:['\"][\w:-]+:move['\"]|`[^`]+:move`)(?:\s+as\s+[\s\S]+)?$",
+  or {
+    $handler <: contains scene_write(),
+    $program <: contains JsVariableDeclarator(id = $id, initializer = $init) where {
+      $id <: $handler,
+      $init <: contains scene_write()
+    },
+    $program <: contains JsFunctionDeclaration(id = $id, body = $body) where {
+      $id <: $handler,
+      $body <: contains scene_write()
+    }
+  },
+  register_diagnostic(
+    span = $call,
+    message = "Preview pointer moves through useLiveNodeOverrides or useLiveTransforms and write the scene once on commit. Scene node writes on each pointer move notify all subscribers to the nodes map. See DECISIONS.md E-007 and wiki/architecture/tools.md.",
+    severity = "error"
+  )
+}

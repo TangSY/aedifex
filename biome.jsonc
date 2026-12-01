@@ -287,6 +287,59 @@
       "includes": ["packages/core/src/agent-operations/**/*.ts", "!**/*.test.ts"],
       "plugins": ["./scripts/biome/raw-scene-enumeration.grit"]
     },
+    // Pinpoint known legacy files. The architecture plugin test verifies that their diagnostic
+    // counts only shrink, and that each scoped rule still rejects new violations.
+    {
+      "includes": [
+        "packages/viewer/src/**",
+        "packages/editor/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/__tests__/**",
+        "!packages/editor/src/components/ai/ai-scene-serializer.ts",
+        "!packages/editor/src/lib/geometry-script/author.ts",
+        "!packages/editor/src/lib/point-ask/suggestions.ts",
+        "!packages/editor/src/lib/print-feature-thickness.ts"
+      ],
+      "plugins": ["./scripts/biome/kind-switch.grit"]
+    },
+    {
+      "includes": [
+        "packages/nodes/src/**",
+        "packages/editor/src/**",
+        "packages/plugin-trees/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/__tests__/**",
+        "!packages/nodes/src/door/tool.tsx"
+      ],
+      "plugins": ["./scripts/biome/move-handler-scene-write.grit"]
+    },
+    {
+      "includes": [
+        "packages/nodes/src/**",
+        "packages/editor/src/**",
+        "packages/plugin-trees/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/__tests__/**",
+        "!packages/editor/src/components/editor/floorplan-panel.tsx",
+        "!packages/editor/src/components/tools/elevator/move-elevator-tool.tsx",
+        "!packages/nodes/src/box-vent/move-tool.tsx",
+        "!packages/nodes/src/building/move-tool.tsx",
+        "!packages/nodes/src/chimney/move-tool.tsx",
+        "!packages/nodes/src/cupola/move-tool.tsx",
+        "!packages/nodes/src/eyebrow-vent/move-tool.tsx",
+        "!packages/nodes/src/gutter/move-tool.tsx",
+        "!packages/nodes/src/ridge-vent/move-tool.tsx",
+        "!packages/nodes/src/shared/path-segment-affordance.ts",
+        "!packages/nodes/src/shared/polygon-centroid-move.ts",
+        "!packages/nodes/src/skylight/move-tool.tsx",
+        "!packages/nodes/src/solar-panel/move-tool.tsx",
+        "!packages/nodes/src/turbine-vent/move-tool.tsx"
+      ],
+      "plugins": ["./scripts/biome/shift-snap-bypass.grit"]
+    },
     // T-001: tests go through package exports. `warn` while ~50 existing tests still reach into
     // another package's src/ (mostly nodes tests driving editor internals, and shared core
     // fixtures); becomes an error once that count reaches zero. The two mounted-scene fixtures are
