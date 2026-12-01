@@ -5,6 +5,7 @@ import {
   type AnyNodeId,
   type BuildingNode,
   type CameraControlFrameEvent,
+  type CameraPose,
   type CeilingNode,
   CeilingNode as CeilingNodeSchema,
   type ColumnNode,
@@ -123,6 +124,7 @@ import {
 } from '../../lib/keyboard-pan'
 import { measurementHint, parseMeasurement } from '../../lib/measurement-parser'
 import { formatLinearMeasurement, linearUnitToMeters } from '../../lib/measurements'
+import { POINT_ASK_CURSOR } from '../../lib/point-ask/types'
 import {
   createGuideScaleReference,
   formatReferenceScaleLabel,
@@ -173,6 +175,7 @@ import useInteractionScope, {
   useReshapingNode,
 } from '../../store/use-interaction-scope'
 import usePlacementPreview from '../../store/use-placement-preview'
+import { usePointAsk } from '../../store/use-point-ask'
 import { usePrecisePlacement } from '../../store/use-precise-placement'
 import { expandSessionSelectionForNode } from '../../store/use-session-groups'
 import { useStairBuildPreview } from '../../store/use-stair-build-preview'
@@ -262,6 +265,11 @@ import {
   useFloorplanCameraSyncBridge,
 } from './floorplan-camera-sync'
 import { FloorplanCompassButton } from './floorplan-compass-button'
+import {
+  captureFloorplanSvgCrop,
+  setEditorFloorplanContext,
+  setEditorFloorplanPoseHandler,
+} from './floorplan-context-bridge'
 import {
   canApplyFloorplanNavigationSync,
   canZoomFloorplanDuringNavigation,
@@ -10943,12 +10951,18 @@ export function FloorplanPanel({
 
   const handleSvgPointerMove = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
-      if (roomPickingEnabled() && !(event.target as Element).closest('.floorplan-registry-entry')) {
+      const pointing = usePointAsk.getState().active
+      if (
+        !pointing &&
+        roomPickingEnabled() &&
+        !(event.target as Element).closest('.floorplan-registry-entry')
+      ) {
         const point = getPlanPointFromClientPoint(event.clientX, event.clientY)
         if (point)
           hoverRoomFromHit(resolvePlanRoomHit(null, point), getSelectionModifierKeys(event), null)
       }
       if (
+        !pointing &&
         hasFloorplanCursorIndicator &&
         !isSpacePanPressed &&
         !panStateRef.current &&
@@ -11334,6 +11348,175 @@ export function FloorplanPanel({
           : palette.cursor
   const floorplanNavigationCursor =
     isPanning || isRotatingFloorplan ? 'grabbing' : isSpacePanPressed ? 'grab' : null
+  const pointAskActive = usePointAsk((state) => state.active)
+  const [pendingCommentPose, setPendingCommentPose] = useState<CameraPose | null>(null)
+  useLayoutEffect(() => {
+    setEditorFloorplanPoseHandler(setPendingCommentPose)
+    return () => setEditorFloorplanPoseHandler(null)
+  }, [])
+  useEffect(() => {
+    if (!(pendingCommentPose && isFloorplanOpen)) return
+    const pose = pendingCommentPose
+    const dx = pose.position[0] - pose.target[0]
+    const dy = pose.position[1] - pose.target[1]
+    const dz = pose.position[2] - pose.target[2]
+    const angle =
+      Math.hypot(dx, dz) > 1e-4
+        ? floorplanRotationFromCameraAzimuth(
+            Math.atan2(dx, dz),
+            latestFloorplanUserRotationDegRef.current,
+          )
+        : latestFloorplanUserRotationDegRef.current
+    const width =
+      pose.viewWidth ??
+      (pose.projection === 'perspective'
+        ? Math.max(
+            0.6,
+            2 *
+              Math.hypot(dx, dy, dz) *
+              Math.tan(((pose.fov ?? 50) * Math.PI) / 360) *
+              svgAspectRatio,
+          )
+        : undefined)
+    const center = worldToFloorplanLocalPoint(
+      pose.target[0],
+      pose.target[2],
+      buildingPosition,
+      buildingRotationY,
+    )
+    discardFloorplanNavigationSyncPresentation()
+    latestViewportRef.current ??= latestFittedViewportRef.current
+    applyFloorplanNavigationView(center, angle, width, {
+      clampViewWidth: false,
+      smooth: framingAnimates(),
+    })
+    publishFloorplanNavigationPose(center, angle, width)
+    setPendingCommentPose(null)
+  }, [
+    applyFloorplanNavigationView,
+    buildingPosition,
+    buildingRotationY,
+    discardFloorplanNavigationSyncPresentation,
+    isFloorplanOpen,
+    pendingCommentPose,
+    publishFloorplanNavigationPose,
+    svgAspectRatio,
+  ])
+
+  const planCommentState = useRef({
+    buildingPosition,
+    buildingRotationY,
+    floorplanGridWorldY,
+    getPlanPointFromClientPoint,
+    getFloorplanHitIdAtPoint,
+    backgroundColor: palette.surface,
+  })
+  planCommentState.current = {
+    buildingPosition,
+    buildingRotationY,
+    floorplanGridWorldY,
+    getPlanPointFromClientPoint,
+    getFloorplanHitIdAtPoint,
+    backgroundColor: palette.surface,
+  }
+  const hasPlan = isFloorplanOpen && (levelNode?.type === 'level' || hasAmbientBuildingLevel)
+  useLayoutEffect(() => {
+    const svg = svgRef.current
+    if (!(hasPlan && svg)) return
+    const getRect = () => {
+      const rect = svg.getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0 ? rect : null
+    }
+    const screenToWorld = (x: number, y: number): [number, number, number] | null => {
+      const plan = planCommentState.current
+      const point = plan.getPlanPointFromClientPoint(x, y)
+      if (!point) return null
+      const world = floorplanLocalToWorldPoint(
+        toPoint2D(point),
+        plan.buildingPosition,
+        plan.buildingRotationY,
+      )
+      return [world.x, plan.floorplanGridWorldY, world.z]
+    }
+    setEditorFloorplanContext({
+      svgElement: svg,
+      sceneElement: floorplanSceneRef.current,
+      getRect,
+      screenToWorld,
+      projectWorld: (world) => {
+        const matrix = floorplanSceneRef.current?.getScreenCTM()
+        if (!matrix || !getRect()) return { x: 0, y: 0, ok: false }
+        const plan = planCommentState.current
+        const local = worldToFloorplanLocalPoint(
+          world[0],
+          world[2],
+          plan.buildingPosition,
+          plan.buildingRotationY,
+        )
+        const point = svg.createSVGPoint()
+        point.x = toSvgX(local.x)
+        point.y = toSvgY(local.y)
+        const screen = point.matrixTransform(matrix)
+        return {
+          x: screen.x,
+          y: screen.y,
+          ok: Number.isFinite(screen.x) && Number.isFinite(screen.y),
+        }
+      },
+      cameraRay: (x, y) => {
+        const world = screenToWorld(x, y)
+        return world ? { origin: [world[0], world[1] + 50, world[2]], direction: [0, -1, 0] } : null
+      },
+      getCamera: () => {
+        const rect = getRect()
+        const viewport = latestViewportRef.current ?? latestFittedViewportRef.current
+        if (!(rect && viewport)) return null
+        const center = screenToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        if (!center) return null
+        const azimuth = cameraAzimuthFromFloorplanRotation(
+          latestFloorplanUserRotationDegRef.current,
+        )
+        return {
+          position: [
+            center[0] + Math.sin(azimuth) * 0.05,
+            center[1] + Math.max(20, viewport.width * 1.5),
+            center[2] + Math.cos(azimuth) * 0.05,
+          ],
+          target: center,
+          fov: 50,
+          aspect: rect.width / rect.height,
+          projection: 'orthographic',
+          viewWidth: viewport.width,
+        }
+      },
+      pickAtScreenPoint: (x, y) => {
+        const plan = planCommentState.current
+        const planPoint = plan.getPlanPointFromClientPoint(x, y)
+        if (!planPoint) return null
+        const world = floorplanLocalToWorldPoint(
+          toPoint2D(planPoint),
+          plan.buildingPosition,
+          plan.buildingRotationY,
+        )
+        const nodeId = plan.getFloorplanHitIdAtPoint(planPoint)
+        return {
+          nodeId,
+          roomZoneId: resolvePlanRoomHit(nodeId, planPoint)?.zoneId ?? null,
+          point: [world.x, plan.floorplanGridWorldY, world.z],
+          normal: [0, 1, 0],
+          planPoint,
+        }
+      },
+      getLevelY: () => planCommentState.current.floorplanGridWorldY,
+      isSpacePanPressed: () => floorplanSpacePanPressedRef.current,
+      captureCrop: (screenRect, options) =>
+        captureFloorplanSvgCrop(svg, screenRect, {
+          ...options,
+          backgroundColor: planCommentState.current.backgroundColor,
+        }),
+    })
+    return () => setEditorFloorplanContext(null)
+  }, [hasPlan])
   const isFloorplanNavigationOverlayVisible = isSpacePanPressed || isPanning || isRotatingFloorplan
   const pendingReferenceDisplayLength =
     parseReferenceScaleLength(referenceScaleValue, referenceScaleUnit, locale) ?? Number.NaN
@@ -11563,7 +11746,12 @@ export function FloorplanPanel({
             ref={svgRef}
             style={{
               cursor:
-                floorplanNavigationCursor ?? (referenceScaleDraft ? 'crosshair' : EDITOR_CURSOR),
+                floorplanNavigationCursor ??
+                (pointAskActive
+                  ? POINT_ASK_CURSOR
+                  : referenceScaleDraft
+                    ? 'crosshair'
+                    : EDITOR_CURSOR),
               overflow: 'visible',
             }}
             viewBox={`${presentationViewBox.minX} ${presentationViewBox.minY} ${presentationViewBox.width} ${presentationViewBox.height}`}
@@ -11667,7 +11855,7 @@ export function FloorplanPanel({
                 unitsPerPixel={floorplanUnitsPerPixel}
               />
 
-              {isMarqueeSelectionToolActive && (
+              {isMarqueeSelectionToolActive && !pointAskActive && (
                 <rect
                   fill="transparent"
                   height={presentationViewBox.height}

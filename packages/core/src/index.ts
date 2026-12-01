@@ -6,7 +6,12 @@ export type {
   PointCamera,
   PointContext,
   PointImage,
+  PointLegend,
+  PointRoom,
+  PointSegmentedImage,
   PointTarget,
+  PointVisible,
+  PointWorld,
 } from './agent-operations/point-context'
 export * from './commands/structure'
 export type {
@@ -351,11 +356,14 @@ export {
   roomFinishRole,
 } from './lib/plate-surface'
 export {
+  canEnrichPointAsk,
   hasPointAskHandler,
   type PointAskHandler,
+  type PointAskHandlerOptions,
   registerPointAskHandler,
   submitPointAsk,
   useHasPointAskHandler,
+  usePointAskCommentOnly,
 } from './lib/point-ask'
 export {
   area,

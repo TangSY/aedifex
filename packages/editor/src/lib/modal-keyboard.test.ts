@@ -41,6 +41,8 @@ function harness({
   }
   const defaults = {
     isModalKeyboardTarget,
+    pointAskOwnsPointer: () => false,
+    usePointAsk: { getState: () => ({ active: false }) },
     HTMLInputElement: class {},
     HTMLTextAreaElement: class {},
     HTMLElement: class {},

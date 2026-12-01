@@ -6,28 +6,55 @@ import type { PointAskSubmit, PointAskSubmitResult } from '../agent-operations/p
 // `useHasPointAskHandler` drives the toolbar button and the C key.
 
 export type PointAskHandler = (submit: PointAskSubmit) => Promise<PointAskSubmitResult>
+export type PointAskHandlerOptions = {
+  allowEnrichedRegions?: boolean | (() => boolean)
+  commentOnly?: boolean
+}
 
-const useHandlerStore = create<{ handler: PointAskHandler | null }>(() => ({ handler: null }))
+type Registration = { handler: PointAskHandler; options: PointAskHandlerOptions }
+
+const useHandlerStore = create<{ registration: Registration | null }>(() => ({
+  registration: null,
+}))
 
 /** The chat registers on mount; the returned function unregisters it (only its own registration). */
-export function registerPointAskHandler(handler: PointAskHandler): () => void {
-  useHandlerStore.setState({ handler })
+export function registerPointAskHandler(
+  handler: PointAskHandler,
+  options: PointAskHandlerOptions = {},
+): () => void {
+  const registration = { handler, options }
+  useHandlerStore.setState({ registration })
   return () => {
-    if (useHandlerStore.getState().handler === handler) useHandlerStore.setState({ handler: null })
+    if (useHandlerStore.getState().registration === registration) {
+      useHandlerStore.setState({ registration: null })
+    }
   }
 }
 
 export function useHasPointAskHandler(): boolean {
-  return useHandlerStore((state) => state.handler !== null)
+  return useHandlerStore((state) => state.registration !== null)
+}
+
+export function usePointAskCommentOnly(): boolean {
+  return useHandlerStore((state) => state.registration?.options.commentOnly === true)
 }
 
 export function hasPointAskHandler(): boolean {
-  return useHandlerStore.getState().handler !== null
+  return useHandlerStore.getState().registration !== null
+}
+
+export function canEnrichPointAsk(): boolean {
+  const allow = useHandlerStore.getState().registration?.options.allowEnrichedRegions
+  try {
+    return (typeof allow === 'function' ? allow() : allow) === true
+  } catch {
+    return false
+  }
 }
 
 /** Hands an ask to the registered handler; with none, the person is told it is unavailable. */
 export async function submitPointAsk(submit: PointAskSubmit): Promise<PointAskSubmitResult> {
-  const handler = useHandlerStore.getState().handler
+  const handler = useHandlerStore.getState().registration?.handler
   if (!handler)
     return {
       ok: false,
@@ -35,7 +62,29 @@ export async function submitPointAsk(submit: PointAskSubmit): Promise<PointAskSu
       message: 'Point and ask needs the chat, which is not available here.',
     }
   try {
-    return await handler(submit)
+    const { context } = submit
+    if (canEnrichPointAsk() || !(context?.inRegion?.visible || context?.image?.segmented)) {
+      return await handler(submit)
+    }
+    const { inRegion, image, ...point } = context
+    const ordinaryRegion = inRegion?.visible ? undefined : inRegion
+    const ordinaryImage = image
+      ? {
+          url: image.url,
+          dataUrl: image.dataUrl,
+          width: image.width,
+          height: image.height,
+          marked: image.marked,
+        }
+      : undefined
+    return await handler({
+      ...submit,
+      context: {
+        ...point,
+        ...(ordinaryRegion && { inRegion: ordinaryRegion }),
+        ...(ordinaryImage && { image: ordinaryImage }),
+      },
+    })
   } catch (error) {
     return {
       ok: false,

@@ -232,6 +232,8 @@ export interface SnapshotCapturedEvent {
 export interface ThumbnailGenerateEvent {
   projectId: string
   requestId?: string
+  /** The interactive shutter owns this request's lifetime and feedback. */
+  shutter?: { id: string; signal: AbortSignal }
   /** World-space pose for a standard capture without moving the viewport camera. */
   cameraPose?: SnapshotCapturePose
   captureMode?: 'standard' | 'viewport' | 'area'

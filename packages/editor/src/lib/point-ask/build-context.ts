@@ -26,7 +26,9 @@ export type BuildPointContextInput = {
   inRegion?: PointContext['inRegion']
   region?: PointContext['region']
   image?: PointContext['image']
+  anchor?: PointContext['anchor']
   suggestion?: string
+  viewport?: PointContext['viewport']
 }
 
 type Box = PointContextTarget['box']
@@ -86,9 +88,11 @@ export function buildPointContext(input: BuildPointContextInput): PointContext {
     level: { id: input.levelId, name: level?.name?.trim() || `Level ${level?.level ?? 0}` },
     targets,
     camera,
+    ...(input.anchor ? { anchor: input.anchor } : {}),
     ...(input.inRegion ? { inRegion: input.inRegion } : {}),
     ...(input.region ? { region: input.region } : {}),
     ...(input.image ? { image: input.image } : {}),
     ...(input.suggestion ? { suggestion: input.suggestion } : {}),
+    ...(input.viewport ? { viewport: input.viewport } : {}),
   }
 }

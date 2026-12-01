@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { PointAskSubmit } from '../agent-operations/point-context'
-import { hasPointAskHandler, registerPointAskHandler, submitPointAsk } from './point-ask'
+import {
+  canEnrichPointAsk,
+  hasPointAskHandler,
+  registerPointAskHandler,
+  submitPointAsk,
+} from './point-ask'
 
 // Point and ask is offered only where a host answers it (the open-source editor has no chat), and
 // an ask is never lost silently: no handler or a throwing one comes back as a reason in words.
@@ -51,5 +56,54 @@ describe('the point-ask handler', () => {
 
     expect(hasPointAskHandler()).toBe(true)
     offNew()
+  })
+
+  test('the host must authorize region pixel evidence at submit time, and the photo survives revocation', async () => {
+    let allowed = true
+    const received: PointAskSubmit[] = []
+    const off = registerPointAskHandler(
+      async (value) => {
+        received.push(value)
+        return { ok: true, retainPin: true }
+      },
+      { allowEnrichedRegions: () => allowed },
+    )
+    const context: PointAskSubmit['context'] = {
+      kind: 'scene-point',
+      version: 1,
+      askId: submit.askId,
+      capturedAt: new Date().toISOString(),
+      source: 'editor',
+      gesture: 'region',
+      level: { id: 'level_1', name: 'Level 1' },
+      targets: [],
+      camera: {
+        position: [1, 2, 3],
+        target: [0, 0, 0],
+        fov: 50,
+        aspect: 1,
+        projection: 'perspective',
+      },
+      inRegion: { ids: ['wall_1'], more: 0, visible: [{ id: 'wall_1', share: 1 }] },
+      image: {
+        dataUrl: 'photo',
+        width: 32,
+        height: 32,
+        marked: false,
+        segmented: { dataUrl: 'map', width: 32, height: 32 },
+      },
+    }
+    try {
+      expect(canEnrichPointAsk()).toBe(true)
+      expect(await submitPointAsk({ ...submit, context })).toEqual({ ok: true, retainPin: true })
+      expect(received[0]?.context.image?.segmented?.dataUrl).toBe('map')
+      allowed = false
+      await submitPointAsk({ ...submit, context })
+      expect(received[1]?.context.inRegion).toBeUndefined()
+      expect(received[1]?.context.image?.segmented).toBeUndefined()
+      expect(received[1]?.context.image?.dataUrl).toBe('photo')
+    } finally {
+      off()
+    }
   })
 })

@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { emitter, type SnapshotCapturedEvent, type SnapshotCaptureFailedEvent, type SnapshotCapturePose, type ThumbnailGenerateEvent } from '@aedifex/core'
+import {
+  emitter,
+  type SnapshotCapturedEvent,
+  type SnapshotCaptureFailedEvent,
+  type SnapshotCapturePose,
+  type ThumbnailGenerateEvent,
+} from '@aedifex/core'
 import { Euler, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import {
   applySnapshotCapturePose,
@@ -13,11 +19,15 @@ import {
 
 test('manual capture feedback ignores background requests and other projects', () => {
   const saved = { id: 'frame', url: 'https://example.test/frame.webp', width: 1920, height: 1080 }
-  expect(isOverlaySnapshotSave(undefined, 'project')).toBe(true)
-  expect(isOverlaySnapshotSave(saved, 'project')).toBe(true)
-  expect(isOverlaySnapshotSave({ ...saved, projectId: 'project' }, 'project')).toBe(true)
-  expect(isOverlaySnapshotSave({ ...saved, projectId: 'other' }, 'project')).toBe(false)
-  expect(isOverlaySnapshotSave({ ...saved, requestId: 'background' }, 'project')).toBe(false)
+  const shutter = { projectId: 'project', requestId: 'current' }
+  const matches = (event: Parameters<typeof isOverlaySnapshotSave>[0]['event']) =>
+    isOverlaySnapshotSave({ ...shutter, event })
+  expect(matches(undefined)).toBe(true)
+  expect(matches({ ...saved, projectId: 'project' })).toBe(true)
+  expect(matches({ ...saved, ...shutter })).toBe(true)
+  expect(matches({ ...saved, ...shutter, requestId: 'previous' })).toBe(false)
+  expect(matches({ ...saved, ...shutter, projectId: 'other' })).toBe(false)
+  expect(matches({ ...saved, requestId: 'current' })).toBe(false)
 })
 
 describe('capture scene restoration', () => {
@@ -471,5 +481,20 @@ describe('an ephemeral capture', () => {
       stored.push(frame)
     })
     expect(stored).toEqual([blob])
+  })
+
+  test('closing the shutter before readback discards the frame before it reaches the host', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const stored: Blob[] = []
+    await deliverSnapshot(
+      { shutter: { id: 'dismissed', signal: controller.signal } },
+      new Blob(['frame']),
+      cameraData,
+      (frame) => {
+        stored.push(frame)
+      },
+    )
+    expect(stored).toEqual([])
   })
 })

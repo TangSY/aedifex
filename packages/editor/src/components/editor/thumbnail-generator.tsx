@@ -42,6 +42,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { CanvasTarget, ClippingGroup, type WebGPURenderer } from 'three/webgpu'
 import { EDITOR_LAYER } from '../../lib/constants'
+import { takeIdPass } from '../../lib/enriched-capture/requests'
 import {
   applySnapshotCapturePose,
   captureSnapshotScene,
@@ -53,6 +54,7 @@ import {
 
 export interface SnapshotCameraData {
   requestId?: string
+  shutterRequestId?: string
   position: [number, number, number]
   quaternion?: [number, number, number, number]
   fov?: number
@@ -698,7 +700,8 @@ export const ThumbnailGenerator = ({ onThumbnailCapture }: ThumbnailGeneratorPro
 
   const generate = useCallback(
     async (event: ThumbnailGenerateEvent) => {
-      const { captureMode, cropRegion, standardSize, cameraPose, requestId, interior } = event
+      const { captureMode, cropRegion, standardSize, cameraPose, requestId, interior, shutter } =
+        event
       const snapLevels = event.snapLevels === true
       const transparent = event.transparent === true
       // A SHEET's capture asks for more than a
@@ -729,13 +732,13 @@ export const ThumbnailGenerator = ({ onThumbnailCapture }: ThumbnailGeneratorPro
         callback: !!onThumbnailCaptureRef.current,
       })
       await runSnapshotCapture(
-        requestId,
+        shutter?.id ?? requestId,
         isGenerating,
         async () => {
           const version = captureVersion.current
           const onCapture = onThumbnailCaptureRef.current
           if (!onCapture && !event.ephemeral) throw new Error('Snapshot storage is unavailable')
-          if (cameraPose && event.projectId !== useViewer.getState().projectId)
+          if ((cameraPose || shutter) && event.projectId !== useViewer.getState().projectId)
             throw new Error('The active project changed before capture')
           const perspectiveCamera = thumbnailCameraRef.current
           if (!perspectiveCamera) throw new Error('Snapshot camera is not ready')
@@ -884,6 +887,7 @@ export const ThumbnailGenerator = ({ onThumbnailCapture }: ThumbnailGeneratorPro
             const isOrtho = !cameraPose && mainCamera instanceof THREE.OrthographicCamera
             const cameraData: SnapshotCameraData = {
               ...(requestId && { requestId }),
+              ...(shutter && { shutterRequestId: shutter.id }),
               position: [pos.x, pos.y, pos.z],
               ...(cameraPose && {
                 quaternion: [...cameraPose.quaternion] as [number, number, number, number],
@@ -1068,7 +1072,8 @@ export const ThumbnailGenerator = ({ onThumbnailCapture }: ThumbnailGeneratorPro
               cameraData.resolution = { w: width, h: height }
               if (
                 version !== captureVersion.current ||
-                perspectiveCamera !== thumbnailCameraRef.current
+                perspectiveCamera !== thumbnailCameraRef.current ||
+                (shutter && event.projectId !== useViewer.getState().projectId)
               ) {
                 throw new Error('The scene changed during capture. Try again.')
               }
@@ -1081,14 +1086,36 @@ export const ThumbnailGenerator = ({ onThumbnailCapture }: ThumbnailGeneratorPro
               return
             }
 
+            const idPass = event.ephemeral ? takeIdPass(requestId) : null
+            const runIdPass = () => {
+              if (!idPass) return
+              if (captureMode !== 'area' || !cropRegion) {
+                idPass.fail('An id buffer needs an area capture')
+                return
+              }
+              const rect = gl.domElement.getBoundingClientRect()
+              idPass.run({
+                renderer: gl,
+                scene,
+                camera: thumbnailCamera,
+                target: cameraData.target,
+                width,
+                height,
+                cropRegion,
+                canvasRect: { left: rect.left, top: rect.top },
+              })
+            }
+
             const capturePromise = captureSnapshotScene((restore) => {
               setUp(restore)
               if (pipeline) {
                 trace('capture:start', { ortho: wantOrtho, pipeline: true, width, height })
                 advanceNodeFrame()
-                return atCaptureSize(gl as unknown as WebGPURenderer, width, height, () =>
+                const shot = atCaptureSize(gl as unknown as WebGPURenderer, width, height, () =>
                   pipeline.capture({ captureMode, cropRegion, standardSize: encodeSize, mime }),
                 )
+                runIdPass()
+                return shot
               }
               // a sheet's picture (or a supersampled one) is never drawn into
               // the live canvas the viewport shows
@@ -1110,6 +1137,7 @@ export const ThumbnailGenerator = ({ onThumbnailCapture }: ThumbnailGeneratorPro
               }
               trace('canvas:render', { ortho: wantOrtho })
               gl.render(scene, thumbnailCamera)
+              runIdPass()
               return undefined
             })
 
@@ -1207,7 +1235,7 @@ export const ThumbnailGenerator = ({ onThumbnailCapture }: ThumbnailGeneratorPro
             ) {
               throw new Error('The scene changed during capture. Try again.')
             }
-            if (cameraPose && event.projectId !== useViewer.getState().projectId) {
+            if ((cameraPose || shutter) && event.projectId !== useViewer.getState().projectId) {
               throw new Error('The active project changed during capture')
             }
             trace('callback', { bytes: blob.size })

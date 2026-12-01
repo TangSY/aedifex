@@ -23,6 +23,12 @@ msgstr "Floor {number}"
 msgid "core.level.groundFloor"
 msgstr "Ground floor"
 
+#: packages/editor/src/components/ui/action-menu/point-ask-button.tsx
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#: packages/editor/src/components/walkthrough-hud.tsx
+msgid "editor.actionMenu.pointAskButton.comment"
+msgstr "Comment"
+
 #: packages/editor/src/components/ui/build-panel/build-panel.tsx
 msgid "editor.buildPanel.advanced"
 msgstr "Advanced"
@@ -90,6 +96,52 @@ msgstr "Walls"
 #: packages/editor/src/components/editor/floorplan-mode-coordinator.tsx
 msgid "editor.clipboard.unadjustedOpenings"
 msgstr "Openings kept at their original positions: {count}. Check for overlap or an opening above the sloped wall."
+
+#: packages/editor/src/components/point-ask/bubble.tsx
+msgid "editor.pointAsk.bubble.colourMapCaptured"
+msgstr "Colour map & scene layers captured"
+
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.captureRegion"
+msgstr "Capture area and elements in view"
+
+#: packages/editor/src/components/point-ask/pins.tsx
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.close"
+msgstr "Close"
+
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.pick"
+msgstr "Pick an element"
+
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.pickRegion"
+msgstr "Capture an area"
+
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.place"
+msgstr "Place a comment"
+
+#: packages/editor/src/components/point-ask/bubble.tsx
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.post"
+msgstr "Post"
+
+#: packages/editor/src/components/point-ask/pins.tsx
+msgid "editor.pointAsk.comment.remove"
+msgstr "Remove comment"
+
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.send"
+msgstr "Send"
+
+#: packages/editor/src/components/point-ask/bubble.tsx
+msgid "editor.pointAsk.comment.write"
+msgstr "Write a comment"
+
+#: packages/editor/src/components/point-ask/mode-pill.tsx
+msgid "editor.pointAsk.modePill.clickOrDragToComment"
+msgstr "Click anywhere or drag an area to comment"
 
 #: packages/editor/src/components/tools/shared/precise-placement-input.tsx
 msgid "editor.precisePlacement.angle"

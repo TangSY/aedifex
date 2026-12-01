@@ -6,12 +6,15 @@ import {
   floorPlacedCollides,
   nodeRegistry,
   type TerrainVerb,
+  useAedifexI18n,
+  usePointAskCommentOnly,
   useScene,
 } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useIsMobile } from '../../../hooks/use-mobile'
+import { enrichedPointAskEnabled } from '../../../lib/point-ask/session'
 import {
   type ContextualShortcutHint,
   GROUP_MOVE_DRAG_LABEL,
@@ -68,6 +71,8 @@ import {
 import { snapContextOf } from '../../../lib/snapping-mode'
 import { cornerHintRows, useCornerSnapHint } from '../../../store/use-corner-snap-hint'
 import useEditor, { getActiveContinuationContext } from '../../../store/use-editor'
+import { usePointAsk } from '../../../store/use-point-ask'
+import { isViewVisible, VIEW_3D } from '../../../store/view-layout'
 import useInteractionScope, {
   useActiveHandleDrag,
   useMovingNode,
@@ -292,7 +297,15 @@ export const MEZZANINE_GESTURE_HINTS: Record<MezzanineGesture, ContextualShortcu
   ],
 }
 
-export function HelperManager() {
+export function HelperManager({ pointAsk }: { pointAsk?: { freeClick?: boolean } } = {}) {
+  const i18n = useAedifexI18n()
+  const commentOnly = usePointAskCommentOnly()
+  const commenting = usePointAsk((state) => state.active)
+  const composing = usePointAsk((state) => state.bubble !== null)
+  const commentCard = usePointAsk((state) =>
+    Boolean(state.cardFor && state.pins[state.cardFor]?.behavior === 'persistent'),
+  )
+  const hasModelViewport = useEditor((state) => isViewVisible(state, VIEW_3D))
   const mode = useEditor((s) => s.mode)
   const tool = useEditor((s) => s.tool)
   const terrainVerb = useEditor((s) => s.terrainVerb)
@@ -389,6 +402,29 @@ export function HelperManager() {
 
   // Helpers are keyboard-driven hints (Esc, R, etc.) — irrelevant on touch.
   if (isMobile) return null
+
+  if (commenting) {
+    if (commentCard) return null
+    const hints: ContextualShortcutHint[] = composing
+      ? [{ keys: ['Enter'], label: commentOnly
+          ? i18n._({ id: 'editor.pointAsk.comment.post', message: 'Post' })
+          : i18n._({ id: 'editor.pointAsk.comment.send', message: 'Send' }) }]
+      : [
+          { keys: ['Left click'], label: pointAsk?.freeClick
+            ? i18n._({ id: 'editor.pointAsk.comment.place', message: 'Place a comment' })
+            : i18n._({ id: 'editor.pointAsk.comment.pick', message: 'Pick an element' }) },
+          { keys: ['Drag'], label: hasModelViewport && enrichedPointAskEnabled()
+            ? i18n._({ id: 'editor.pointAsk.comment.captureRegion', message: 'Capture area and elements in view' })
+            : i18n._({ id: 'editor.pointAsk.comment.pickRegion', message: 'Capture an area' }) },
+        ]
+    hints.push({ keys: ['Esc'], label: i18n._({ id: 'editor.pointAsk.comment.close', message: 'Close' }) })
+    return (
+      <ContextualHelperPanel hints={hints} title={{
+        label: i18n._({ id: 'editor.actionMenu.pointAskButton.comment', message: 'Comment' }),
+        shortcut: 'C',
+      }} />
+    )
+  }
 
   // First-person walkthrough has its own HUD; editor shortcut hints (e.g. the
   // Ctrl multi-select hint — Ctrl is crouch there) don't apply while walking.

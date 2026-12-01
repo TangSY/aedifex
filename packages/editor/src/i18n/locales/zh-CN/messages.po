@@ -41,6 +41,15 @@ msgstr "{number} 层"
 msgid "core.level.groundFloor"
 msgstr "首层"
 
+# Source-Hash: af3f2a0025aa014b
+# Review: automatic
+# English: "Comment"
+#: packages/editor/src/components/ui/action-menu/point-ask-button.tsx
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#: packages/editor/src/components/walkthrough-hud.tsx
+msgid "editor.actionMenu.pointAskButton.comment"
+msgstr "批注"
+
 # Source-Hash: f571cb2d06ae01ae
 # Review: human
 # English: "Advanced"
@@ -161,6 +170,85 @@ msgstr "墙体"
 #: packages/editor/src/components/editor/floorplan-mode-coordinator.tsx
 msgid "editor.clipboard.unadjustedOpenings"
 msgstr "保留原位置的开口：{count} 个。请检查是否有重叠或开口超出斜墙顶端。"
+
+# Source-Hash: 39096017e54e1b02
+# Review: automatic
+# English: "Colour map & scene layers captured"
+#: packages/editor/src/components/point-ask/bubble.tsx
+msgid "editor.pointAsk.bubble.colourMapCaptured"
+msgstr "已捕获颜色图和场景图层"
+
+# Source-Hash: b2e0327cb4738599
+# Review: automatic
+# English: "Capture area and elements in view"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.captureRegion"
+msgstr "捕获区域及可见元素"
+
+# Source-Hash: d7cf5045c01b2eb9
+# Review: automatic
+# English: "Close"
+#: packages/editor/src/components/point-ask/pins.tsx
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.close"
+msgstr "关闭"
+
+# Source-Hash: f698f2ce47058aa6
+# Review: automatic
+# English: "Pick an element"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.pick"
+msgstr "选取元素"
+
+# Source-Hash: d5d7d2b0524d9d20
+# Review: automatic
+# English: "Capture an area"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.pickRegion"
+msgstr "捕获区域"
+
+# Source-Hash: bb87768279cc2a57
+# Review: automatic
+# English: "Place a comment"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.place"
+msgstr "添加批注"
+
+# Source-Hash: 5cc981e79d737694
+# Review: automatic
+# English: "Post"
+#: packages/editor/src/components/point-ask/bubble.tsx
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.post"
+msgstr "发布"
+
+# Source-Hash: b849186151a0a800
+# Review: automatic
+# English: "Remove comment"
+#: packages/editor/src/components/point-ask/pins.tsx
+msgid "editor.pointAsk.comment.remove"
+msgstr "移除批注"
+
+# Source-Hash: 31d32c960114af1d
+# Review: automatic
+# English: "Send"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.send"
+msgstr "发送"
+
+# Source-Hash: 3ba9ad4c49795d08
+# Review: automatic
+# English: "Write a comment"
+#: packages/editor/src/components/point-ask/bubble.tsx
+msgid "editor.pointAsk.comment.write"
+msgstr "撰写批注"
+
+# Source-Hash: c0276310a9eaec76
+# Review: automatic
+# English: "Click anywhere or drag an area to comment"
+#: packages/editor/src/components/point-ask/mode-pill.tsx
+msgid "editor.pointAsk.modePill.clickOrDragToComment"
+msgstr "点击任意位置或拖选区域来添加批注"
 
 # English: "Angle"
 # Source-Hash: c69865ec5d9d1ac9

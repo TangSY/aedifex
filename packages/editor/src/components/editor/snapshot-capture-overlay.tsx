@@ -1,6 +1,6 @@
 'use client'
 
-import { emitter, type SnapshotSavedEvent } from '@aedifex/core'
+import { emitter, type SnapshotCaptureFailedEvent, type SnapshotSavedEvent } from '@aedifex/core'
 import { SNAPSHOT_MAX_EDGE } from '@aedifex/viewer'
 import {
   Check,
@@ -14,6 +14,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react'
+import { nanoid } from 'nanoid'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useIsMobile } from '../../hooks/use-mobile'
@@ -39,6 +40,7 @@ import { isOverlaySnapshotSave } from './snapshot-capture'
 // user-dragged area. Hosts can preselect it via `captureMode.crop`.
 type CropMode = SnapshotCropMode
 type CaptureState = 'idle' | 'capturing' | 'saved'
+const SHUTTER_TIMEOUT_MS = 250_000
 /** Which camera the shot is framed with: the editor's orbit camera, or one of
  *  the two first-person controllers. */
 type CaptureCameraNav = 'orbit' | FirstPersonMovementMode
@@ -224,6 +226,28 @@ export function SnapshotCaptureOverlay({ projectId }: { projectId: string }) {
   const [drag, setDrag] = useState<Drag | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [captureState, setCaptureState] = useState<CaptureState>('idle')
+  const [captureError, setCaptureError] = useState<string | null>(null)
+  const pendingCapture = useRef<{
+    id: string
+    controller: AbortController
+    timer: ReturnType<typeof setTimeout>
+  } | null>(null)
+  const clearPendingCapture = useCallback(() => {
+    const pending = pendingCapture.current
+    pendingCapture.current = null
+    if (!pending) return
+    clearTimeout(pending.timer)
+    pending.controller.abort()
+  }, [])
+  const failCapture = useCallback(
+    ({ requestId, error }: SnapshotCaptureFailedEvent) => {
+      if (pendingCapture.current?.id !== requestId) return
+      clearPendingCapture()
+      setCaptureError(error)
+      setCaptureState('idle')
+    },
+    [clearPendingCapture],
+  )
   const overlayRef = useRef<HTMLDivElement>(null)
   // Overlay size drives the computed standard-frame rect + resolution HUD.
   const [overlaySize, setOverlaySize] = useState<{ w: number; h: number } | null>(null)
@@ -251,6 +275,7 @@ export function SnapshotCaptureOverlay({ projectId }: { projectId: string }) {
     setAspectMenuOpen(false)
     setIsDragging(false)
     setCaptureState('idle')
+    setCaptureError(null)
     if (isPreset && overlayRef.current) {
       const rect = overlayRef.current.getBoundingClientRect()
       const side = Math.min(rect.width, rect.height) * 0.75
@@ -268,9 +293,13 @@ export function SnapshotCaptureOverlay({ projectId }: { projectId: string }) {
   // Listen for snapshot saved to show feedback then exit
   useEffect(() => {
     if (!isCaptureMode) return
+    setCaptureState('idle')
+    setCaptureError(null)
     let timer: ReturnType<typeof setTimeout> | undefined
     const handler = (event: SnapshotSavedEvent | undefined) => {
-      if (!isOverlaySnapshotSave(event, projectId)) return
+      const requestId = pendingCapture.current?.id
+      if (!requestId || !isOverlaySnapshotSave({ event, projectId, requestId })) return
+      clearPendingCapture()
       setCaptureState('saved')
       clearTimeout(timer)
       timer = setTimeout(() => {
@@ -279,11 +308,14 @@ export function SnapshotCaptureOverlay({ projectId }: { projectId: string }) {
       }, 1500)
     }
     emitter.on('snapshot:saved', handler)
+    emitter.on('snapshot:capture-failed', failCapture)
     return () => {
       emitter.off('snapshot:saved', handler)
+      emitter.off('snapshot:capture-failed', failCapture)
       clearTimeout(timer)
+      clearPendingCapture()
     }
-  }, [isCaptureMode, projectId, setCaptureMode])
+  }, [clearPendingCapture, failCapture, isCaptureMode, projectId, setCaptureMode])
 
   // From the shutter firing until the saved toast clears, walk / drone hold
   // still: a late WASD tap or mouse twitch must not shift the frame out from
@@ -423,7 +455,7 @@ export function SnapshotCaptureOverlay({ projectId }: { projectId: string }) {
   )
 
   const handleCapture = useCallback(() => {
-    if (captureState !== 'idle') return
+    if (captureState !== 'idle' || pendingCapture.current) return
 
     let cropRegion: { x: number; y: number; width: number; height: number } | undefined
     if (mode === 'area' && drag && overlayRef.current) {
@@ -440,10 +472,19 @@ export function SnapshotCaptureOverlay({ projectId }: { projectId: string }) {
       }
     }
 
+    const id = nanoid()
+    const controller = new AbortController()
+    const timer = setTimeout(
+      () => failCapture({ requestId: id, error: 'Snapshot capture timed out. Try again.' }),
+      SHUTTER_TIMEOUT_MS,
+    )
+    pendingCapture.current = { id, controller, timer }
+    setCaptureError(null)
     setCaptureState('capturing')
     triggerSFX('sfx:snapshot-capture')
     emitter.emit('camera-controls:generate-thumbnail', {
       projectId,
+      shutter: { id, signal: controller.signal },
       captureMode: mode,
       cropRegion,
       standardSize: mode === 'standard' ? STANDARD_SIZES[standardAspect] : undefined,
@@ -452,7 +493,7 @@ export function SnapshotCaptureOverlay({ projectId }: { projectId: string }) {
       // cleanly onto any palette background.
       transparent: isPreset,
     })
-  }, [captureState, mode, drag, projectId, isPreset, standardAspect])
+  }, [captureState, failCapture, mode, drag, projectId, isPreset, standardAspect])
 
   // Esc dismisses — in ORBIT only. In walk / drone, Esc means "free the
   // cursor" (the browser's own pointer-lock exit; FirstPersonControls pauses
@@ -886,6 +927,12 @@ export function SnapshotCaptureOverlay({ projectId }: { projectId: string }) {
             </span>
           ))}
 
+        <p
+          className="max-w-xs rounded-lg bg-neutral-950/90 px-3 py-2 text-center text-red-300 text-xs empty:absolute empty:p-0"
+          role="status"
+        >
+          {captureError}
+        </p>
         <button
           aria-label={isPreset ? 'Capture' : 'Take snapshot'}
           className="group pointer-events-auto relative grid h-14 w-14 place-items-center rounded-full disabled:opacity-50"

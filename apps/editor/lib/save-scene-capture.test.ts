@@ -35,7 +35,11 @@ test('downloads the manual snapshot before reporting it saved for the open scene
     await saveSceneCapture({
       ...scene,
       blob,
-      cameraData: { captureMode: 'viewport', resolution: { w: 1280, h: 720 } },
+      cameraData: {
+        captureMode: 'viewport',
+        resolution: { w: 1280, h: 720 },
+        shutterRequestId: 'shutter-1',
+      },
     })
     expect(createUrl).toHaveBeenCalledWith(blob)
     expect(click).toHaveBeenCalledTimes(1)
@@ -44,6 +48,7 @@ test('downloads the manual snapshot before reporting it saved for the open scene
       {
         projectId: scene.sceneId,
         id: 'blob:manual-capture',
+        requestId: 'shutter-1',
         url: 'blob:manual-capture',
         width: 1280,
         height: 720,

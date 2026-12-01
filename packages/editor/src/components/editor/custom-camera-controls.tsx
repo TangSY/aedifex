@@ -74,7 +74,7 @@ import {
   useEndpointReshape,
   useMovingNode,
 } from '../../store/use-interaction-scope'
-import { visibleScene } from '../../store/view-layout'
+import { activeViewLayout, VIEW_2D, visibleScene } from '../../store/view-layout'
 import { createCameraDraggingLifecycle } from './camera-dragging-lifecycle'
 import { createAutoFrameQueue, sceneFitPose } from './fit-scene-framing'
 import { FloorAwareCameraControls } from './floor-aware-camera-controls'
@@ -772,6 +772,8 @@ export const CustomCameraControls = ({ paused = false }: { paused?: boolean }) =
 
   const publishCurrentPose = useCallback(() => {
     if (isFirstPersonMode || suppressPoseEvents.current || !controls.current) return
+    const layout = activeViewLayout(useEditor.getState())
+    if (isRestoringFirstPersonPose() && layout.panes[layout.focus] === VIEW_2D) return
 
     controls.current.getPosition(tempPosition, false)
     controls.current.getTarget(tempTarget, false)
@@ -793,7 +795,7 @@ export const CustomCameraControls = ({ paused = false }: { paused?: boolean }) =
     if (pose) {
       publishCameraPose(pose)
     }
-  }, [camera, isFirstPersonMode, viewportSize])
+  }, [camera, isFirstPersonMode, isRestoringFirstPersonPose, viewportSize])
 
   const handleCameraUpdate = useCallback(() => {
     publishCurrentPose()

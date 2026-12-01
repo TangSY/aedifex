@@ -75,6 +75,7 @@ export { ConstructionRevealAudio } from './components/editor/construction-reveal
 export { copyCollectionIds, duplicateNodeAndPickUp } from './components/editor/duplicate-node'
 export { FirstPersonControls } from './components/editor/first-person-controls'
 export { FloatingActionMenu as FloatingMenu } from './components/editor/floating-action-menu'
+export { applyFloorplanCameraPose } from './components/editor/floorplan-context-bridge'
 // Embed surface — the editor's real in-canvas affordances, so a host can mount
 // authentic selection handles, interactive build tools, and the mover on top
 // of a bare `<Viewer>` without the full `<Editor>` shell.
@@ -456,7 +457,11 @@ export {
   getDisplayedDoorValue,
   openDoorOpenState,
 } from './lib/door-interaction'
-export { downloadLocalFile, downloadProjectFile } from './lib/download-project-file'
+export {
+  downloadLocalFile,
+  downloadLocalSnapshot,
+  downloadProjectFile,
+} from './lib/download-project-file'
 export { createEditorApi } from './lib/editor-api'
 export {
   type EditorHostView,
@@ -796,10 +801,18 @@ export {
   setPluginInstallLocks,
 } from './lib/plugin-panels'
 export {
+  closePointAskBubble,
+  hidePointAskPin,
+  lookAtPointAsk,
+  registerSessionPointComments,
+  removePointAskPin,
   retryPointAsk,
+  type SpatialCommentPin,
+  sendPointAskBubble,
   setPointAskBehindQueue,
   setPointAskBusy,
   setPointAskPlayful,
+  showPointAskPin,
 } from './lib/point-ask/host-api'
 export { buildPrintableRoofSegmentSolids } from './lib/print-roof-solids'
 export { configureManifoldRuntime } from './lib/print-shell-compiler-manifold-worker'

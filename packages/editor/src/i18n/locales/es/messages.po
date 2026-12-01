@@ -41,6 +41,15 @@ msgstr "Planta {number}"
 msgid "core.level.groundFloor"
 msgstr "Planta baja"
 
+# Source-Hash: af3f2a0025aa014b
+# Review: automatic
+# English: "Comment"
+#: packages/editor/src/components/ui/action-menu/point-ask-button.tsx
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#: packages/editor/src/components/walkthrough-hud.tsx
+msgid "editor.actionMenu.pointAskButton.comment"
+msgstr "Comentario"
+
 # Source-Hash: f571cb2d06ae01ae
 # Review: human
 # English: "Advanced"
@@ -161,6 +170,85 @@ msgstr "Muros"
 #: packages/editor/src/components/editor/floorplan-mode-coordinator.tsx
 msgid "editor.clipboard.unadjustedOpenings"
 msgstr "Aberturas que conservan su posición original: {count}. Comprueba si se solapan o sobresalen del muro inclinado."
+
+# Source-Hash: 39096017e54e1b02
+# Review: automatic
+# English: "Colour map & scene layers captured"
+#: packages/editor/src/components/point-ask/bubble.tsx
+msgid "editor.pointAsk.bubble.colourMapCaptured"
+msgstr "Mapa de colores y capas de la escena capturados"
+
+# Source-Hash: b2e0327cb4738599
+# Review: automatic
+# English: "Capture area and elements in view"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.captureRegion"
+msgstr "Capturar el área y los elementos visibles"
+
+# Source-Hash: d7cf5045c01b2eb9
+# Review: automatic
+# English: "Close"
+#: packages/editor/src/components/point-ask/pins.tsx
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.close"
+msgstr "Cerrar"
+
+# Source-Hash: f698f2ce47058aa6
+# Review: automatic
+# English: "Pick an element"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.pick"
+msgstr "Elegir un elemento"
+
+# Source-Hash: d5d7d2b0524d9d20
+# Review: automatic
+# English: "Capture an area"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.pickRegion"
+msgstr "Capturar un área"
+
+# Source-Hash: bb87768279cc2a57
+# Review: automatic
+# English: "Place a comment"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.place"
+msgstr "Añadir un comentario"
+
+# Source-Hash: 5cc981e79d737694
+# Review: automatic
+# English: "Post"
+#: packages/editor/src/components/point-ask/bubble.tsx
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.post"
+msgstr "Publicar"
+
+# Source-Hash: b849186151a0a800
+# Review: automatic
+# English: "Remove comment"
+#: packages/editor/src/components/point-ask/pins.tsx
+msgid "editor.pointAsk.comment.remove"
+msgstr "Eliminar comentario"
+
+# Source-Hash: 31d32c960114af1d
+# Review: automatic
+# English: "Send"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+msgid "editor.pointAsk.comment.send"
+msgstr "Enviar"
+
+# Source-Hash: 3ba9ad4c49795d08
+# Review: automatic
+# English: "Write a comment"
+#: packages/editor/src/components/point-ask/bubble.tsx
+msgid "editor.pointAsk.comment.write"
+msgstr "Escribir un comentario"
+
+# Source-Hash: c0276310a9eaec76
+# Review: automatic
+# English: "Click anywhere or drag an area to comment"
+#: packages/editor/src/components/point-ask/mode-pill.tsx
+msgid "editor.pointAsk.modePill.clickOrDragToComment"
+msgstr "Haz clic o arrastra para comentar un área"
 
 # English: "Angle"
 # Source-Hash: c69865ec5d9d1ac9

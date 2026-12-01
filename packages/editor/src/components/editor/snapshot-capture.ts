@@ -1,8 +1,23 @@
-import { emitter, type SnapshotCaptureFailedEvent, type SnapshotCapturePose, type SnapshotSavedEvent, type ThumbnailGenerateEvent } from '@aedifex/core'
+import {
+  emitter,
+  type SnapshotCaptureFailedEvent,
+  type SnapshotCapturePose,
+  type SnapshotSavedEvent,
+  type ThumbnailGenerateEvent,
+} from '@aedifex/core'
 import { MathUtils, type PerspectiveCamera } from 'three'
 
-export function isOverlaySnapshotSave(event: SnapshotSavedEvent | undefined, projectId: string) {
-  return !event?.requestId && (!event?.projectId || event.projectId === projectId)
+export function isOverlaySnapshotSave({
+  event,
+  projectId,
+  requestId,
+}: {
+  event: SnapshotSavedEvent | undefined
+  projectId: string
+  requestId: string
+}) {
+  if (event?.requestId) return event.requestId === requestId && event.projectId === projectId
+  return !event?.projectId || event.projectId === projectId
 }
 
 export function createSnapshotQueue() {
@@ -31,10 +46,12 @@ export function enqueueSnapshotCapture(
 ) {
   const requestedVersion = version.current
   return enqueue(event, async () => {
+    if (event.shutter?.signal.aborted) return
     if (requestedVersion !== version.current) {
-      if (event.requestId) {
+      const requestId = event.shutter?.id ?? event.requestId
+      if (requestId) {
         reportFailure({
-          requestId: event.requestId,
+          requestId,
           error: 'The scene changed before capture. Try again.',
         })
       }
@@ -149,11 +166,12 @@ export function deliverSnapshot<
     presentation?: ThumbnailGenerateEvent['presentation']
   },
 >(
-  event: Pick<ThumbnailGenerateEvent, 'requestId' | 'ephemeral'>,
+  event: Pick<ThumbnailGenerateEvent, 'requestId' | 'ephemeral' | 'shutter'>,
   blob: Blob,
   cameraData: T,
   onCapture: (blob: Blob, cameraData: T) => void | Promise<void>,
 ): void | Promise<void> {
+  if (event.shutter?.signal.aborted) return
   // An ephemeral frame is never stored: with no caller to answer, it is dropped.
   if (event.ephemeral) {
     if (event.requestId)

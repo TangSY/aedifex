@@ -9,7 +9,7 @@ import {
 } from '@aedifex/core'
 import { subscribeRevealEvents, useViewer } from '@aedifex/viewer'
 import { useEffect } from 'react'
-import { startPointAskSession } from '../../lib/point-ask/session'
+import { configurePointAskSession, startPointAskSession } from '../../lib/point-ask/session'
 import { usePointAsk } from '../../store/use-point-ask'
 import { PointAskBubble } from './bubble'
 import { HoverChip } from './hover-chip'
@@ -33,7 +33,15 @@ const CALM_CSS = `
  * where a host has registered a handler for asks (the open-source editor has no chat), though pins
  * already planted stay until they retire.
  */
-export function PointAskLayer() {
+export function PointAskLayer({
+  enrichedRegions = false,
+  freeClick = false,
+  visible = true,
+}: {
+  enrichedRegions?: boolean
+  freeClick?: boolean
+  visible?: boolean
+}) {
   const available = useHasPointAskHandler()
   const hasPins = usePointAsk((s) => s.pinOrder.length > 0)
   const active = usePointAsk((s) => s.active)
@@ -41,6 +49,10 @@ export function PointAskLayer() {
   const calm = usePointMotionCalm()
 
   useEffect(() => startPointAskSession(), [])
+  useEffect(
+    () => configurePointAskSession({ enrichedRegions, freeClick }),
+    [enrichedRegions, freeClick],
+  )
 
   // A test door in development only, like the camera controls': a page script registers a fake
   // chat and plays its statuses, so the scene side can be driven without a model.
@@ -61,7 +73,7 @@ export function PointAskLayer() {
     }
   }, [])
 
-  if (!(available || hasPins || active)) return null
+  if (!visible || !(available || hasPins || active)) return null
   return (
     <div className="pa-layer" data-calm={calm || undefined} data-point-ask-layer>
       <style>{POINT_ASK_CSS + REGION_MARQUEE_CSS + CALM_CSS}</style>
@@ -76,7 +88,7 @@ export function PointAskLayer() {
       <PointAskPins />
       <PointAskBubble />
       <HoverChip />
-      <ModePill />
+      <ModePill freeClick={freeClick} />
       <BeforeTag />
     </div>
   )

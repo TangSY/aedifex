@@ -7,6 +7,7 @@ import {
   applySceneGraphToEditor,
   Editor,
   ItemsPanel,
+  registerSessionPointComments,
   type SceneGraph,
   type SidebarTab,
   type SnapshotCameraData,
@@ -184,8 +185,15 @@ export function SceneLoader(props: SceneLoaderProps) {
   )
 }
 
+const SESSION_COMMENT_OPTIONS = { enrichedRegions: true, freeClick: true }
+
 function SceneEditor({ initialScene, meta: initialMeta }: SceneLoaderProps) {
   useEffect(() => () => abortActiveLoop(), [])
+  const projectId = initialMeta.id
+  useEffect(
+    () => registerSessionPointComments({ projectId, allowEnrichedRegions: true }),
+    [projectId],
+  )
   // A rename must reach the autosave body, which sends `meta.name`.
   const [renamedTo, setRenamedTo] = useState<string | null>(null)
   const meta = useMemo(
@@ -398,6 +406,7 @@ function SceneEditor({ initialScene, meta: initialMeta }: SceneLoaderProps) {
         onLoad={handleLoad}
         onSave={handleSave}
         onThumbnailCapture={handleThumb}
+        pointAsk={SESSION_COMMENT_OPTIONS}
         projectId={meta.id}
         projectName={meta.name}
         sidebarTabs={SIDEBAR_TABS}

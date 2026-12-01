@@ -133,6 +133,7 @@ import { SelectionManager } from './selection-manager'
 import { SiteEdgeLabels } from './site-edge-labels'
 import { SlabHoleHighlights } from './slab-hole-highlights'
 import { SnapshotCaptureOverlay } from './snapshot-capture-overlay'
+import { EditorThreeContextBridge } from './three-context-bridge'
 import { type SnapshotCameraData, ThumbnailGenerator } from './thumbnail-generator'
 import { VectorEdgeExtractor } from './vector-edge-extractor'
 import { HostView } from './views/host-view'
@@ -209,6 +210,8 @@ function initializeEditorRuntime(): () => void {
 export interface EditorProps {
   /** UI locale. Hosts may also call `setLocale` before mounting. */
   locale?: string
+  /** Host-selected commenting features. Pixel evidence separately requires host authorization. */
+  pointAsk?: { enrichedRegions?: boolean; freeClick?: boolean; icon?: ReactNode }
   // Layout version — 'v1' (default) or 'v2' (navbar + two-column)
   layoutVersion?: 'v1' | 'v2'
   // Viewport edge the tool menu docks to (desktop only; mobile stays at the bottom)
@@ -918,6 +921,7 @@ const ViewerSceneContent = memo(function ViewerSceneContent({
       {isFirstPersonMode && <FirstPersonControls />}
       {isCaptureMode && !isXRMode && <CaptureCameraRig />}
       {!isXRMode && <CustomCameraControls />}
+      {!isXRMode && <EditorThreeContextBridge />}
       {!isXRMode && <FollowAedifex />}
       {!isXRMode && <ThumbnailGenerator onThumbnailCapture={onThumbnailCapture} />}
       {!isXRMode && <VectorEdgeExtractor />}
@@ -1286,7 +1290,6 @@ const ViewerCanvas = memo(function ViewerCanvas({
                 containerRef={viewer3dRef}
                 isVersionPreviewMode={isVersionPreviewMode}
               />
-              {!isVersionPreviewMode && <PointAskLayer />}
               {!showLoader && isCameraControlsHintVisible && !isFirstPersonMode ? (
                 <ViewerCanvasControlsHint
                   belowTopMenu={hintBelowTopMenu}
@@ -1361,16 +1364,20 @@ const ViewerCanvas = memo(function ViewerCanvas({
 
 function PreviewStage({
   isFirstPersonMode,
+  isVersionPreviewMode,
   mode,
   onModeChange,
+  pointAsk,
   projectName,
   showLoader,
   loadingOverlay,
   viewerContent,
 }: {
   isFirstPersonMode: boolean
+  isVersionPreviewMode: boolean
   mode: ViewerStageMode
   onModeChange: (mode: ViewerStageMode) => void
+  pointAsk?: EditorProps['pointAsk']
   projectName?: string | null
   showLoader: boolean
   loadingOverlay: ReactNode
@@ -1395,7 +1402,10 @@ function PreviewStage({
   return (
     <div className="dark relative h-full w-full overflow-hidden bg-neutral-100 text-foreground">
       {isFirstPersonMode ? (
-        <FirstPersonOverlay onExit={() => useEditor.getState().setFirstPersonMode(false)} />
+        <FirstPersonOverlay
+          commentsAvailable={!isVersionPreviewMode}
+          onExit={() => useEditor.getState().setFirstPersonMode(false)}
+        />
       ) : (
         <ViewerOverlay
           hideBottomBar={stageMode !== '3d'}
@@ -1403,6 +1413,7 @@ function PreviewStage({
           projectName={projectName}
         />
       )}
+      {isFirstPersonMode && !isVersionPreviewMode && <HelperManager pointAsk={pointAsk} />}
 
       {stageMode === '3d' && !isFirstPersonMode ? <ViewerHoverLabel /> : null}
       <ViewerStage
@@ -1423,6 +1434,7 @@ function PreviewStage({
 
 function EditorContent({
   guardAgainstSceneWipe,
+  pointAsk,
   layoutVersion = 'v1',
   actionMenuPlacement,
   appMenuButton,
@@ -1728,6 +1740,7 @@ function EditorContent({
       <StairEditSystem />
       {isFirstPersonMode && <FirstPersonControls />}
       <CustomCameraControls />
+      <EditorThreeContextBridge />
       <ThumbnailGenerator onThumbnailCapture={onThumbnailCapture} />
       <VectorEdgeExtractor />
       <InteractiveSystem />
@@ -1765,6 +1778,14 @@ function EditorContent({
       viewerSceneSlot={viewerSceneSlot}
       floorplanSceneSlot={floorplanSceneSlot}
       immersive={immersive}
+    />
+  )
+
+  const pointAskLayer = !isVersionPreviewMode && (
+    <PointAskLayer
+      enrichedRegions={pointAsk?.enrichedRegions}
+      freeClick={pointAsk?.freeClick}
+      visible={!isStudioMode && !isCaptureMode && (!isPreviewMode || isFirstPersonMode)}
     />
   )
 
@@ -1823,12 +1844,15 @@ function EditorContent({
     return (
       <>
         <FloorplanModeCoordinator />
+        {pointAskLayer}
         {!isLoading && isPreviewMode ? (
           <PreviewStage
             isFirstPersonMode={isFirstPersonMode}
+            isVersionPreviewMode={isVersionPreviewMode}
             loadingOverlay={loadingOverlay}
             mode={previewStageMode}
             onModeChange={setPreviewStageMode}
+            pointAsk={pointAsk}
             projectName={projectName}
             showLoader={visibleLoader}
             viewerContent={previewViewerContent}
@@ -1847,12 +1871,15 @@ function EditorContent({
                         // No transform: the menu's fixed pill must anchor to the scene region.
                         <div className="pointer-events-none absolute inset-x-0 top-14 z-10 flex justify-center">
                           <div className="pointer-events-auto">
-                            <ActionMenu inline placement="top" />
+                            <ActionMenu inline placement="top" pointAskIcon={pointAsk?.icon} />
                           </div>
                         </div>
                       ) : (
                         <div className="pointer-events-auto">
-                          <ActionMenu placement={actionMenuPlacement} />
+                          <ActionMenu
+                            placement={actionMenuPlacement}
+                            pointAskIcon={pointAsk?.icon}
+                          />
                         </div>
                       ))}
                     {sceneOverlay}
@@ -1861,7 +1888,7 @@ function EditorContent({
                   <RightStack
                     belowTopMenu={topMenuShown}
                     reserveBottomMenu={!dockMenuOnTop}
-                    helper={isCaptureMode ? null : <HelperManager />}
+                    helper={isCaptureMode ? null : <HelperManager pointAsk={pointAsk} />}
                     inspector={
                       isVersionPreviewMode || isCaptureMode || isStudioMode ? null : (
                         <PanelManager
@@ -1909,12 +1936,15 @@ function EditorContent({
   return (
     <div className="flex h-full w-full gap-3 bg-neutral-100 p-3 text-foreground">
       <FloorplanModeCoordinator />
+      {pointAskLayer}
       {!isLoading && isPreviewMode ? (
         <PreviewStage
           isFirstPersonMode={isFirstPersonMode}
+          isVersionPreviewMode={isVersionPreviewMode}
           loadingOverlay={loadingOverlay}
           mode={previewStageMode}
           onModeChange={setPreviewStageMode}
+          pointAsk={pointAsk}
           projectName={projectName}
           showLoader={visibleLoader}
           viewerContent={previewViewerContent}
@@ -1939,10 +1969,10 @@ function EditorContent({
           {/* Fixed UI overlays scoped to the viewer area */}
           <ViewerOverlays left={overlayLeft}>
             <div className="pointer-events-auto">
-              <ActionMenu placement={actionMenuPlacement} />
+              <ActionMenu placement={actionMenuPlacement} pointAskIcon={pointAsk?.icon} />
             </div>
             <RightStack
-              helper={<HelperManager />}
+              helper={<HelperManager pointAsk={pointAsk} />}
               inspector={<PanelManager />}
               reserveBottomMenu={actionMenuPlacement !== 'top' || isMobile}
             />

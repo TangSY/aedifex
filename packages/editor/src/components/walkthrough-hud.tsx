@@ -1,5 +1,6 @@
 'use client'
 
+import { useAedifexI18n } from '@aedifex/core'
 import type { ReactNode } from 'react'
 import { cn } from '../lib/utils'
 import type { WalkthroughInteract } from '../store/use-first-person-hud'
@@ -13,6 +14,8 @@ export type WalkthroughHudProps = {
   /** Pointer lock temporarily released (OS screenshot) — the pill flips to
    *  "Click to resume" and lets clicks fall through to the canvas. */
   suspended?: boolean
+  hideNavigation?: boolean
+  onComment?: () => void
   onExit?: () => void
   children?: ReactNode
 }
@@ -40,9 +43,12 @@ export function WalkthroughHud({
   zoneLabel,
   interact = null,
   suspended = false,
+  hideNavigation = false,
+  onComment,
   onExit,
   children,
 }: WalkthroughHudProps) {
+  const i18n = useAedifexI18n()
   const kbdClass = 'rounded border border-border/60 bg-white/10 px-1.5 py-0.5 font-mono text-[10px]'
   const pillClass =
     'flex items-center gap-1.5 rounded-full border border-border/40 bg-background/70 px-3 py-1 text-muted-foreground text-xs backdrop-blur-xl'
@@ -69,40 +75,52 @@ export function WalkthroughHud({
         {children}
       </div>
 
-      <WalkthroughCrosshair interact={interact} />
+      {!hideNavigation && <WalkthroughCrosshair interact={interact} />}
 
-      <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2">
-        {suspended ? (
-          <div className={pillClass}>
-            <span className="font-medium text-foreground">Click</span>
-            <span>or</span>
-            <kbd className={kbdClass}>P</kbd>
-            <span>to resume</span>
-            <span className="text-muted-foreground/60">·</span>
-            {exitContent}
-          </div>
-        ) : (
-          <>
+      {!hideNavigation && (
+        <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2">
+          {onComment && (
+            <button
+              className={cn(pillClass, 'pointer-events-auto')}
+              onClick={onComment}
+              type="button"
+            >
+              <kbd className={kbdClass}>C</kbd>
+              {i18n._({ id: 'editor.actionMenu.pointAskButton.comment', message: 'Comment' })}
+            </button>
+          )}
+          {suspended ? (
             <div className={pillClass}>
+              <span className="font-medium text-foreground">Click</span>
+              <span>or</span>
               <kbd className={kbdClass}>P</kbd>
-              free cursor
+              <span>to resume</span>
+              <span className="text-muted-foreground/60">·</span>
+              {exitContent}
             </div>
-            {onExit ? (
-              <button
-                className={cn(pillClass, 'pointer-events-auto')}
-                onClick={onExit}
-                type="button"
-              >
-                {exitContent}
-              </button>
-            ) : (
-              <div className={pillClass}>{exitContent}</div>
-            )}
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <div className={pillClass}>
+                <kbd className={kbdClass}>P</kbd>
+                free cursor
+              </div>
+              {onExit ? (
+                <button
+                  className={cn(pillClass, 'pointer-events-auto')}
+                  onClick={onExit}
+                  type="button"
+                >
+                  {exitContent}
+                </button>
+              ) : (
+                <div className={pillClass}>{exitContent}</div>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
-      {interact && (
+      {!hideNavigation && interact && (
         <div className="absolute top-1/2 left-1/2 mt-7 -translate-x-1/2 whitespace-nowrap">
           <div className="corner-smooth flex items-center gap-1.5 rounded-full border border-border/40 bg-background/80 px-3 py-1 text-xs shadow-elevation-3 backdrop-blur-xl">
             <kbd className="rounded border border-border/60 bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">

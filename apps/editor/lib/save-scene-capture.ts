@@ -1,7 +1,4 @@
-import { emitter } from '@aedifex/core'
-import { downloadLocalFile, type SnapshotCameraData } from '@aedifex/editor'
-
-const SNAPSHOT_URL_LIFETIME_MS = 60_000
+import { downloadLocalSnapshot, type SnapshotCameraData } from '@aedifex/editor'
 
 export async function saveSceneCapture({
   blob,
@@ -10,7 +7,10 @@ export async function saveSceneCapture({
   sceneName,
 }: {
   blob: Blob
-  cameraData: Pick<SnapshotCameraData, 'captureMode' | 'requestId' | 'resolution'>
+  cameraData: Pick<
+    SnapshotCameraData,
+    'captureMode' | 'requestId' | 'resolution' | 'shutterRequestId'
+  >
   sceneId: string
   sceneName: string
 }) {
@@ -24,21 +24,11 @@ export async function saveSceneCapture({
     return
   }
 
-  const name = Array.from(sceneName.replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, ''))
-    .slice(0, 50)
-    .join('')
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
-  const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/jpeg' ? 'jpg' : 'webp'
-  const url = downloadLocalFile({
+  downloadLocalSnapshot({
     blob,
-    name: `${name || 'aedifex'}-snapshot-${timestamp}.${extension}`,
-    retainUrlMs: SNAPSHOT_URL_LIFETIME_MS,
-  })
-  emitter.emit('snapshot:saved', {
     projectId: sceneId,
-    id: url,
-    url,
-    width: cameraData.resolution?.w ?? 0,
-    height: cameraData.resolution?.h ?? 0,
+    projectName: sceneName,
+    requestId: cameraData.shutterRequestId,
+    resolution: cameraData.resolution,
   })
 }

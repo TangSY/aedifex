@@ -1,6 +1,6 @@
 'use client'
 
-import { useScene } from '@aedifex/core'
+import { useAedifexI18n, usePointAskCommentOnly, useScene } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -16,7 +16,13 @@ import {
 import { type Dictation, isDictationSupported, startDictation } from '../../lib/point-ask/dictation'
 import { subscribeFrame } from '../../lib/point-ask/frame-loop'
 import { type PlacementState, placeBubble } from '../../lib/point-ask/placement'
-import { freeViewport, projectBox, projectWorld, unionRect } from '../../lib/point-ask/projector'
+import {
+  freeViewportIn,
+  preferredPointViewport,
+  projectBoxIn,
+  projectWorldIn,
+  unionRect,
+} from '../../lib/point-ask/projector'
 import { regionLabel } from '../../lib/point-ask/region'
 import { closeBubble, sendBubble } from '../../lib/point-ask/session'
 import { SpringPair } from '../../lib/point-ask/spring'
@@ -128,6 +134,10 @@ function BubbleView({
   exiting: boolean
   fold: boolean
 }) {
+  const i18n = useAedifexI18n()
+  const commentOnly = usePointAskCommentOnly()
+  const commentLabel = i18n._({ id: 'editor.pointAsk.comment.write', message: 'Write a comment' })
+  const postLabel = i18n._({ id: 'editor.pointAsk.comment.post', message: 'Post' })
   const wrap = useRef<HTMLDivElement>(null)
   const bub = useRef<HTMLDivElement>(null)
   const tail = useRef<HTMLSpanElement>(null)
@@ -147,7 +157,7 @@ function BubbleView({
   })
   const bubbleRef = useRef(bubble)
   bubbleRef.current = bubble
-  const busy = usePointAsk(asksWait)
+  const busy = usePointAsk(asksWait) && !commentOnly
   const [listening, setListening] = useState(false)
   const dictation = useRef<Dictation | null>(null)
   const dictationBase = useRef('')
@@ -161,14 +171,15 @@ function BubbleView({
       const current = bubbleRef.current
       const wrapEl = wrap.current
       const bubEl = bub.current
-      const viewport = freeViewport()
+      const vp = current.viewport ?? preferredPointViewport() ?? '3d'
+      const viewport = freeViewportIn(vp)
       if (!(wrapEl && bubEl && viewport)) return
       const area = current.area
       const click = area
         ? { x: area.click.x, y: area.click.y, ok: true }
-        : projectWorld(current.anchor)
+        : projectWorldIn(current.anchor, vp)
       const boxes = current.targets
-        .flatMap((t) => (t.box ? [projectBox(t.box)] : []))
+        .flatMap((t) => (t.box ? [projectBoxIn(t.box, vp)] : []))
         .flatMap((r) => (r ? [r] : []))
       const box = area?.rect ??
         unionRect(boxes) ?? { x0: click.x, y0: click.y, x1: click.x, y1: click.y }
@@ -382,7 +393,12 @@ function BubbleView({
 
   return (
     <div className="pa-bwrap" ref={wrap}>
-      <div aria-label="Ask Aedifex" className="pa-bub" ref={bub} role="dialog">
+      <div
+        aria-label={commentOnly ? commentLabel : 'Ask Aedifex'}
+        className="pa-bub"
+        ref={bub}
+        role="dialog"
+      >
         <span className="pa-tail" ref={tail} />
         <div
           className="pa-ctx"
@@ -455,8 +471,30 @@ function BubbleView({
             </span>
           ))}
           {bubble.crop.state === 'ready' && bubble.crop.dataUrl ? (
-            // biome-ignore lint/performance/noImgElement: a data URL the capture just made
-            <img alt="What Aedifex will see" className="pa-thumb" src={bubble.crop.dataUrl} />
+            <span
+              className="pa-thumb-wrap"
+              title={
+                bubble.crop.enriched?.segmented
+                  ? i18n._({
+                      id: 'editor.pointAsk.bubble.colourMapCaptured',
+                      message: 'Colour map & scene layers captured',
+                    })
+                  : undefined
+              }
+            >
+              <img
+                alt={commentOnly ? 'Comment capture' : 'What Aedifex will see'}
+                className="pa-thumb"
+                src={bubble.crop.dataUrl}
+              />
+              {bubble.crop.enriched?.segmented ? (
+                <span aria-hidden className="pa-thumb-mapbadge">
+                  <i style={{ background: '#7dd3fc' }} />
+                  <i style={{ background: '#a99bff' }} />
+                  <i style={{ background: '#fbbf24' }} />
+                </span>
+              ) : null}
+            </span>
           ) : bubble.crop.state === 'failed' ? (
             <span className="pa-nopic">No picture</span>
           ) : null}
@@ -469,7 +507,7 @@ function BubbleView({
           }}
         >
           <textarea
-            aria-label="Ask Aedifex"
+            aria-label={commentOnly ? commentLabel : 'Ask Aedifex'}
             onChange={(event) => patch({ draft: event.target.value, error: null })}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -484,7 +522,7 @@ function BubbleView({
                 patch({ draft: lastAsk })
               }
             }}
-            placeholder={placeholderFor(targets)}
+            placeholder={commentOnly ? commentLabel : placeholderFor(targets)}
             ref={input}
             rows={1}
             style={{
@@ -516,22 +554,25 @@ function BubbleView({
             </button>
           ) : null}
           <button
-            aria-label={busy ? 'Queue' : 'Send'}
-            className={`pa-send${busy ? ' queue' : ''}`}
+            aria-label={commentOnly ? postLabel : busy ? 'Queue' : 'Send'}
+            className="pa-send"
+            data-text={commentOnly || busy || undefined}
             disabled={empty}
             type="submit"
           >
-            {busy ? 'Queue' : ARROW}
+            {commentOnly ? postLabel : busy ? 'Queue' : ARROW}
           </button>
         </form>
         {bubble.error ? <div className="pa-err">{bubble.error}</div> : null}
-        <div className="pa-sugs">
-          {suggestions.map((text) => (
-            <button className="pa-btn" key={text} onClick={() => send(text)} type="button">
-              {text}
-            </button>
-          ))}
-        </div>
+        {!commentOnly && (
+          <div className="pa-sugs">
+            {suggestions.map((text) => (
+              <button className="pa-btn" key={text} onClick={() => send(text)} type="button">
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )

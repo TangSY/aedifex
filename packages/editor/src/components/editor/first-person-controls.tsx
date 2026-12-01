@@ -3,6 +3,7 @@
 import {
   type AnyNode,
   type AnyNodeId,
+  type CameraPose,
   type ElevatorDoorSide,
   type ElevatorNode,
   emitter,
@@ -28,6 +29,7 @@ import {
   resolveElevatorLevels,
   sceneRegistry,
   toggleNodeMechanism,
+  useHasPointAskHandler,
   useInteractive,
   useScene,
 } from '@aedifex/core'
@@ -74,6 +76,7 @@ import {
 } from 'three'
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh'
 import { isModalKeyboardTarget } from '../../lib/modal-keyboard'
+import { enterPointMode } from '../../lib/point-ask/session'
 import '../../three-types'
 import {
   closeDoorOpenState,
@@ -91,6 +94,7 @@ import {
 } from '../../lib/window-interaction'
 import useEditor from '../../store/use-editor'
 import { useFirstPersonHud, type WalkthroughInteract } from '../../store/use-first-person-hud'
+import { usePointAsk } from '../../store/use-point-ask'
 import { WalkthroughHud } from '../walkthrough-hud'
 import {
   buildFirstPersonColliderWorldFromRegistry,
@@ -727,6 +731,11 @@ const resolvePlacedSpawnNode = (
   return [...candidates].sort((a, b) => a.id.localeCompare(b.id))[0] ?? null
 }
 
+const pointAskOwnsPointer = (state: ReturnType<typeof usePointAsk.getState>) =>
+  state.active ||
+  Boolean(state.bubble) ||
+  Boolean(state.cardFor && state.pins[state.cardFor]?.behavior === 'persistent')
+
 export const FirstPersonControls = () => {
   const { camera, gl } = useThree()
   const selectedLevelId = useViewer((state) => state.selection.levelId)
@@ -748,6 +757,7 @@ export const FirstPersonControls = () => {
   const eyeOffsetRef = useRef(CAMERA_EYE_OFFSET)
   const [crouched, setCrouched] = useState(false)
   const captureShutterHold = useEditor((state) => state.captureShutterHold)
+  const commentOpen = usePointAsk(pointAskOwnsPointer)
   const [isElevatorRideLocked, setIsElevatorRideLocked] = useState(false)
   const ridingElevatorRef = useRef<{
     elevatorId: AnyNodeId
@@ -1340,6 +1350,60 @@ export const FirstPersonControls = () => {
   }, [camera, isDroneMode])
 
   useEffect(() => {
+    if (!commentOpen) return
+    suspendRef.current = true
+    useViewer.getState().setWalkthroughSuspended(true)
+    Object.assign(movementInputRef.current, inactiveMovementInput)
+    controllerRef.current?.setMovement(inactiveMovementInput)
+    crouchKeyRef.current = false
+    droneAscendKeyRef.current = false
+    droneDescendKeyRef.current = false
+    droneSlowKeyRef.current = false
+    droneVelocityRef.current.set(0, 0, 0)
+    interactableTargetRef.current = null
+    useFirstPersonHud.getState().setHud({ interact: null })
+    if (document.pointerLockElement === gl.domElement) document.exitPointerLock()
+  }, [commentOpen, gl])
+
+  useEffect(() => {
+    const applyPose = (pose: CameraPose) => {
+      if (!useEditor.getState().isFirstPersonMode) return
+      const group = controllerRef.current?.group
+      const direction = new Vector3(...pose.target).sub(new Vector3(...pose.position))
+      const distance = direction.length()
+      if (distance < 1e-4) return
+      if (
+        isDroneMode ||
+        (group && pose.projection === 'perspective' && Math.abs(direction.y / distance) < 0.92)
+      ) {
+        camera.position.set(...pose.position)
+        if (!isDroneMode && group) {
+          group.position.copy(camera.position)
+          group.position.y -= eyeOffsetRef.current
+          controllerRef.current?.resetLinVel()
+          ridingElevatorRef.current = null
+          setElevatorRideLocked(false)
+        }
+      } else {
+        direction.set(...pose.target).sub(camera.position)
+      }
+      if (direction.lengthSq() < 1e-8) return
+      const horizontal = Math.hypot(direction.x, direction.z)
+      if (horizontal > 1e-5) yawRef.current = Math.atan2(-direction.x, -direction.z)
+      pitchRef.current = Math.max(
+        -(Math.PI / 2 - 0.05),
+        Math.min(Math.PI / 2 - 0.05, Math.atan2(direction.y, horizontal)),
+      )
+      droneVelocityRef.current.set(0, 0, 0)
+      cameraEuler.set(pitchRef.current, yawRef.current, 0, 'YXZ')
+      camera.quaternion.setFromEuler(cameraEuler)
+      camera.updateMatrixWorld(true)
+    }
+    emitter.on('camera-controls:apply-pose', applyPose)
+    return () => emitter.off('camera-controls:apply-pose', applyPose)
+  }, [camera, isDroneMode])
+
+  useEffect(() => {
     if (!world) return
     if (controllerStart) return
 
@@ -1378,6 +1442,7 @@ export const FirstPersonControls = () => {
   useEffect(() => {
     const canvas = gl.domElement
     const handleMouseMove = (e: MouseEvent) => {
+      if (pointAskOwnsPointer(usePointAsk.getState())) return
       if (document.pointerLockElement !== canvas) return
       // Shutter hold: the shot is rendering — a mouse twitch must not pan it.
       if (useEditor.getState().captureShutterHold) return
@@ -1395,6 +1460,7 @@ export const FirstPersonControls = () => {
     }
 
     const handleClick = (event: MouseEvent) => {
+      if (pointAskOwnsPointer(usePointAsk.getState())) return
       const target = event.target
       if (!(target instanceof HTMLElement)) return
       if (!canvas.contains(target)) return
@@ -1404,6 +1470,7 @@ export const FirstPersonControls = () => {
     }
 
     const handleMouseDown = (event: MouseEvent) => {
+      if (pointAskOwnsPointer(usePointAsk.getState())) return
       if (document.pointerLockElement !== canvas) return
       if (event.button !== 0) return
 
@@ -1419,6 +1486,11 @@ export const FirstPersonControls = () => {
     const handlePointerLockChange = () => {
       const isLocked = document.pointerLockElement === canvas
       if (isLocked) {
+        if (pointAskOwnsPointer(usePointAsk.getState())) {
+          suspendRef.current = true
+          document.exitPointerLock()
+          return
+        }
         hadPointerLockRef.current = true
         suspendRef.current = false
         useViewer.getState().setWalkthroughSuspended(false)
@@ -1481,6 +1553,7 @@ export const FirstPersonControls = () => {
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (pointAskOwnsPointer(usePointAsk.getState())) return
       if (isModalKeyboardTarget(event.target)) return
       const handledMovement = applyMovementKey(event, true)
       if (handledMovement) return
@@ -1833,6 +1906,7 @@ export const FirstPersonControls = () => {
   // rises, Q (or Ctrl) sinks, and Shift boosts.
   useFrame((_, delta) => {
     if (!isDroneMode) return
+    if (pointAskOwnsPointer(usePointAsk.getState())) return
     // Releasing pointer lock holds the authored frame. Drop inertia too, so
     // resuming after keyup cannot continue the movement from before the pause.
     if (suspendRef.current) {
@@ -1877,6 +1951,7 @@ export const FirstPersonControls = () => {
 
   useFrame((_, delta) => {
     if (isDroneMode) return
+    if (pointAskOwnsPointer(usePointAsk.getState())) return
     if (!controllerRef.current?.group) return
 
     const group = controllerRef.current.group
@@ -1990,7 +2065,7 @@ export const FirstPersonControls = () => {
             maxRunSpeed={crouched ? CROUCH_RUN_SPEED : 5}
             maxSlope={1.2}
             maxWalkSpeed={crouched ? CROUCH_WALK_SPEED : 2}
-            paused={isElevatorRideLocked || captureShutterHold}
+            paused={isElevatorRideLocked || captureShutterHold || commentOpen}
             position={controllerStart.position}
             ref={setControllerApi}
           />
@@ -2000,7 +2075,13 @@ export const FirstPersonControls = () => {
   )
 }
 
-export const FirstPersonOverlay = ({ onExit }: { onExit: () => void }) => {
+export const FirstPersonOverlay = ({
+  onExit,
+  commentsAvailable = true,
+}: {
+  onExit: () => void
+  commentsAvailable?: boolean
+}) => {
   const hasPlacedSpawn = useScene((state) =>
     Object.values(state.nodes).some((node) => node.type === 'spawn'),
   )
@@ -2008,6 +2089,9 @@ export const FirstPersonOverlay = ({ onExit }: { onExit: () => void }) => {
   const zoneLabel = useFirstPersonHud((state) => state.zoneLabel)
   const interact = useFirstPersonHud((state) => state.interact)
   const suspended = useViewer((state) => state.walkthroughSuspended)
+  const commentOpen = usePointAsk(pointAskOwnsPointer)
+  const commentAvailable = useHasPointAskHandler()
+  const canComment = useEditor((state) => !state.isCaptureMode && state.workspaceMode === 'edit')
 
   const handleExit = useCallback(() => {
     if (document.pointerLockElement) {
@@ -2019,7 +2103,11 @@ export const FirstPersonOverlay = ({ onExit }: { onExit: () => void }) => {
   return (
     <WalkthroughHud
       floorLabel={floorLabel}
+      hideNavigation={commentOpen}
       interact={interact}
+      onComment={
+        commentsAvailable && commentAvailable && canComment ? () => enterPointMode(true) : undefined
+      }
       onExit={handleExit}
       suspended={suspended}
       zoneLabel={zoneLabel}

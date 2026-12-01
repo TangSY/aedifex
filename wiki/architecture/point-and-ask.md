@@ -4,12 +4,16 @@ The mode in which a person points at something in the 3D view and asks the agent
 
 ## The boundary: no chat in the editor
 
-The open-source editor has no chat. Point and ask is offered only while a host has called `registerPointAskHandler(handler)` (core): the toolbar button and the C key do not exist otherwise (`useHasPointAskHandler`). The handler takes a `PointAskSubmit` (`askId`, the person's `text`, a `PointContext`, and `from`, the bubble text's screen rect) and answers `{ ok: true }` or `{ ok: false, code, message }`; a missing or throwing handler comes back as a reason, never a dropped ask. Everything after the hand-off comes back on the typed bus:
+The Comment button and C shortcut are available after the host registers a handler with `registerPointAskHandler(handler)` (core). The handler receives `PointAskSubmit`, with the person's text, the scene context, and the bubble text's screen rectangle. It returns `{ ok: true }` for an ask, `{ ok: true, retainPin: true }` for a persistent pin, or `{ ok: false, code, message }` to keep the draft open with an explanation. The typed bus carries updates after hand-off.
 
 | Event | From | Meaning |
 |---|---|---|
 | `point-ask:status` | host to pin | `queued`, `working` (+ the live `sentence`), `asking` (+ `question`), `ended` (`outcome`, `asked`, `wroteScene`, `answer?`, `error?`) |
-| `point-ask:pin` | pin to host | `hover` / `leave` / `open`: the host lights or scrolls to the ask's turn |
+| `point-ask:pin` | pin to host | `hover`, `leave`, `open` and `remove` allow the host to highlight, scroll to or remove a comment |
+
+The standalone and SaaS editors can bind the composer with `registerSessionPointComments({ projectId, allowEnrichedRegions })`. This stores comments for the current editor session and clears them when the project changes or the editor unmounts. Other hosts can place, hide, show, remove or navigate to a pin with `showPointAskPin`, `hidePointAskPin`, `removePointAskPin` and `lookAtPointAsk`. Persistent pins open by click and remain until removal. The comment-only composer omits AI suggestions and follow-up actions.
+
+The host can enable free placement and enriched captures with `EditorProps.pointAsk`. Enriched 3D captures also require the host registration to authorize them. The photo and ID buffer use the same render pose and crop, and the photo remains available when GPU pixel evidence fails. Plan captures come from the live SVG. Private pixel evidence includes ranked visible elements, room shares, a color legend and world positions inside the region.
 
 The host also sets `setPointAskBusy` (the bubble's button says "Queue" and the ask is handed over as usual: the host queues it as its own turn and reports `queued`; a host that does not queue asks answers `code: 'busy'`, and the bubble keeps its words with the reason), `setPointAskBehindQueue` (messages already wait, or are held after an error, so an ask goes behind them: the button says "Queue" though no turn runs, and Follow Aedifex and the pins are not told one does) and `setPointAskPlayful` ("Playful touches": the ripple, the flashes, the shutter sound). `retryPointAsk(askId)` is the chat's Retry on a message that was an ask: the same words, targets, camera and crop as a new ask with its own pin (a finished ask keeps its pin, an errored one is replaced); it answers false when the pin is gone, and the chat then sends the words as a plain message.
 
@@ -19,8 +23,8 @@ One shape for every surface (core `agent-operations/point-context.ts`, types onl
 
 ## The mode
 
-- **Enter.** The C key (a tap latches, a hold points while held; the mode starts on key-down and key-up decides, under 200 ms latches) or the toolbar button beside Select. C belongs to a tool while one is armed or a gesture is under way. The button is disabled in the 2D plan and the walkthrough.
-- **The scope.** The mode holds the `pointing` interaction scope for its whole life: selection (`selectionEnabled` is false), handles and the floating menu step back. An armed tool is put aside and returns when the mode leaves. Another interaction taking the scope, a view change or the walkthrough ends the mode.
+- **Enter.** Use C or the Comment button. In Plan, 3D and Split, a tap latches and a hold points while held. In Walkthrough and Drone, C toggles comments and frees the pointer while preserving the camera. C stays with tools that use the key during placement.
+- **The scope.** The mode holds the `pointing` interaction scope while active. Selection, handles and the floating menu step back, and an armed tool returns when pointing ends. Split mode records which pane received the gesture so the crop, card and camera pose use that pane. Walkthrough and Drone resolve the pin's floor from the actual surface hit.
 - **Esc** unwinds one layer at a time: the pin card, the bubble, the mode.
 
 ## Hover and pick

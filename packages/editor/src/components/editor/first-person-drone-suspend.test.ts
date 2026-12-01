@@ -45,6 +45,7 @@ function createHarness() {
   const camera = new PerspectiveCamera()
   const suspendRef = { current: false }
   const editor = { isCaptureMode: true, isFirstPersonMode: true, captureShutterHold: false }
+  const pointAsk = { active: false, bubble: null, cardFor: null, pins: {} }
   const document = {
     pointerLockElement: null as object | null,
     exitPointerLock() {
@@ -82,6 +83,7 @@ function createHarness() {
     droneRight: new Vector3(),
     droneDesiredVelocity: new Vector3(),
     useEditor: { getState: () => editor },
+    usePointAsk: { getState: () => pointAsk },
     useViewer: { getState: () => ({ setWalkthroughSuspended: () => {} }) },
     HTMLInputElement: class {},
     HTMLTextAreaElement: class {},
@@ -97,6 +99,7 @@ function createHarness() {
       'movementKeyToName',
       'inactiveMovementInput',
       'getMovementInputForKey',
+      'pointAskOwnsPointer',
       'applyMovementKey',
       'handleKeyDown',
       'handleKeyUp',
@@ -115,6 +118,7 @@ function createHarness() {
     camera,
     canvas,
     editor,
+    pointAsk,
     suspendRef,
     down: (code: string) => handlers.handleKeyDown(key(code)),
     up: (code: string) => handlers.handleKeyUp(key(code)),
@@ -197,6 +201,17 @@ describe('drone cursor suspension', () => {
     const h = createHarness()
     h.down('KeyE')
     h.editor.captureShutterHold = true
+    h.frame()
+    expect(h.camera.position.toArray()).toEqual([0, 0, 0])
+  })
+
+  test('comment mode consumes no drone movement input and holds the camera', () => {
+    const h = createHarness()
+    h.pointAsk.active = true
+    h.down('KeyW')
+    h.frame()
+    expect(h.camera.position.toArray()).toEqual([0, 0, 0])
+    h.pointAsk.active = false
     h.frame()
     expect(h.camera.position.toArray()).toEqual([0, 0, 0])
   })
