@@ -8,10 +8,28 @@ export async function downloadProjectFile(
 ) {
   await sink?.({ blob, name })
   if (typeof document === 'undefined') return
+  downloadLocalFile({ blob, name })
+}
+
+export function downloadLocalFile({
+  blob,
+  name,
+  retainUrlMs = 0,
+}: {
+  blob: Blob
+  name: string
+  retainUrlMs?: number
+}): string {
   const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = name
-  anchor.click()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  try {
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = name
+    anchor.click()
+  } catch (error) {
+    URL.revokeObjectURL(url)
+    throw error
+  }
+  setTimeout(() => URL.revokeObjectURL(url), retainUrlMs)
+  return url
 }

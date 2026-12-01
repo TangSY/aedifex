@@ -9,8 +9,9 @@ import {
   ItemsPanel,
   type SceneGraph,
   type SidebarTab,
+  type SnapshotCameraData,
 } from '@aedifex/editor'
-import { abortActiveLoop, AIChatPanel } from '@aedifex/editor/components/ai'
+import { AIChatPanel, abortActiveLoop } from '@aedifex/editor/components/ai'
 import { AedifexWebXRButton } from '@aedifex/plugin-webxr/aedifex-editor'
 import { Bot, Hammer, Layers, Package, Palette, Settings } from 'lucide-react'
 import Image from 'next/image'
@@ -18,6 +19,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { countGraphNodes, isEmptyGraphOverwrite } from '@/lib/empty-graph-guard'
 import { useLocalArtifactStore } from '@/lib/local-artifact-store'
+import { saveSceneCapture } from '@/lib/save-scene-capture'
 import {
   isPendingSceneGraphEcho,
   type PersistedSceneGraph,
@@ -351,15 +353,9 @@ function SceneEditor({ initialScene, meta: initialMeta }: SceneLoaderProps) {
   }, [meta.id])
 
   const handleThumb = useCallback(
-    async (blob: Blob, cameraData: { requestId?: string }) => {
-      if (cameraData.requestId) return
-      await fetch(`/api/scenes/${meta.id}/thumbnail`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'image/webp' },
-        body: blob,
-      }).catch(() => {})
-    },
-    [meta.id],
+    (blob: Blob, cameraData: SnapshotCameraData) =>
+      saveSceneCapture({ blob, cameraData, sceneId: meta.id, sceneName: meta.name }),
+    [meta.id, meta.name],
   )
 
   return (

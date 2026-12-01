@@ -456,7 +456,7 @@ export {
   getDisplayedDoorValue,
   openDoorOpenState,
 } from './lib/door-interaction'
-export { downloadProjectFile } from './lib/download-project-file'
+export { downloadLocalFile, downloadProjectFile } from './lib/download-project-file'
 export { createEditorApi } from './lib/editor-api'
 export {
   type EditorHostView,
