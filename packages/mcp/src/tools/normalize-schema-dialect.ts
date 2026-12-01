@@ -39,7 +39,22 @@ function retargetDialect(value: unknown): void {
   }
 }
 
-export function normalizeToolSchemaDialect(server: McpServer): void {
+const TITLE_ACRONYMS: Record<string, string> = { glb: 'GLB', json: 'JSON', mcp: 'MCP', url: 'URL' }
+
+function listedToolTitle(name: string): string {
+  return name
+    .split('_')
+    .map(
+      (word, index) =>
+        TITLE_ACRONYMS[word] ?? (index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word),
+    )
+    .join(' ')
+}
+
+export function normalizeToolSchemaDialect(
+  server: McpServer,
+  { completeAnnotations = false }: { completeAnnotations?: boolean } = {},
+): void {
   const registry = server.server as unknown as HandlerRegistry
   const original = registry._requestHandlers.get('tools/list')
   if (!original) return
@@ -48,6 +63,19 @@ export function normalizeToolSchemaDialect(server: McpServer): void {
   server.server.setRequestHandler('tools/list', async (request, ctx) => {
     const result = (await original(request, ctx)) as ListToolsResult
     retargetDialect(result.tools)
+    for (const tool of result.tools) {
+      if (!tool.title?.trim()) tool.title = tool.annotations?.title || listedToolTitle(tool.name)
+      if (completeAnnotations) {
+        const annotations = tool.annotations
+        const readOnlyHint = annotations?.readOnlyHint ?? false
+        tool.annotations = {
+          ...annotations,
+          readOnlyHint,
+          destructiveHint: annotations?.destructiveHint ?? !readOnlyHint,
+          openWorldHint: annotations?.openWorldHint ?? false,
+        }
+      }
+    }
     return result
   })
 }
