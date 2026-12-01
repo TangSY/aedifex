@@ -6,9 +6,9 @@ import {
   nodeRegistry,
   registerNode,
 } from '@aedifex/core'
-import { registerEditorHostPanel } from '@aedifex/editor'
+import { registerEditorHostPanel, registerSitePlanContributor } from '@aedifex/editor'
 import { builtinPlugin } from '@aedifex/nodes'
-import { treesHostPanel, treesPlugin } from '@aedifex/plugin-trees'
+import { treesHostPanel, treesPlugin, treesSitePlanContributor } from '@aedifex/plugin-trees'
 import { webXRHostPanel, webXRPlugin } from '@aedifex/plugin-webxr'
 
 // Idempotency guards: HMR can reload this module, but `registerNode`
@@ -86,6 +86,7 @@ export async function loadExternalPlugins(): Promise<void> {
 // so it is registered separately from the core plugin manifest.
 extendPluginDiscovery(async () => [treesPlugin])
 registerEditorHostPanel(treesHostPanel)
+registerSitePlanContributor(treesPlugin.id, treesSitePlanContributor)
 extendPluginDiscovery(async () => [webXRPlugin])
 registerEditorHostPanel(webXRHostPanel)
 

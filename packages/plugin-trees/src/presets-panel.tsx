@@ -1,21 +1,40 @@
 'use client'
 
 import { useScene } from '@aedifex/core'
-import { SegmentedControl, SliderControl, ToggleControl, useEditor } from '@aedifex/editor'
+import {
+  GARDEN_KINDS,
+  type GardenKind,
+  isGardenKind,
+  LAWN_LIMITS,
+  type LawnFlower,
+} from '@aedifex/core/schema/nature'
+import {
+  SegmentedControl,
+  SelectControl,
+  SliderControl,
+  ToggleControl,
+  useEditor,
+} from '@aedifex/editor'
 import { FLOWER_PRESET_LIST } from './flower-presets'
 import type { FlowerPreset } from './flower-schema'
+import { lawnBrushChoices, useGardenAuthoring } from './garden/authoring-store'
+import { gardenCatalog } from './garden/catalog'
 import { GRASS_PRESET_LIST } from './grass-presets'
 import type { GrassPreset } from './grass-schema'
 import { TREE_PRESET_LIST } from './presets'
 import type { TreePreset } from './schema'
 import { type TreesPanelMode as Mode, useTreesStore } from './store'
 
-const KIND: Record<Mode, string> = {
+const KIND: Record<Exclude<Mode, 'landscape'>, string> = {
   trees: 'trees:tree',
   flowers: 'trees:flower',
   grass: 'trees:grass',
 }
-const NOUN: Record<Mode, string> = { trees: 'tree', flowers: 'flower', grass: 'grass' }
+const NOUN: Record<Exclude<Mode, 'landscape'>, string> = {
+  trees: 'tree',
+  flowers: 'flower',
+  grass: 'grass',
+}
 
 /**
  * The plugin's left-rail panel. A Trees / Flowers / Grass segmented control
@@ -32,10 +51,16 @@ export default function TreesPanel() {
   const setMode = useTreesStore((s) => s.setMode)
   const activeTool = useEditor((s) => s.tool)
   const count = useScene(
-    (s) => Object.values(s.nodes).filter((n) => (n.type as string) === KIND[mode]).length,
+    (s) =>
+      Object.values(s.nodes).filter((n) =>
+        mode === 'landscape' ? isGardenKind(n.type) : (n.type as string) === KIND[mode],
+      ).length,
   )
 
-  const arming = activeTool === KIND[mode]
+  const arming =
+    mode === 'landscape'
+      ? Boolean(activeTool && isGardenKind(activeTool))
+      : activeTool === KIND[mode]
 
   return (
     <div className="flex flex-col gap-4 p-4 text-sidebar-foreground">
@@ -43,7 +68,7 @@ export default function TreesPanel() {
         <div className="flex items-center justify-between">
           <h2 className="font-semibold text-base">Nature</h2>
           <span className="rounded-full bg-sidebar-accent px-2 py-0.5 text-sidebar-foreground/70 text-xs">
-            {count} planted
+            {count} {mode === 'landscape' ? 'placed' : 'planted'}
           </span>
         </div>
         <SegmentedControl
@@ -52,19 +77,25 @@ export default function TreesPanel() {
             { label: 'Trees', value: 'trees' },
             { label: 'Flowers', value: 'flowers' },
             { label: 'Grass', value: 'grass' },
+            { label: 'Landscape', value: 'landscape' },
           ]}
           value={mode}
         />
-        <p className="text-sidebar-foreground/50 text-xs">
-          {arming
-            ? 'Click the ground to plant. Press Esc to stop.'
-            : `Pick ${mode === 'grass' ? 'a grass' : `a ${NOUN[mode]}`}, then click the ground.`}
-        </p>
+        {mode !== 'landscape' && (
+          <p className="text-sidebar-foreground/50 text-xs">
+            {arming
+              ? 'Click the ground to plant. Press Esc to stop.'
+              : `Pick ${mode === 'grass' ? 'a grass' : `a ${NOUN[mode]}`}, then click the ground.`}
+          </p>
+        )}
       </header>
 
       {mode === 'trees' && <TreesSection arming={arming} />}
       {mode === 'flowers' && <FlowersSection arming={arming} />}
       {mode === 'grass' && <GrassSection arming={arming} />}
+      {mode === 'landscape' && (
+        <LandscapeSection activeTool={activeTool && isGardenKind(activeTool) ? activeTool : null} />
+      )}
 
       <footer className="-mx-4 -mb-4 sticky bottom-0 mt-1 border-sidebar-border/50 border-t bg-sidebar px-4 py-3 text-[11px] text-sidebar-foreground/50 leading-relaxed">
         Trees generated with{' '}
@@ -221,6 +252,105 @@ function GrassSection({ arming }: { arming: boolean }) {
         unit="m"
         value={height}
       />
+    </>
+  )
+}
+
+const gardenPresets = GARDEN_KINDS.map((id) => ({
+  id,
+  label: gardenCatalog[id].label,
+  thumbnail: gardenCatalog[id].image,
+}))
+
+const brushSpecies: { value: LawnFlower['species'] | 'existing'; label: string }[] = [
+  { value: 'existing', label: 'Keep lawn mix' },
+  { value: 'daisy', label: 'Daisy' },
+  { value: 'clover', label: 'Clover' },
+  { value: 'yarrow', label: 'Yarrow' },
+]
+
+function LandscapeSection({ activeTool }: { activeTool: GardenKind | null }) {
+  const mode = useGardenAuthoring((state) => state.mode)
+  const effect = useGardenAuthoring((state) => state.effect)
+  const radius = useGardenAuthoring((state) => state.radius)
+  const strength = useGardenAuthoring((state) => state.strength)
+  const flower = useGardenAuthoring((state) => state.flower)
+  const message = useGardenAuthoring((state) => state.message)
+  const activate = (kind: GardenKind) => {
+    useEditor.getState().setTool(kind)
+    useEditor.getState().setMode('build')
+  }
+  const lawnBrush = activeTool === 'trees:lawn' && mode === 'brush'
+  return (
+    <>
+      <PresetGrid items={gardenPresets} onPick={activate} selected={activeTool} />
+      {activeTool === 'trees:lawn' && (
+        <SegmentedControl
+          onChange={(value) => {
+            useGardenAuthoring.setState({ mode: value, points: [], message: null })
+            useEditor.getState().setDraftVertexCount(0)
+          }}
+          options={[
+            { label: 'Draw area', value: 'draw' },
+            { label: 'Brush lawn', value: 'brush' },
+          ]}
+          value={mode}
+        />
+      )}
+      {lawnBrush && (
+        <div className="flex flex-col gap-1">
+          <SelectControl
+            label="Effect"
+            options={[...lawnBrushChoices]}
+            value={effect}
+            onChange={(value) => useGardenAuthoring.setState({ effect: value })}
+          />
+          <SliderControl
+            label="Radius"
+            max={10}
+            min={LAWN_LIMITS.minStrokeRadius}
+            onChange={(value) => useGardenAuthoring.setState({ radius: value })}
+            precision={2}
+            restoreOnCommit={false}
+            step={0.05}
+            unit="m"
+            value={radius}
+          />
+          <SliderControl
+            label="Strength"
+            max={1}
+            min={0}
+            onChange={(value) => useGardenAuthoring.setState({ strength: value })}
+            precision={2}
+            restoreOnCommit={false}
+            step={0.05}
+            value={strength}
+          />
+          {effect === 'more-flowers' && (
+            <SelectControl
+              label="Flower species"
+              options={brushSpecies}
+              value={flower}
+              onChange={(value) => useGardenAuthoring.setState({ flower: value })}
+            />
+          )}
+          <p className="text-sidebar-foreground/70 text-xs">
+            Drag over an existing lawn to apply the brush.
+          </p>
+        </div>
+      )}
+      {activeTool && !lawnBrush && (
+        <p className="text-sidebar-foreground/70 text-xs">
+          {activeTool === 'trees:rock'
+            ? 'Click the ground to place the rock.'
+            : 'Click to add points, then press Enter or double-click to finish.'}
+        </p>
+      )}
+      {message && (
+        <p className="text-destructive text-xs" role="status">
+          {message}
+        </p>
+      )}
     </>
   )
 }

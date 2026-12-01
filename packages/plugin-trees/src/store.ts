@@ -14,7 +14,7 @@ import type { TreePreset, TreeSize } from './schema'
  * slot. Colours are intentionally absent — they're edit-only (inspector).
  */
 /** Which section of the Nature panel is showing. */
-export type TreesPanelMode = 'trees' | 'flowers' | 'grass'
+export type TreesPanelMode = 'trees' | 'flowers' | 'grass' | 'landscape'
 
 type TreesStore = {
   /** Active panel section — in the store (not panel-local state) so the host's

@@ -1,7 +1,7 @@
 {
   "name": "@aedifex/plugin-trees",
   "version": "0.1.1",
-  "description": "First-party example Aedifex editor plugin — a procedural trees node with a presets rail panel. Structurally identical to a third-party plugin (peer-deps on @aedifex/*).",
+  "description": "Aedifex Nature plugin for procedural plants, lawns, hedges, planting beds and rocks.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -13,10 +13,12 @@
   },
   "files": [
     "src",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@dgreenheck/ez-tree": "^1.1.0"

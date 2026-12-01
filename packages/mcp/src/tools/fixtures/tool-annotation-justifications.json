@@ -55,6 +55,32 @@
       }
     },
     {
+      "name": "add_hedge",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "justifications": {
+        "readOnlyHint": "Creates a hedge along a site path in the active scene.",
+        "destructiveHint": "Adds one Nature plugin node and keeps existing nodes.",
+        "openWorldHint": "Uses only the selected scene and its installed Nature plugin."
+      }
+    },
+    {
+      "name": "add_lawn",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "justifications": {
+        "readOnlyHint": "Creates an editable lawn in a site outline in the active scene.",
+        "destructiveHint": "Adds one Nature plugin node and keeps existing nodes.",
+        "openWorldHint": "Uses only the selected scene and its installed Nature plugin."
+      }
+    },
+    {
       "name": "add_level",
       "annotations": {
         "readOnlyHint": false,
@@ -78,6 +104,45 @@
         "readOnlyHint": "It is not read-only because it creates an object from a three.js module in the connected Aedifex scene, or rebuilds an existing one.",
         "destructiveHint": "Given an existing object's nodeId it replaces that object's geometry and script, so earlier authored state is overwritten (undo restores it).",
         "openWorldHint": "It runs the supplied module in the Aedifex server's script host and stores the result with the scene, without accessing the public internet."
+      }
+    },
+    {
+      "name": "add_planting",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "justifications": {
+        "readOnlyHint": "Creates a planting bed in the selected site in the active scene.",
+        "destructiveHint": "Adds one Nature plugin node and keeps existing nodes.",
+        "openWorldHint": "Uses only the selected scene and its installed Nature plugin."
+      }
+    },
+    {
+      "name": "add_rock",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "justifications": {
+        "readOnlyHint": "Creates a landscape rock in the selected site in the active scene.",
+        "destructiveHint": "Adds one Nature plugin node and keeps existing nodes.",
+        "openWorldHint": "Uses only the selected scene and its installed Nature plugin."
+      }
+    },
+    {
+      "name": "add_tree",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "justifications": {
+        "readOnlyHint": "Creates a Nature tree on the selected level in the active scene.",
+        "destructiveHint": "Adds one Nature plugin node and keeps existing nodes.",
+        "openWorldHint": "Uses only the selected scene and its installed Nature plugin."
       }
     },
     {

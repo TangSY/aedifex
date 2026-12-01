@@ -62,6 +62,11 @@
       "import": "./dist/schema/index.js",
       "default": "./dist/schema/index.js"
     },
+    "./schema/nature": {
+      "types": "./dist/schema/nature/index.d.ts",
+      "import": "./dist/schema/nature/index.js",
+      "default": "./dist/schema/nature/index.js"
+    },
     "./store": {
       "types": "./dist/store/use-scene.d.ts",
       "import": "./dist/store/use-scene.js",

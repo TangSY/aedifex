@@ -8,6 +8,7 @@ import { SceneBridge } from '../bridge/scene-bridge'
 import { version } from '../index'
 import { createAedifexMcpServer } from '../server'
 import { createSceneStore, resolveDefaultDatabasePath } from '../storage'
+import { registerLandscapeNodeSchemas } from '../tools/landscape'
 import { localGeometryScripts } from '../tools/local-geometry-scripts'
 import { connectHttp } from '../transports/http'
 import { connectStdio } from '../transports/stdio'
@@ -54,6 +55,7 @@ async function main(): Promise<void> {
     process.exit(0)
   }
 
+  await registerLandscapeNodeSchemas()
   const store = await createSceneStore()
   const createServer = () => {
     const bridge = new SceneBridge()

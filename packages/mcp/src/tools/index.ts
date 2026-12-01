@@ -18,6 +18,7 @@ import { registerCreateUnit } from './create-unit'
 import { registerExportGlb } from './export-glb'
 import { registerExportJson } from './export-json'
 import { registerGetScene } from './get-scene'
+import { registerLandscapeTools } from './landscape'
 import { registerListUnits } from './list-units'
 import { registerMeasure } from './measure'
 import { registerPhotoToSceneTool } from './photo-to-scene'
@@ -82,6 +83,7 @@ export function registerTools(
   registerApplyPatch(server, operations)
   registerClearScene(server, operations)
   registerCreateUnit(server, operations)
+  registerLandscapeTools(server, operations)
   registerSetUnitMembers(server, operations)
   registerListUnits(server, operations)
   registerSetZone(server, operations)

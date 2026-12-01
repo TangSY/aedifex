@@ -61,7 +61,12 @@ const TOOL_POLICIES = [
       'add_corner_window',
       'add_door',
       'add_fence',
+      'add_hedge',
+      'add_lawn',
       'add_level',
+      'add_planting',
+      'add_rock',
+      'add_tree',
       'add_wall',
       'add_window',
       'create_mezzanine',
@@ -174,6 +179,7 @@ describe('MCP tool annotations', () => {
       const listed = await client.listTools()
       const byName = new Map(listed.tools.map((tool) => [tool.name, tool]))
       expect([...byName.keys()].toSorted()).toEqual(EXPECTED_TOOL_NAMES)
+      expect(listed.tools.filter((tool) => !tool.title?.trim()).map(({ name }) => name)).toEqual([])
 
       for (const policy of TOOL_POLICIES) {
         for (const name of policy.tools) {

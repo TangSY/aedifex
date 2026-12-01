@@ -1,4 +1,5 @@
 import { type AnyNode, emitter } from '@aedifex/core'
+import { isGardenKind } from '@aedifex/core/schema/nature'
 import type { FlowerNode } from './flower-schema'
 import type { GrassNode } from './grass-schema'
 import type { TreeNode } from './schema'
@@ -21,7 +22,7 @@ const MODE_BY_KIND: Record<string, TreesPanelMode> = {
 }
 
 emitter.on('selection:find-node', (node: AnyNode) => {
-  const mode = MODE_BY_KIND[node.type as string]
+  const mode = isGardenKind(node.type) ? 'landscape' : MODE_BY_KIND[node.type]
   if (!mode) return
   const store = useTreesStore.getState()
   store.setMode(mode)
@@ -31,7 +32,7 @@ emitter.on('selection:find-node', (node: AnyNode) => {
     store.setSize(tree.size ?? 'medium')
   } else if (mode === 'flowers') {
     store.setFlowerPreset((node as unknown as FlowerNode).preset ?? 'daisy')
-  } else {
+  } else if (mode === 'grass') {
     store.setGrassPreset((node as unknown as GrassNode).preset ?? 'meadow')
   }
 })
