@@ -4,7 +4,7 @@ import { AssetAccessError, getClientAssetPolicy, subscribeClientAssetPolicy } fr
 import type { CaptureStreamPacket } from '@aedifex/core/capture'
 import { useLoader } from '@react-three/fiber'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { BufferGeometry, Float32BufferAttribute } from 'three'
+import { BufferGeometry, ColorManagement, Float32BufferAttribute } from 'three'
 import { PLYLoader } from 'three/addons/loaders/PLYLoader.js'
 import { retainResourceFailure } from '../../lib/resource-failures'
 import { rewriteLoopbackAssetUrl } from '../asset-url'
@@ -13,6 +13,27 @@ import { readGuardedCaptureArtifact } from '../read-guarded-artifact'
 export type PointCloudData = {
   colors: Float32Array | null
   positions: Float32Array
+}
+
+export class CapturePointCloudPlyLoader extends PLYLoader {
+  override parse(data: ArrayBuffer | string): BufferGeometry {
+    // Live capture uploads the original RGB values. PLYLoader normally converts
+    // and requantizes byte colors, so retain the source values for this synchronous parse.
+    const colorManagementEnabled = ColorManagement.enabled
+    ColorManagement.enabled = false
+    try {
+      return super.parse(data)
+    } finally {
+      ColorManagement.enabled = colorManagementEnabled
+    }
+  }
+}
+
+type PlyPointCloudProps = {
+  maxPoints: number
+  pointSize: number
+  sourceUrl?: string
+  url: string
 }
 
 export function CapturePointCloudLayer({
@@ -42,47 +63,33 @@ export function CapturePointCloudLayer({
     return <PointCloudDataLayer data={inlineData} pointSize={pointSize} />
   }
   return artifactUrl ? (
-    <PlyPointCloud pointSize={pointSize} sourceUrl={artifactSourceUrl} url={artifactUrl} />
+    <PlyPointCloud
+      maxPoints={maxPoints}
+      pointSize={pointSize}
+      sourceUrl={artifactSourceUrl}
+      url={artifactUrl}
+    />
   ) : null
 }
 
-function PlyPointCloud({
-  pointSize,
-  sourceUrl,
-  url,
-}: {
-  pointSize: number
-  sourceUrl?: string
-  url: string
-}) {
+function PlyPointCloud(props: PlyPointCloudProps) {
   const policy = useSyncExternalStore(
     subscribeClientAssetPolicy,
     getClientAssetPolicy,
     getClientAssetPolicy,
   )
   if (policy.origins !== null) {
-    return <GuardedPlyPointCloud pointSize={pointSize} sourceUrl={sourceUrl} url={url} />
+    return <GuardedPlyPointCloud {...props} />
   }
-  return <UnrestrictedPlyPointCloud pointSize={pointSize} url={url} />
+  return <UnrestrictedPlyPointCloud {...props} />
 }
 
-function UnrestrictedPlyPointCloud({ pointSize, url }: { pointSize: number; url: string }) {
-  const source = useLoader(PLYLoader, rewriteLoopbackAssetUrl(url))
-  const geometry = useMemo(() => source.clone(), [source])
-  useEffect(() => () => geometry.dispose(), [geometry])
-
-  return <PlyGeometry geometry={geometry} pointSize={pointSize} />
+function UnrestrictedPlyPointCloud({ maxPoints, pointSize, url }: PlyPointCloudProps) {
+  const source = useLoader(CapturePointCloudPlyLoader, rewriteLoopbackAssetUrl(url))
+  return <PlyGeometry geometry={source} maxPoints={maxPoints} pointSize={pointSize} />
 }
 
-function GuardedPlyPointCloud({
-  pointSize,
-  sourceUrl,
-  url,
-}: {
-  pointSize: number
-  sourceUrl?: string
-  url: string
-}) {
+function GuardedPlyPointCloud({ maxPoints, pointSize, sourceUrl, url }: PlyPointCloudProps) {
   const policy = useSyncExternalStore(
     subscribeClientAssetPolicy,
     getClientAssetPolicy,
@@ -112,7 +119,7 @@ function GuardedPlyPointCloud({
     })
       .then((bytes) => {
         if (controller.signal.aborted) return
-        geometry = new PLYLoader().parse(bytes.buffer as ArrayBuffer)
+        geometry = new CapturePointCloudPlyLoader().parse(bytes.buffer as ArrayBuffer)
         if (!controller.signal.aborted) setResult({ key, geometry })
       })
       .catch((cause: unknown) => {
@@ -135,20 +142,47 @@ function GuardedPlyPointCloud({
   }, [key, resolvedUrl, result, sourceUrl])
   if (!result || result.key !== key || result.unavailable) return null
   if (result.error) throw result.error
-  return result.geometry ? <PlyGeometry geometry={result.geometry} pointSize={pointSize} /> : null
+  return result.geometry ? (
+    <PlyGeometry geometry={result.geometry} maxPoints={maxPoints} pointSize={pointSize} />
+  ) : null
 }
 
-function PlyGeometry({ geometry, pointSize }: { geometry: BufferGeometry; pointSize: number }) {
-  return (
-    <points frustumCulled={false} geometry={geometry}>
-      <pointsMaterial
-        color={geometry.getAttribute('color') ? undefined : '#8fb8d8'}
-        size={pointSize}
-        sizeAttenuation
-        vertexColors={Boolean(geometry.getAttribute('color'))}
-      />
-    </points>
-  )
+function PlyGeometry({
+  geometry,
+  maxPoints,
+  pointSize,
+}: {
+  geometry: BufferGeometry
+  maxPoints: number
+  pointSize: number
+}) {
+  const data = useMemo(() => buildPlyPointCloudData(geometry, maxPoints), [geometry, maxPoints])
+  return data.positions.length > 0 ? (
+    <PointCloudDataLayer data={data} pointSize={pointSize} />
+  ) : null
+}
+
+export function buildPlyPointCloudData(
+  geometry: BufferGeometry,
+  maxPoints: number,
+): PointCloudData {
+  const position = geometry.getAttribute('position')
+  const color = geometry.getAttribute('color')
+  const keep = Math.min(position?.count ?? 0, pointLimit(maxPoints))
+  const positions = new Float32Array(keep * 3)
+  const colors = color && keep > 0 ? new Float32Array(keep * 3) : null
+  for (let index = 0; index < keep; index++) {
+    const offset = index * 3
+    positions[offset] = position.getX(index)
+    positions[offset + 1] = position.getY(index)
+    positions[offset + 2] = position.getZ(index)
+    if (colors && color) {
+      colors[offset] = color.getX(index)
+      colors[offset + 1] = color.getY(index)
+      colors[offset + 2] = color.getZ(index)
+    }
+  }
+  return { colors, positions }
 }
 
 function PointCloudDataLayer({ data, pointSize }: { data: PointCloudData; pointSize: number }) {
@@ -177,15 +211,16 @@ export function buildPointCloudData(
   packets: readonly CaptureStreamPacket[],
   maxPoints: number,
 ): PointCloudData {
+  const limit = pointLimit(maxPoints)
   const chunks: Array<{ colors: number[] | null; positions: number[] }> = []
   let pointCount = 0
   let allHaveColors = true
 
-  for (let index = packets.length - 1; index >= 0 && pointCount < maxPoints; index -= 1) {
+  for (let index = packets.length - 1; index >= 0 && pointCount < limit; index -= 1) {
     const parsed = parsePointPayload(packets[index]?.payload)
     if (!parsed) continue
     const availablePoints = Math.floor(parsed.positions.length / 3)
-    const keepPoints = Math.min(availablePoints, maxPoints - pointCount)
+    const keepPoints = Math.min(availablePoints, limit - pointCount)
     if (keepPoints <= 0) continue
     const start = (availablePoints - keepPoints) * 3
     chunks.unshift({
@@ -212,13 +247,17 @@ export function buildPointCloudPayloadData(value: unknown, maxPoints: number): P
   if (!parsed) return { colors: null, positions: new Float32Array() }
 
   const availablePoints = Math.floor(parsed.positions.length / 3)
-  const keepPoints = Math.min(availablePoints, maxPoints)
+  const keepPoints = Math.min(availablePoints, pointLimit(maxPoints))
   const start = (availablePoints - keepPoints) * 3
   const positions = new Float32Array(parsed.positions.slice(start))
   const colors = parsed.colors
     ? new Float32Array(normalizeColors(parsed.colors.slice(start)))
     : null
   return { colors, positions }
+}
+
+function pointLimit(maxPoints: number): number {
+  return maxPoints > 0 ? Math.floor(maxPoints) : 0
 }
 
 function parsePointPayload(
