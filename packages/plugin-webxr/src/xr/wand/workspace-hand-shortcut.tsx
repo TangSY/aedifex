@@ -69,7 +69,9 @@ export function WorkspaceHandShortcut() {
         : []
     // Head and joints share one reference frame, unaffected by renderer camera reparenting.
     if (viewerPose && joints.length === 3 && joints.every(Boolean)) {
-      joints.forEach((joint, i) => points[i]!.copy(joint!.transform.position))
+      joints.forEach((joint, i) => {
+        points[i]!.copy(joint!.transform.position)
+      })
       points[3]!.copy(viewerPose.transform.position)
       view = pose.update(points[0]!, points[1]!, points[2]!, points[3]!)
       if (view) {

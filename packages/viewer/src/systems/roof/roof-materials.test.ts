@@ -30,9 +30,9 @@ describe('roof material slots', () => {
     } as Record<SceneMaterialId, SceneMaterial>
 
     const result = getRoofMaterialArray(node, 'rendered', true, 'clay', undefined, null, materials)
-    const shingle = result?.[3] as THREE.MeshStandardMaterial
+    const shingle = result?.[3] as THREE.MeshStandardMaterial | undefined
 
-    expect(shingle.color.getHexString()).toBe('123456')
+    expect(shingle?.color.getHexString()).toBe('123456')
   })
 
   test('invalidates the roof cache when a referenced scene material changes', () => {
@@ -44,8 +44,8 @@ describe('roof material slots', () => {
       mat_roof: sceneMaterial('#eeeeee'),
     } as Record<SceneMaterialId, SceneMaterial>)
 
-    expect((first?.[0] as THREE.MeshStandardMaterial).color.getHexString()).toBe('111111')
-    expect((second?.[0] as THREE.MeshStandardMaterial).color.getHexString()).toBe('eeeeee')
+    expect((first?.[0] as THREE.MeshStandardMaterial | undefined)?.color.getHexString()).toBe('111111')
+    expect((second?.[0] as THREE.MeshStandardMaterial | undefined)?.color.getHexString()).toBe('eeeeee')
     expect(second).not.toBe(first)
   })
 
@@ -61,8 +61,8 @@ describe('roof material slots', () => {
       mat_roof: sceneMaterial('#dddddd'),
     } as Record<SceneMaterialId, SceneMaterial>)
 
-    expect((first?.[3] as THREE.MeshStandardMaterial).color.getHexString()).toBe('222222')
-    expect((second?.[3] as THREE.MeshStandardMaterial).color.getHexString()).toBe('dddddd')
+    expect((first?.[3] as THREE.MeshStandardMaterial | undefined)?.color.getHexString()).toBe('222222')
+    expect((second?.[3] as THREE.MeshStandardMaterial | undefined)?.color.getHexString()).toBe('dddddd')
     expect(second).not.toBe(first)
   })
 })

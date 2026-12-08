@@ -44,7 +44,9 @@ export function nestedSettingsRows(node: AnyNode, api: NestedSettingsAPI): XRWan
   const ratios = (id: string, label: string, values: number[], change: (transform: (values: number[]) => number[]) => void) => {
     number(`${id}-count`, `${label} count`, values.length, 1, 8, 1, count => change(() => Array(count).fill(1 / count)))
     const sum = values.reduce((a, b) => a + b, 0) || 1
-    if (values.length > 1) values.forEach((value, i) => number(`${id}-${i}`, `${label} ${i + 1} %`, value / sum * 100, 5, 95, 1, next => change(current => redistributeRatios(current, i, next / 100))))
+    if (values.length > 1) values.forEach((value, i) => {
+      number(`${id}-${i}`, `${label} ${i + 1} %`, value / sum * 100, 5, 95, 1, next => change(current => redistributeRatios(current, i, next / 100)))
+    })
   }
 
   if (node.type === 'door' && node.openingKind !== 'opening' && !node.doorType.startsWith('garage')) {
@@ -222,10 +224,12 @@ export function nestedSettingsRows(node: AnyNode, api: NestedSettingsAPI): XRWan
       let index = 1; while (used.has(`slot-${index}`)) index++
       api.update({ slotNames: { ...current.slotNames, [`slot-${index}`]: `Slot ${index}` } })
     })
-    node.topology.faces.forEach(face => choice(`face-${face.id}`, `Face ${face.id}`, face.materialSlot, slots, materialSlot => {
-      const current = api.read()
-      if (current?.type === 'block') api.update({ topology: { ...current.topology, faces: current.topology.faces.map(entry => entry.id === face.id ? { ...entry, materialSlot } : entry) } })
-    }))
+    node.topology.faces.forEach(face => {
+      choice(`face-${face.id}`, `Face ${face.id}`, face.materialSlot, slots, materialSlot => {
+        const current = api.read()
+        if (current?.type === 'block') api.update({ topology: { ...current.topology, faces: current.topology.faces.map(entry => entry.id === face.id ? { ...entry, materialSlot } : entry) } })
+      })
+    })
   }
   return rows
 }

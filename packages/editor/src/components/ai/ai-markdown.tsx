@@ -163,10 +163,9 @@ function renderInlineFragments(text: string, keyPrefix: string): ReactNode[] {
   const regex = /(\*\*(.+?)\*\*)|(\*(.+?)\*)|(`(.+?)`)/g
   const parts: ReactNode[] = []
   let lastIndex = 0
-  let match: RegExpExecArray | null
   let idx = 0
 
-  while ((match = regex.exec(text)) !== null) {
+  for (let match = regex.exec(text); match !== null; match = regex.exec(text)) {
     // Prefix text
     if (match.index > lastIndex) {
       parts.push(text.slice(lastIndex, match.index))
