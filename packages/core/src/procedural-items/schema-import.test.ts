@@ -22,31 +22,31 @@ if (!build.success) {
 console.log(JSON.stringify({ source: await build.outputs[0].text(), loaded: [...loaded] }))
 `
 
-test.each([
-  './node.ts',
-  '../schema/types.ts',
-])('a clean browser bundle can initialize %s without loading scene runtime', (entry) => {
-  // Bun's onLoad bundler state can retain stale file buffers between builds in a long-lived
-  // test process. Each entry needs its own process to verify a genuinely clean import graph.
-  const entryPath = new URL(entry, import.meta.url).pathname
-  const build = Bun.spawnSync(
-    [process.execPath, '--eval', buildSchema, entryPath],
-    { stdout: 'pipe', stderr: 'pipe' },
-  )
-  expect(build.stderr.toString()).toBe('')
-  expect(build.exitCode).toBe(0)
-  const { source, loaded } = JSON.parse(build.stdout.toString()) as {
-    source: string
-    loaded: string[]
-  }
-  expect(loaded).toContain(entryPath)
-  const result = Bun.spawnSync(['node', '--input-type=module'], {
-    stdin: Buffer.from(source),
-    stdout: 'pipe',
-    stderr: 'pipe',
-  })
-  expect(result.stderr.toString()).toBe('')
-  expect(result.exitCode).toBe(0)
-  expect(loaded.filter((path) => path.endsWith('/store/use-scene.ts'))).toEqual([])
-  expect(loaded.filter((path) => path.endsWith('/spatial-grid-manager.ts'))).toEqual([])
-})
+test.each(['./node.ts', '../schema/types.ts'])(
+  'a clean browser bundle can initialize %s without loading scene runtime',
+  (entry) => {
+    // Bun's onLoad bundler state can retain stale file buffers between builds in a long-lived
+    // test process. Each entry needs its own process to verify a genuinely clean import graph.
+    const entryPath = new URL(entry, import.meta.url).pathname
+    const build = Bun.spawnSync([process.execPath, '--eval', buildSchema, entryPath], {
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    expect(build.stderr.toString()).toBe('')
+    expect(build.exitCode).toBe(0)
+    const { source, loaded } = JSON.parse(build.stdout.toString()) as {
+      source: string
+      loaded: string[]
+    }
+    expect(loaded).toContain(entryPath)
+    const result = Bun.spawnSync(['node', '--input-type=module'], {
+      stdin: Buffer.from(source),
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    expect(result.stderr.toString()).toBe('')
+    expect(result.exitCode).toBe(0)
+    expect(loaded.filter((path) => path.endsWith('/store/use-scene.ts'))).toEqual([])
+    expect(loaded.filter((path) => path.endsWith('/spatial-grid-manager.ts'))).toEqual([])
+  },
+)

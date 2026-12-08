@@ -1,4 +1,3 @@
-import { metadataRecord } from './metadata-record'
 import { canonicalOpeningRing } from '../lib/canonical-opening-ring'
 import { area, type Ring, union } from '../lib/polygon-boolean'
 import type { AnyNode, CeilingNode, SlabNode, StairNode, StairSegmentNode } from '../schema'
@@ -9,6 +8,7 @@ import { computeSegmentTransforms, rotateXZ } from '../systems/stair/stair-footp
 import { syncAutoStairOpenings } from '../systems/stair/stair-opening-sync'
 import { resolveStairTotalRise, syncStairRises } from '../systems/stair/stair-rise-query'
 import { loadMapMigration, loadMigration } from './load-migration'
+import { metadataRecord } from './metadata-record'
 
 // Saved implicit openings used this geometry. Materializing them must not redesign a floor on load.
 function legacyStairOpening(
@@ -258,7 +258,8 @@ function collapseOwnedOpenings(sourceNodes: Record<string, unknown>) {
     openings.sort(
       (a, b) =>
         Number(!!b.surfaceId) - Number(!!a.surfaceId) ||
-        Number(!!metadataRecord(b.metadata).ownerPose) - Number(!!metadataRecord(a.metadata).ownerPose) ||
+        Number(!!metadataRecord(b.metadata).ownerPose) -
+          Number(!!metadataRecord(a.metadata).ownerPose) ||
         a.id.localeCompare(b.id),
     )
     const keeper = openings[0]!

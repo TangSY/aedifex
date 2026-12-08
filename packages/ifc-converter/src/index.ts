@@ -36,8 +36,8 @@ import {
   keepValidTriangles,
 } from './geometry-validity'
 import { nextId, seedIds } from './ids'
-import { applyRoomFirstStructure } from './room-first'
 import { collectPlacementChain } from './placement-chain'
+import { applyRoomFirstStructure } from './room-first'
 import { selectStoreyForElevation } from './storey-semantics'
 import { redundantWallIds } from './wall-joins'
 

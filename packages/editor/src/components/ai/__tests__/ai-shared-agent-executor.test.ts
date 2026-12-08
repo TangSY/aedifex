@@ -1,4 +1,3 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   configureArtifactStore,
   GeometryArtifactManifest,
@@ -8,6 +7,7 @@ import {
 } from '@aedifex/core'
 import { AGENT_TOOL_CONTRACTS } from '@aedifex/core/agent-tools'
 import { useViewer } from '@aedifex/viewer'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { mezzanineFixture } from '../../../../../core/src/lib/__fixtures__/mezzanine'
 import { runSharedAgentTool } from '../ai-shared-agent-executor'
@@ -16,8 +16,8 @@ import {
   SHARED_OPENAI_TOOLS,
   SUPPORTED_REMOTE_MCP_TOOL_NAMES,
 } from '../contracts'
-import { OPENAI_TOOLS } from '../prompt/openai-tools'
 import { executeRemoteMcpToolCall } from '../mcp-tool-router'
+import { OPENAI_TOOLS } from '../prompt/openai-tools'
 import { getSceneOperations, resetSceneOperationsForTesting } from '../scene-operations-adapter'
 
 const compiler = vi.hoisted(() => vi.fn())
@@ -131,7 +131,10 @@ describe('shared agent browser executor', () => {
     })
     const wallId = result.result.wallId as `wall_${string}`
     expect(useScene.getState().nodes[wallId]).toMatchObject({
-      type: 'wall', parentId: levelId, start: [0, 0], end: [4, 0],
+      type: 'wall',
+      parentId: levelId,
+      start: [0, 0],
+      end: [4, 0],
     })
     getSceneOperations().undo()
     expect(useScene.getState().nodes[wallId]).toBeUndefined()

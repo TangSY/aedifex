@@ -6,8 +6,8 @@
 // context into the conversation.
 // ============================================================================
 
-import { detectBuildingRequest, generatePlanFromTemplate } from './building-templates'
 import type { BuildingTemplate } from './building-templates'
+import { detectBuildingRequest, generatePlanFromTemplate } from './building-templates'
 
 // ============================================================================
 // Complex Instruction Detection
@@ -16,20 +16,38 @@ import type { BuildingTemplate } from './building-templates'
 /** Patterns that indicate a complex multi-step request */
 const COMPLEX_PATTERNS = [
   // Multi-level / multi-story
-  /(\d+)\s*层/, /(\d+)\s*story/i, /(\d+)\s*floor/i, /(\d+)\s*楼/,
+  /(\d+)\s*层/,
+  /(\d+)\s*story/i,
+  /(\d+)\s*floor/i,
+  /(\d+)\s*楼/,
   // Complete building types
-  /别墅/i, /villa/i, /公寓/i, /apartment/i, /办公/i, /office/i,
-  /两室/, /三室/, /一室/, /开间/, /studio/i,
+  /别墅/i,
+  /villa/i,
+  /公寓/i,
+  /apartment/i,
+  /办公/i,
+  /office/i,
+  /两室/,
+  /三室/,
+  /一室/,
+  /开间/,
+  /studio/i,
   // Multi-room requests — require an explicit room-count context. The old
   // /\d+.*间/ was so greedy that "5m x 4m 的房间" and "墙中间加一扇门"
   // both triggered full planning (plan-confirmation round-trips for trivial
   // single-room asks, QA-AI 2026-06-12).
-  /多.*房间/, /multiple.*room/i, /几个?(房间|卧室|卫生间)/,
+  /多.*房间/,
+  /multiple.*room/i,
+  /几个?(房间|卧室|卫生间)/,
   /[两二三四五六七八九十\d]+\s*[个间]?\s*(房间|卧室|卫生间)/,
   // Complete layout requests
-  /整个|整套|完整|全部/, /entire|complete|whole|full/i,
+  /整个|整套|完整|全部/,
+  /entire|complete|whole|full/i,
   // Furnish entire room/building
-  /布置.*整个/, /furnish.*entire/i, /装修/, /decorate.*all/i,
+  /布置.*整个/,
+  /furnish.*entire/i,
+  /装修/,
+  /decorate.*all/i,
 ]
 
 /** A single-floor layout with at least this many rooms is treated as a large
@@ -41,11 +59,19 @@ const LARGE_LAYOUT_ROOM_COUNT = 4
 /** Patterns for simple requests that should NOT trigger planning */
 const SIMPLE_PATTERNS = [
   // Single item operations
-  /^放一/, /^add\s+(a|one|the)\s/i, /^移[除动]/, /^remove/i, /^move/i,
+  /^放一/,
+  /^add\s+(a|one|the)\s/i,
+  /^移[除动]/,
+  /^remove/i,
+  /^move/i,
   // Single wall/door/window
-  /^加一/, /^添加一/,
+  /^加一/,
+  /^添加一/,
   // Questions
-  /^[？?]/, /还有什么/, /what.*can/i, /suggest/i,
+  /^[？?]/,
+  /还有什么/,
+  /what.*can/i,
+  /suggest/i,
 ]
 
 export interface PlanStep {
@@ -232,7 +258,10 @@ function generateGenericPlan(userMessage: string): ExecutionPlan {
   const msg = userMessage.toLowerCase()
 
   // Detect scope from the message
-  const hasMultiRoom = /多.*房间|multiple.*room|[两二三四五六七八九十\d]+\s*[个间]?\s*(房间|卧室|卫生间)|两室|三室/i.test(msg)
+  const hasMultiRoom =
+    /多.*房间|multiple.*room|[两二三四五六七八九十\d]+\s*[个间]?\s*(房间|卧室|卫生间)|两室|三室/i.test(
+      msg,
+    )
   const hasMultiLevel = /(\d+)\s*层|(\d+)\s*story|(\d+)\s*floor/i.test(msg)
   const hasFurniture = /布置|furnish|装修|decorate|家具|furniture/i.test(msg)
 
@@ -291,9 +320,24 @@ function generateGenericPlan(userMessage: string): ExecutionPlan {
   // Fallback: if no specific scope detected, create a generic 3-step plan
   if (steps.length === 0) {
     steps.push(
-      { step: 1, description: 'Create structure (walls, doors, windows)', toolHint: 'batch_operations', dependsOn: [] },
-      { step: 2, description: 'Place furniture and fixtures', toolHint: 'batch_operations (add_item)', dependsOn: [1] },
-      { step: 3, description: 'Final adjustments and review', toolHint: 'move_item / ask_user', dependsOn: [2] },
+      {
+        step: 1,
+        description: 'Create structure (walls, doors, windows)',
+        toolHint: 'batch_operations',
+        dependsOn: [],
+      },
+      {
+        step: 2,
+        description: 'Place furniture and fixtures',
+        toolHint: 'batch_operations (add_item)',
+        dependsOn: [1],
+      },
+      {
+        step: 3,
+        description: 'Final adjustments and review',
+        toolHint: 'move_item / ask_user',
+        dependsOn: [2],
+      },
     )
   }
 
@@ -327,7 +371,9 @@ export function buildPlanningContext(plan: ExecutionPlan): string {
   if (!plan.isComplex || plan.steps.length === 0) return ''
 
   const lines: string[] = []
-  lines.push('[SYSTEM: Complex task detected. Present the following plan to the user via ask_user before executing.]')
+  lines.push(
+    '[SYSTEM: Complex task detected. Present the following plan to the user via ask_user before executing.]',
+  )
   lines.push('')
 
   if (plan.template) {
@@ -338,14 +384,22 @@ export function buildPlanningContext(plan: ExecutionPlan): string {
 
   lines.push(plan.planSummary)
   lines.push('')
-  lines.push('Present this plan to the user using ask_user. Ask if they want to proceed or modify any steps.')
+  lines.push(
+    'Present this plan to the user using ask_user. Ask if they want to proceed or modify any steps.',
+  )
 
   if (plan.phased) {
     lines.push('')
     lines.push('[STAGED EXECUTION — MANDATORY for this large build]')
-    lines.push('1. After the user confirms, build the COMPLETE structural shell first: every wall and room partition promised in the plan, plus doors, windows, slab and ceiling for each floor — and for a multi-storey building also the stairs between levels and the roof. Build the FULL set of room partitions; do NOT collapse a multi-room layout into a single outer shell. Do NOT place ANY furniture during this stage.')
-    lines.push('2. When the shell is finished, STOP and use ask_user to offer furnishing in SMALL batches — ONE FLOOR AT A TIME for a multi-storey building, or ONE ROOM (or room group) AT A TIME for a single floor. e.g. question "The Ground Floor shell is ready — shall I furnish it now?", suggestions ["Furnish it", "Skip it"]. Furnish only that part, then ask about the next.')
-    lines.push('3. NEVER furnish the whole building in one batch. Each small step is what keeps rooms from being skipped or the layout left half-finished.')
+    lines.push(
+      '1. After the user confirms, build the COMPLETE structural shell first: every wall and room partition promised in the plan, plus doors, windows, slab and ceiling for each floor — and for a multi-storey building also the stairs between levels and the roof. Build the FULL set of room partitions; do NOT collapse a multi-room layout into a single outer shell. Do NOT place ANY furniture during this stage.',
+    )
+    lines.push(
+      '2. When the shell is finished, STOP and use ask_user to offer furnishing in SMALL batches — ONE FLOOR AT A TIME for a multi-storey building, or ONE ROOM (or room group) AT A TIME for a single floor. e.g. question "The Ground Floor shell is ready — shall I furnish it now?", suggestions ["Furnish it", "Skip it"]. Furnish only that part, then ask about the next.',
+    )
+    lines.push(
+      '3. NEVER furnish the whole building in one batch. Each small step is what keeps rooms from being skipped or the layout left half-finished.',
+    )
   } else {
     lines.push('After user confirms, execute one step at a time. Do NOT batch all steps together.')
   }

@@ -112,14 +112,17 @@ describe('managed MCP service', () => {
   test('retires an authenticated legacy MCP before replacing its shared token', async () => {
     const paths = await temporaryPaths()
     const first = await ensureMcpService({ paths })
-    await writeFile(paths.state, JSON.stringify({
-      schemaVersion: 1,
-      pid: 999_999,
-      version: first.state.version,
-      instanceId: first.state.instanceId,
-      runtimeDirectory: path.join(paths.runtime, first.state.version),
-      mcp: { pid: first.state.pid, port: first.state.port },
-    }))
+    await writeFile(
+      paths.state,
+      JSON.stringify({
+        schemaVersion: 1,
+        pid: 999_999,
+        version: first.state.version,
+        instanceId: first.state.instanceId,
+        runtimeDirectory: path.join(paths.runtime, first.state.version),
+        mcp: { pid: first.state.pid, port: first.state.port },
+      }),
+    )
     await rm(paths.mcpState)
     const previousToken = await readFile(paths.mcpToken, 'utf8')
 
@@ -144,7 +147,9 @@ describe('managed MCP service', () => {
     await writeFile(paths.mcpToken, 'preserved-token')
 
     await expect(ensureMcpService({ paths })).rejects.toMatchObject({ code: 'state_conflict' })
-    await expect(stopMcpService(paths, { force: true })).rejects.toMatchObject({ code: 'state_conflict' })
+    await expect(stopMcpService(paths, { force: true })).rejects.toMatchObject({
+      code: 'state_conflict',
+    })
     expect(await readFile(paths.mcpToken, 'utf8')).toBe('preserved-token')
     expect(JSON.parse(await readFile(paths.state, 'utf8'))).toEqual(legacyState)
     expect(await exists(paths.mcpState)).toBe(false)

@@ -2,14 +2,7 @@
 
 import { Bot, MessageCircleQuestion, RotateCcw, Send, Trash2, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import {
-  type KeyboardEvent,
-  memo,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import { type KeyboardEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../lib/utils'
 import {
   answerPendingQuestion,
@@ -21,16 +14,12 @@ import {
 } from './ai-agent-loop'
 import { generateCatalogSummary } from './ai-catalog-resolver'
 import { useAIChat } from './ai-chat-store'
-import {
-  confirmActiveProposal,
-  rejectAllProposals,
-  switchToProposal,
-} from './ai-proposal-manager'
-import type { ChatMessage } from './types'
+import { confirmActiveProposal, rejectAllProposals, switchToProposal } from './ai-proposal-manager'
 import { MessageBubble } from './chat-ui/message-bubble'
-import { StreamingIndicator } from './chat-ui/streaming-indicator'
 import { OperationHistoryPanel } from './chat-ui/operation-cards'
 import { ProposalTabs } from './chat-ui/proposal-cards'
+import { StreamingIndicator } from './chat-ui/streaming-indicator'
+import type { ChatMessage } from './types'
 
 // ============================================================================
 // Chat Panel Component
@@ -96,7 +85,9 @@ export function AIChatPanel() {
           catalogSummary: catalogSummaryRef.current!,
         })
         // Reset after a short delay to allow same option in future
-        setTimeout(() => { lastOptionSentRef.current = '' }, 2000)
+        setTimeout(() => {
+          lastOptionSentRef.current = ''
+        }, 2000)
       }
     }
     window.addEventListener('ai-select-option', handler)
@@ -141,9 +132,9 @@ export function AIChatPanel() {
   const handleProposalConfirm = useCallback(() => {
     const ops = confirmActiveProposal()
     if (ops) {
-      const pendingMsg = [...messages].reverse().find(
-        (m) => m.operationStatus === 'pending' && m.operations?.length,
-      )
+      const pendingMsg = [...messages]
+        .reverse()
+        .find((m) => m.operationStatus === 'pending' && m.operations?.length)
       if (pendingMsg) {
         confirmOperationsFromUI(pendingMsg.id, pendingMsg.operations!)
       }
@@ -152,9 +143,9 @@ export function AIChatPanel() {
 
   const handleProposalReject = useCallback(() => {
     rejectAllProposals()
-    const pendingMsg = [...messages].reverse().find(
-      (m) => m.operationStatus === 'pending' && m.operations?.length,
-    )
+    const pendingMsg = [...messages]
+      .reverse()
+      .find((m) => m.operationStatus === 'pending' && m.operations?.length)
     if (pendingMsg) {
       rejectOperationsFromUI(pendingMsg.id)
     }
@@ -216,17 +207,19 @@ export function AIChatPanel() {
             <div className="flex items-center justify-between gap-2">
               <p className="font-barlow text-destructive text-xs">{error}</p>
               <div className="flex shrink-0 items-center gap-1.5">
-                {canRetryLastAgentRun() && <button
-                  className="flex items-center gap-1 rounded border border-destructive/30 px-1.5 py-0.5 font-barlow text-[11px] text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
-                  onClick={() => {
-                    clearError()
-                    retryLastAgentRun()
-                  }}
-                  type="button"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Retry
-                </button>}
+                {canRetryLastAgentRun() && (
+                  <button
+                    className="flex items-center gap-1 rounded border border-destructive/30 px-1.5 py-0.5 font-barlow text-[11px] text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => {
+                      clearError()
+                      retryLastAgentRun()
+                    }}
+                    type="button"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Retry
+                  </button>
+                )}
                 <button
                   className="text-destructive/60 hover:text-destructive"
                   onClick={clearError}
@@ -254,7 +247,9 @@ export function AIChatPanel() {
             disabled={isStreaming || (isAIProcessing && !pendingQuestion)}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={pendingQuestion ? 'Answer AI question...' : 'Describe your design changes...'}
+            placeholder={
+              pendingQuestion ? 'Answer AI question...' : 'Describe your design changes...'
+            }
             rows={1}
             value={input}
           />

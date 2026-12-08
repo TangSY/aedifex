@@ -1,9 +1,9 @@
-import type { CatalogProvider } from '../contracts/runtime'
 import {
-  resolveCatalogSlug,
   generateCatalogSummary,
   getAllCatalogItems,
+  resolveCatalogSlug,
 } from '../ai-catalog-resolver'
+import type { CatalogProvider } from '../contracts/runtime'
 
 /**
  * Default CatalogProvider for OSS deployments.

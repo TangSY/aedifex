@@ -1,12 +1,6 @@
 'use client'
 
-import {
-  type AnyNodeId,
-  type CabinetNode,
-  emitter,
-  resolveLevelId,
-  useScene,
-} from '@aedifex/core'
+import { type AnyNodeId, type CabinetNode, emitter, resolveLevelId, useScene } from '@aedifex/core'
 import { useCommandPalette, useCommandRegistry, useEditor } from '@aedifex/editor'
 import {
   beginKitchenPlacement,

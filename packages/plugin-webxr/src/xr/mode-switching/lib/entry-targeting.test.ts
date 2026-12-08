@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { Vector3 } from 'three'
-import { createEntryTargeting } from './entry-targeting'
 import { useXRPlayerMode } from '../store/player-mode'
+import { createEntryTargeting } from './entry-targeting'
 
 test('retarget ignores the UI ray, follows a new floor, then preserves it while confirming', () => {
   const target = createEntryTargeting()

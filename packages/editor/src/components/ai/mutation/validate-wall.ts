@@ -3,8 +3,8 @@ import {
   getCatalogMaterialById,
   nodeRegistry,
   normalizeWallCurveOffset,
-  type WallNode,
   useScene,
+  type WallNode,
 } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
 import type {
@@ -18,8 +18,7 @@ import type {
   ValidatedUpdateWallMaterial,
 } from '../types'
 import { computeCollinearOverlap, wallsCrossThrough } from './collision-detection'
-import { resolveEffectiveLevelId } from './spatial-queries'
-import { getLevelHeightContext, getWallsForLevel } from './spatial-queries'
+import { getLevelHeightContext, getWallsForLevel, resolveEffectiveLevelId } from './spatial-queries'
 
 // ============================================================================
 // Wall Validators
@@ -29,7 +28,10 @@ import { getLevelHeightContext, getWallsForLevel } from './spatial-queries'
  * Allows architectural micro-walls (column wraps, infill, transition pieces). */
 const MIN_WALL_LENGTH = 0.01
 
-export function validateAddWall(call: AddWallToolCall, wallCache?: Map<string, WallNode[]>): ValidatedAddWall {
+export function validateAddWall(
+  call: AddWallToolCall,
+  wallCache?: Map<string, WallNode[]>,
+): ValidatedAddWall {
   const start = [...call.start] as [number, number]
   const end = [...call.end] as [number, number]
   const thickness = call.thickness ?? 0.2
@@ -48,7 +50,8 @@ export function validateAddWall(call: AddWallToolCall, wallCache?: Map<string, W
       start,
       end,
       thickness,
-      errorReason: 'No level exists in the scene. Use add_level to create a floor before adding walls.',
+      errorReason:
+        'No level exists in the scene. Use add_level to create a floor before adding walls.',
     }
   }
 
@@ -115,7 +118,8 @@ export function validateAddWall(call: AddWallToolCall, wallCache?: Map<string, W
     for (const w of existingWalls) {
       // Check 1: Exact duplicate (same start/end within tolerance, either direction)
       const matchForward =
-        Math.hypot(w.start[0] - snappedStart[0], w.start[1] - snappedStart[1]) < DUPLICATE_TOLERANCE &&
+        Math.hypot(w.start[0] - snappedStart[0], w.start[1] - snappedStart[1]) <
+          DUPLICATE_TOLERANCE &&
         Math.hypot(w.end[0] - snappedEnd[0], w.end[1] - snappedEnd[1]) < DUPLICATE_TOLERANCE
       const matchReverse =
         Math.hypot(w.start[0] - snappedEnd[0], w.start[1] - snappedEnd[1]) < DUPLICATE_TOLERANCE &&
@@ -134,8 +138,10 @@ export function validateAddWall(call: AddWallToolCall, wallCache?: Map<string, W
 
       // Check 2: Collinear overlap — new wall shares significant segment with existing wall
       const overlap = computeCollinearOverlap(
-        snappedStart, snappedEnd,
-        w.start as [number, number], w.end as [number, number],
+        snappedStart,
+        snappedEnd,
+        w.start as [number, number],
+        w.end as [number, number],
       )
       if (overlap > 0.4) {
         // >0.4m overlap on a collinear wall = redundant
@@ -154,8 +160,10 @@ export function validateAddWall(call: AddWallToolCall, wallCache?: Map<string, W
       // Allowed: T-junctions (new wall endpoint touches existing wall).
       // Blocked: walls that cross THROUGH each other mid-segment.
       const crossing = wallsCrossThrough(
-        snappedStart, snappedEnd,
-        w.start as [number, number], w.end as [number, number],
+        snappedStart,
+        snappedEnd,
+        w.start as [number, number],
+        w.end as [number, number],
       )
       if (crossing) {
         return {
@@ -165,15 +173,19 @@ export function validateAddWall(call: AddWallToolCall, wallCache?: Map<string, W
           end: snappedEnd,
           thickness,
           height,
-          errorReason: `New wall crosses through existing wall "${w.id}" ([${w.start}] → [${w.end}]). ` +
+          errorReason:
+            `New wall crosses through existing wall "${w.id}" ([${w.start}] → [${w.end}]). ` +
             `To extend a room, first remove the shared wall segment with remove_node, then add new walls that connect cleanly at endpoints.`,
         }
       }
     }
   }
 
-  const wasAdjusted = snappedStart[0] !== start[0] || snappedStart[1] !== start[1]
-    || snappedEnd[0] !== end[0] || snappedEnd[1] !== end[1]
+  const wasAdjusted =
+    snappedStart[0] !== start[0] ||
+    snappedStart[1] !== start[1] ||
+    snappedEnd[0] !== end[0] ||
+    snappedEnd[1] !== end[1]
 
   // Clamp curveOffset to [-chordLength/2, chordLength/2] so the LLM sees the
   // adjustment instead of a silent renderer-side clamp.
@@ -190,10 +202,9 @@ export function validateAddWall(call: AddWallToolCall, wallCache?: Map<string, W
     }
   }
 
-  const reasons = [
-    wasAdjusted ? 'Snapped to 0.5m grid.' : undefined,
-    curveAdjustment,
-  ].filter((s): s is string => Boolean(s))
+  const reasons = [wasAdjusted ? 'Snapped to 0.5m grid.' : undefined, curveAdjustment].filter(
+    (s): s is string => Boolean(s),
+  )
 
   return {
     type: 'add_wall',
@@ -208,7 +219,10 @@ export function validateAddWall(call: AddWallToolCall, wallCache?: Map<string, W
   }
 }
 
-export function validateUpdateWall(call: UpdateWallToolCall, _wallCache?: Map<string, WallNode[]>): ValidatedUpdateWall {
+export function validateUpdateWall(
+  call: UpdateWallToolCall,
+  _wallCache?: Map<string, WallNode[]>,
+): ValidatedUpdateWall {
   const { nodes } = useScene.getState()
   const node = nodes[call.nodeId as AnyNodeId]
 
@@ -230,12 +244,19 @@ export function validateUpdateWall(call: UpdateWallToolCall, _wallCache?: Map<st
     }
   }
 
-  if (!call.height && !call.thickness && !call.start && !call.end && call.curveOffset === undefined) {
+  if (
+    !call.height &&
+    !call.thickness &&
+    !call.start &&
+    !call.end &&
+    call.curveOffset === undefined
+  ) {
     return {
       type: 'update_wall',
       status: 'invalid',
       nodeId: call.nodeId as AnyNodeId,
-      errorReason: 'No properties to update. Provide height, thickness, start, end, and/or curveOffset.',
+      errorReason:
+        'No properties to update. Provide height, thickness, start, end, and/or curveOffset.',
     }
   }
 
@@ -245,20 +266,14 @@ export function validateUpdateWall(call: UpdateWallToolCall, _wallCache?: Map<st
   let adjustmentReason: string | undefined
 
   if (call.start) {
-    start = [
-      Math.round(call.start[0] / 0.5) * 0.5,
-      Math.round(call.start[1] / 0.5) * 0.5,
-    ]
+    start = [Math.round(call.start[0] / 0.5) * 0.5, Math.round(call.start[1] / 0.5) * 0.5]
     if (start[0] !== call.start[0] || start[1] !== call.start[1]) {
       adjustmentReason = 'Start point snapped to 0.5m grid.'
     }
   }
 
   if (call.end) {
-    end = [
-      Math.round(call.end[0] / 0.5) * 0.5,
-      Math.round(call.end[1] / 0.5) * 0.5,
-    ]
+    end = [Math.round(call.end[0] / 0.5) * 0.5, Math.round(call.end[1] / 0.5) * 0.5]
     if (end[0] !== call.end[0] || end[1] !== call.end[1]) {
       adjustmentReason = adjustmentReason
         ? `${adjustmentReason} End point snapped to 0.5m grid.`
@@ -309,7 +324,9 @@ export function validateUpdateWall(call: UpdateWallToolCall, _wallCache?: Map<st
 
 const VALID_WALL_SIDES = new Set(['a', 'b', 'both'])
 
-export function validateUpdateWallMaterial(call: UpdateWallMaterialToolCall): ValidatedUpdateWallMaterial {
+export function validateUpdateWallMaterial(
+  call: UpdateWallMaterialToolCall,
+): ValidatedUpdateWallMaterial {
   const { nodes } = useScene.getState()
   const node = nodes[call.nodeId as AnyNodeId]
 
@@ -448,7 +465,8 @@ export function findJunctionPositions(
     // Check if either endpoint of the other wall lies on this wall
     for (const ep of [other.start, other.end]) {
       // Project endpoint onto wallNode's line
-      const t = ((ep[0] - wallNode.start[0]) * dx + (ep[1] - wallNode.start[1]) * dz) / (wallLen * wallLen)
+      const t =
+        ((ep[0] - wallNode.start[0]) * dx + (ep[1] - wallNode.start[1]) * dz) / (wallLen * wallLen)
       if (t < 0.01 || t > 0.99) continue // Skip wall endpoints (corners, not T-junctions)
 
       const projX = wallNode.start[0] + t * dx
@@ -500,10 +518,12 @@ export function avoidJunctions(
   }
 
   // Collect all "forbidden zones" (junction ± clearance) along the wall
-  const forbidden = junctions.map((junc) => {
-    const clearance = halfWidth + junc.thickness / 2 + 0.05
-    return { min: junc.position - clearance, max: junc.position + clearance }
-  }).sort((a, b) => a.min - b.min)
+  const forbidden = junctions
+    .map((junc) => {
+      const clearance = halfWidth + junc.thickness / 2 + 0.05
+      return { min: junc.position - clearance, max: junc.position + clearance }
+    })
+    .sort((a, b) => a.min - b.min)
 
   // Find valid candidate positions: edges of each forbidden zone
   const candidates: number[] = []

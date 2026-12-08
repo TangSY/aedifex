@@ -97,11 +97,14 @@ function colliderMayIntersectMovement(collider: Mesh, start: Vector3, end: Vecto
   collider.updateWorldMatrix(true, false)
   collider.matrixWorld.decompose(colliderSphereCenter, colliderWorldQuaternion, colliderSphereScale)
   colliderSphereCenter.copy(sphere.center).applyMatrix4(collider.matrixWorld)
-  const radius = sphere.radius * Math.max(
-    Math.abs(colliderSphereScale.x),
-    Math.abs(colliderSphereScale.y),
-    Math.abs(colliderSphereScale.z),
-  ) + CAPSULE_RADIUS
+  const radius =
+    sphere.radius *
+      Math.max(
+        Math.abs(colliderSphereScale.x),
+        Math.abs(colliderSphereScale.y),
+        Math.abs(colliderSphereScale.z),
+      ) +
+    CAPSULE_RADIUS
   colliderSegment.start.copy(start)
   colliderSegment.end.copy(end)
   colliderSegment.closestPointToPoint(colliderSphereCenter, true, colliderClosestPoint)

@@ -18,9 +18,7 @@ function trackedHand() {
   const frame = {
     getPose: () => (tracked ? {} : null),
     getJointPose: (joint: string) =>
-      positions.has(joint)
-        ? { transform: { position: positions.get(joint) } }
-        : null,
+      positions.has(joint) ? { transform: { position: positions.get(joint) } } : null,
   } as unknown as XRFrame
   return {
     positions,

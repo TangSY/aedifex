@@ -12,7 +12,7 @@
  * typed object that drops unknown keys), SaaS upgrade overlays silently
  * vanish on quota errors.
  */
-import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Mock dependencies the store transitively imports.
 vi.mock('../ai-agent-loop', () => ({
@@ -145,14 +145,24 @@ describe('useAIChat.startStreaming — clears prior error state', () => {
 it('does not apply an old summary after the conversation changes', async () => {
   for (let i = 0; i < 30; i++) useAIChat.getState().addUserMessage(`message ${i}`)
   let resolve!: (value: { summary: string }) => void
-  mockSummarize.mockImplementationOnce(() => new Promise(done => { resolve = done }))
+  mockSummarize.mockImplementationOnce(
+    () =>
+      new Promise((done) => {
+        resolve = done
+      }),
+  )
   const pending = useAIChat.getState().summarizeIfNeeded()
   useAIChat.getState().clearChat()
   useAIChat.getState().addUserMessage('new project')
   resolve({ summary: 'old conversation' })
   await pending
   expect(useAIChat.getState().conversationSummary).toBeNull()
-  expect(useAIChat.getState().getConversationHistory().map(m => m.content)).toEqual(['new project'])
+  expect(
+    useAIChat
+      .getState()
+      .getConversationHistory()
+      .map((m) => m.content),
+  ).toEqual(['new project'])
 })
 
 it('keeps every message after the summary boundary when more messages arrive', async () => {
@@ -160,5 +170,7 @@ it('keeps every message after the summary boundary when more messages arrive', a
   await useAIChat.getState().summarizeIfNeeded()
   for (let i = 30; i < 35; i++) useAIChat.getState().addUserMessage(`message ${i}`)
   const history = useAIChat.getState().getConversationHistory()
-  expect(history.slice(2).map(message => message.content)).toEqual(Array.from({ length: 15 }, (_, i) => `message ${i + 20}`))
+  expect(history.slice(2).map((message) => message.content)).toEqual(
+    Array.from({ length: 15 }, (_, i) => `message ${i + 20}`),
+  )
 })

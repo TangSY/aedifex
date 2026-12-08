@@ -1,9 +1,4 @@
-import {
-  type AnyNode,
-  type AnyNodeId,
-  ItemNode,
-  useScene,
-} from '@aedifex/core'
+import { type AnyNode, type AnyNodeId, ItemNode, useScene } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
 import { nanoid } from 'nanoid'
 import { useAIChat } from './ai-chat-store'

@@ -18,7 +18,10 @@ export function clampWorkspaceDragHeight(root: Object3D, target: Vector3, eye: V
   // rotation cannot change the user's comfortable vertical range.
   root.parent?.updateWorldMatrix(true, false)
   root.parent?.localToWorld(target)
-  target.y = Math.max(eye.y + WORKSPACE_DRAG_MIN_HEIGHT, Math.min(eye.y + WORKSPACE_DRAG_MAX_HEIGHT, target.y))
+  target.y = Math.max(
+    eye.y + WORKSPACE_DRAG_MIN_HEIGHT,
+    Math.min(eye.y + WORKSPACE_DRAG_MAX_HEIGHT, target.y),
+  )
   root.parent?.worldToLocal(target)
   return target
 }
@@ -72,7 +75,12 @@ export function selectionWorkspacePosition(eye: Vector3, direction: Vector3, tar
 }
 
 /** Orbit rather than cutting through the viewer when recalling from behind. */
-export function approachWorkspace(position: Vector3, target: Vector3, delta: number, speed: number) {
+export function approachWorkspace(
+  position: Vector3,
+  target: Vector3,
+  delta: number,
+  speed: number,
+) {
   const blend = 1 - Math.exp(-speed * delta)
   const radius = position.length() + (target.length() - position.length()) * blend
   const yaw = Math.atan2(position.x, -position.z)
@@ -132,9 +140,12 @@ export class WorkspaceLayout {
     workspace.updateWorldMatrix(true, false)
     panel.position.copy(this.panelOffset)
     workspace.worldToLocal(this.localEye.copy(eye))
-    workspaceFacing(this.relativePosition.copy(panel.position).sub(this.localEye), panel.quaternion, delta)
+    workspaceFacing(
+      this.relativePosition.copy(panel.position).sub(this.localEye),
+      panel.quaternion,
+      delta,
+    )
     panel.updateWorldMatrix(false, true)
-
   }
 
   private localEye = new Vector3()

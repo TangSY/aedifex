@@ -1,12 +1,12 @@
-import { type NextRequest, NextResponse } from 'next/server'
-import { type ChatContent, extractChatMessageText, validateChatMessageContent, AI_INPUT_LIMITS } from '@aedifex/editor/ai/contracts'
-import { SUMMARIZE_SYSTEM_PROMPT } from '@aedifex/editor/ai/prompt'
 import {
-  AI_API_KEY,
-  AI_SUMMARIZE_MAX_TOKENS,
-  AI_SUMMARIZE_MODEL,
-  createAIClient,
-} from '../config'
+  AI_INPUT_LIMITS,
+  type ChatContent,
+  extractChatMessageText,
+  validateChatMessageContent,
+} from '@aedifex/editor/ai/contracts'
+import { SUMMARIZE_SYSTEM_PROMPT } from '@aedifex/editor/ai/prompt'
+import { type NextRequest, NextResponse } from 'next/server'
+import { AI_API_KEY, AI_SUMMARIZE_MAX_TOKENS, AI_SUMMARIZE_MODEL, createAIClient } from '../config'
 
 // ============================================================================
 // Conversation Summarization API Route
@@ -16,10 +16,7 @@ import {
 
 export async function POST(request: NextRequest) {
   if (!AI_API_KEY) {
-    return NextResponse.json(
-      { error: 'AI service not configured.' },
-      { status: 503 },
-    )
+    return NextResponse.json({ error: 'AI service not configured.' }, { status: 503 })
   }
 
   let body: { messages: { role: string; content: ChatContent }[] }
@@ -30,8 +27,17 @@ export async function POST(request: NextRequest) {
   }
 
   const { messages } = body
-  if (!Array.isArray(messages) || !messages.length || messages.length > AI_INPUT_LIMITS.MAX_MESSAGES ||
-    messages.some((m) => !m || !['user', 'assistant', 'tool'].includes(m.role) || validateChatMessageContent({ role: m.role, content: m.content }))) {
+  if (
+    !Array.isArray(messages) ||
+    !messages.length ||
+    messages.length > AI_INPUT_LIMITS.MAX_MESSAGES ||
+    messages.some(
+      (m) =>
+        !m ||
+        !['user', 'assistant', 'tool'].includes(m.role) ||
+        validateChatMessageContent({ role: m.role, content: m.content }),
+    )
+  ) {
     return NextResponse.json({ error: 'No messages to summarize.' }, { status: 400 })
   }
 
@@ -60,9 +66,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ summary })
   } catch (err) {
     console.error('Summarization error:', err)
-    return NextResponse.json(
-      { error: 'Summarization failed.' },
-      { status: 502 },
-    )
+    return NextResponse.json({ error: 'Summarization failed.' }, { status: 502 })
   }
 }

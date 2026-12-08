@@ -169,17 +169,35 @@ beforeEach(reset)
 
 function seedSegment() {
   mockNodes['rseg_1'] = {
-    id: 'rseg_1', type: 'roof-segment', parentId: 'roof_1', children: [],
-    visible: true, metadata: {}, roofType: 'gable',
-    width: 8, depth: 6, wallHeight: 2.5, overhang: 0.3, pitch: 40,
+    id: 'rseg_1',
+    type: 'roof-segment',
+    parentId: 'roof_1',
+    children: [],
+    visible: true,
+    metadata: {},
+    roofType: 'gable',
+    width: 8,
+    depth: 6,
+    wallHeight: 2.5,
+    overhang: 0.3,
+    pitch: 40,
   }
 }
 
 function seedGutter(id = 'gutter_1', outlets: any[] = []) {
   mockNodes[id] = {
-    id, type: 'gutter', parentId: 'rseg_1', children: [],
-    visible: true, metadata: {}, roofSegmentId: 'rseg_1',
-    position: [0, 2.5, 3.26], rotation: 0, length: 2.0, size: 0.13, outlets,
+    id,
+    type: 'gutter',
+    parentId: 'rseg_1',
+    children: [],
+    visible: true,
+    metadata: {},
+    roofSegmentId: 'rseg_1',
+    position: [0, 2.5, 3.26],
+    rotation: 0,
+    length: 2.0,
+    size: 0.13,
+    outlets,
   }
 }
 
@@ -314,10 +332,7 @@ describe('confirmGhostPreview — add_roof_accessory kind=downspout', () => {
   it('accumulates outlets when two downspouts target the same gutter in one batch', () => {
     seedSegment()
     seedGutter()
-    confirmGhostPreview([
-      downspoutOp({ outletOffset: -0.6 }),
-      downspoutOp({ outletOffset: 0.6 }),
-    ])
+    confirmGhostPreview([downspoutOp({ outletOffset: -0.6 }), downspoutOp({ outletOffset: 0.6 })])
 
     // The second update must contain BOTH outlets (live gutter read, no clobber).
     const updates = mockUpdatedNodes.filter((u) => u.id === 'gutter_1')

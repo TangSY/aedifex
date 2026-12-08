@@ -1,6 +1,6 @@
 import { Settings } from 'lucide-react'
 import Link from 'next/link'
-import { AppHeader, AppShell, ICON_BUTTON, AedifexMark } from '@/components/app-shell'
+import { AedifexMark, AppHeader, AppShell, ICON_BUTTON } from '@/components/app-shell'
 import { CreateProjectButton } from '@/components/create-project-button'
 import { SceneCard, type SceneCardData } from '@/components/scene-card'
 import { getSceneOperations } from '@/lib/scene-store-server'

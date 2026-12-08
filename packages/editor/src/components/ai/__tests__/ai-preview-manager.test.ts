@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ============================================================================
 // Mocks — fully self-contained, no importOriginal to avoid three.js loading
@@ -424,13 +424,15 @@ describe('applyGhostPreview — move_item', () => {
       rotation: [0, 0, 0],
     }
 
-    applyGhostPreview([{
-      type: 'move_item',
-      status: 'valid',
-      nodeId: existingNodeId as any,
-      position: [2, 0, 2],
-      rotation: [0, 0, 0],
-    }])
+    applyGhostPreview([
+      {
+        type: 'move_item',
+        status: 'valid',
+        nodeId: existingNodeId as any,
+        position: [2, 0, 2],
+        rotation: [0, 0, 0],
+      },
+    ])
 
     const updateCall = mockUpdatedNodes.find((u) => u.id === existingNodeId)
     expect((updateCall?.data as any)?.metadata?.isGhostPreview).toBe(true)
@@ -618,11 +620,17 @@ describe('confirmGhostPreview — surface material tools', () => {
   function lastUpdateFor(nodeId: string): Record<string, unknown> | undefined {
     for (let i = mockUpdatedNodes.length - 1; i >= 0; i--) {
       const entry = mockUpdatedNodes[i]
-      if (entry?.id === nodeId && entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)) {
+      if (
+        entry?.id === nodeId &&
+        entry.data &&
+        typeof entry.data === 'object' &&
+        !Array.isArray(entry.data)
+      ) {
         const data = entry.data as Record<string, unknown>
         // Skip pure metadata-restore writes; we want the one carrying material fields.
         const keys = Object.keys(data)
-        if (keys.some((k) => k === 'slots' || k.includes('Material') || k.includes('material'))) return data
+        if (keys.some((k) => k === 'slots' || k.includes('Material') || k.includes('material')))
+          return data
       }
     }
     return undefined
@@ -645,7 +653,9 @@ describe('confirmGhostPreview — surface material tools', () => {
     const update = lastUpdateFor('wall_x')
     expect(update).toBeDefined()
     expect(update?.slots).toEqual({
-      a: 'library:wall-wood1', b: 'scene:existing', aSkirting: 'library:preset-white',
+      a: 'library:wall-wood1',
+      b: 'scene:existing',
+      aSkirting: 'library:preset-white',
     })
     expect(update).not.toHaveProperty('interiorMaterialPreset')
   })
@@ -744,21 +754,33 @@ describe('confirmGhostPreview — surface material tools', () => {
 
   it('paint_slot commits the requested slot without overwriting unrelated parts', () => {
     mockNodes['wall_x'] = { ...mockNodes['wall_x'], slots: { b: 'scene:existing' } }
-    const log = confirmGhostPreview([{
-      type: 'paint_slot', status: 'valid', nodeId: 'wall_x',
-      slotId: 'a', materialRef: 'library:wall-wood1',
-    } as any])
+    const log = confirmGhostPreview([
+      {
+        type: 'paint_slot',
+        status: 'valid',
+        nodeId: 'wall_x',
+        slotId: 'a',
+        materialRef: 'library:wall-wood1',
+      } as any,
+    ])
     expect(lastUpdateFor('wall_x')?.slots).toEqual({ a: 'library:wall-wood1', b: 'scene:existing' })
     expect(log.affectedNodeIds).toContain('wall_x')
   })
 
   it('paint_slot clears only the requested slot back to its default', () => {
     mockNodes['wall_x'] = {
-      ...mockNodes['wall_x'], slots: { a: 'scene:clear-me', b: 'scene:keep-me' },
+      ...mockNodes['wall_x'],
+      slots: { a: 'scene:clear-me', b: 'scene:keep-me' },
     }
-    confirmGhostPreview([{
-      type: 'paint_slot', status: 'valid', nodeId: 'wall_x', slotId: 'a', materialRef: '',
-    } as any])
+    confirmGhostPreview([
+      {
+        type: 'paint_slot',
+        status: 'valid',
+        nodeId: 'wall_x',
+        slotId: 'a',
+        materialRef: '',
+      } as any,
+    ])
     expect(lastUpdateFor('wall_x')?.slots).toEqual({ b: 'scene:keep-me' })
   })
 })

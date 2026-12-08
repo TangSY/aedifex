@@ -1,15 +1,24 @@
 'use client'
 
-import { SpatialMaterial } from './spatial-material'
-
-import { useWebXRSceneLayers } from '../layers'
 import { useTexture } from '@react-three/drei'
 import { Component, type ReactNode, Suspense, useMemo } from 'react'
 import { SRGBColorSpace } from 'three'
-import { texture as textureNode, uniform, mix, vec3, vec4 } from 'three/tsl'
+import { mix, texture as textureNode, uniform, vec3, vec4 } from 'three/tsl'
+import { useWebXRSceneLayers } from '../layers'
+import { SpatialMaterial } from './spatial-material'
 import { XR_PANEL_RENDER_ORDER, XR_WAND_THEME } from './theme'
 
-function TextureIcon({ positionY, size, src, muted }: { positionY: number; size: number; src: string; muted: boolean }) {
+function TextureIcon({
+  positionY,
+  size,
+  src,
+  muted,
+}: {
+  positionY: number
+  size: number
+  src: string
+  muted: boolean
+}) {
   const { overlay } = useWebXRSceneLayers()
   const texture = useTexture(src)
   texture.colorSpace = SRGBColorSpace
@@ -33,7 +42,14 @@ function TextureIcon({ positionY, size, src, muted }: { positionY: number; size:
       raycast={() => undefined}
     >
       <planeGeometry args={[width, height]} />
-      <SpatialMaterial alphaTest={0.05} map={texture} colorNode={colorNode} opacity={muted ? 0.7 : 1} toneMapped={false} transparent />
+      <SpatialMaterial
+        alphaTest={0.05}
+        map={texture}
+        colorNode={colorNode}
+        opacity={muted ? 0.7 : 1}
+        toneMapped={false}
+        transparent
+      />
     </mesh>
   )
 }
@@ -88,10 +104,14 @@ export function PanelIcon({
   muted?: boolean
 }) {
   if (!src) {
-    return <ColorIcon color={muted ? XR_WAND_THEME.muted : color} positionY={positionY} size={size} />
+    return (
+      <ColorIcon color={muted ? XR_WAND_THEME.muted : color} positionY={positionY} size={size} />
+    )
   }
 
-  const fallback = <ColorIcon color={muted ? XR_WAND_THEME.muted : color} positionY={positionY} size={size} />
+  const fallback = (
+    <ColorIcon color={muted ? XR_WAND_THEME.muted : color} positionY={positionY} size={size} />
+  )
   return (
     <TextureIconBoundary fallback={fallback} key={src}>
       <Suspense fallback={fallback}>

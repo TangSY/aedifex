@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { buildSystemPrompt, SUMMARIZE_SYSTEM_PROMPT } from '../prompt/system-prompt'
-import { OPENAI_TOOLS } from '../prompt/openai-tools'
-import { findTemplate, generatePlanFromTemplate, getAvailableTemplates } from '../building-templates'
 import { buildPlanningContext, generateExecutionPlan } from '../ai-planner'
-import { analyzeRoom, formatRoomAnalysis } from '../room-analyzer'
+import {
+  findTemplate,
+  generatePlanFromTemplate,
+  getAvailableTemplates,
+} from '../building-templates'
 import { buildPlacementOptionMessage } from '../placement-option-message'
+import { OPENAI_TOOLS } from '../prompt/openai-tools'
+import { buildSystemPrompt, SUMMARIZE_SYSTEM_PROMPT } from '../prompt/system-prompt'
+import { analyzeRoom, formatRoomAnalysis } from '../room-analyzer'
 
 const nonEnglishScript = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
 
@@ -33,8 +37,14 @@ describe('English application-provided AI context', () => {
 
   it('emits English room analysis without localized display labels', () => {
     for (const slugs of [
-      ['sofa'], ['bed'], ['stove'], ['toilet'], ['desk', 'office-chair'],
-      ['dining-table'], ['shelf', 'storage-cabinet'], [],
+      ['sofa'],
+      ['bed'],
+      ['stove'],
+      ['toilet'],
+      ['desk', 'office-chair'],
+      ['dining-table'],
+      ['shelf', 'storage-cabinet'],
+      [],
     ]) {
       const analysis = analyzeRoom(slugs.map((catalogSlug) => ({ catalogSlug })))
       const context = formatRoomAnalysis(analysis)
@@ -52,8 +62,12 @@ describe('English application-provided AI context', () => {
 
   it('confirms a placement in English without echoing localized model-generated text', () => {
     const message = buildPlacementOptionMessage({
-      id: 'opt3', label: '方案3：床头靠北墙', reason: '保留通道',
-      catalogSlug: 'double-bed', position: [1.5, 0, 2.5], rotationY: 0,
+      id: 'opt3',
+      label: '方案3：床头靠北墙',
+      reason: '保留通道',
+      catalogSlug: 'double-bed',
+      position: [1.5, 0, 2.5],
+      rotationY: 0,
     })
     expect(message).not.toMatch(nonEnglishScript)
     expect(message).toContain('Apply placement option "opt3"')

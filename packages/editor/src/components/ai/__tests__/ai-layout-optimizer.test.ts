@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ============================================================================
 // Mocks
@@ -194,7 +194,13 @@ describe('optimizeLayout — functional group spacing', () => {
 
     const sofaOp = makeAddItemOp('sofa-classic', 'sofa', [0, 0, 0], [0, 0, 0], [2, 0.9, 0.9])
     // Coffee table placed right on top of sofa (distance = 0)
-    const coffeeOp = makeAddItemOp('coffee-table', 'coffee-table', [0, 0, 0.01], [0, 0, 0], [1, 0.45, 0.6])
+    const coffeeOp = makeAddItemOp(
+      'coffee-table',
+      'coffee-table',
+      [0, 0, 0.01],
+      [0, 0, 0],
+      [1, 0.45, 0.6],
+    )
 
     const result = optimizeLayout([sofaOp, coffeeOp])
 
@@ -215,7 +221,13 @@ describe('optimizeLayout — functional group spacing', () => {
     const sofaOp = makeAddItemOp('sofa-classic', 'sofa', [0, 0, 0], [0, 0, 0], [2, 0.9, 0.9])
     // idealDistance is edge-to-edge = 0.4m, tolerance = 0.15
     // center-to-center = sofaHalfD(0.45) + ideal(0.4) + coffeeHalfD(0.3) = 1.15
-    const coffeeOp = makeAddItemOp('coffee-table', 'coffee-table', [0, 0, 1.15], [0, 0, 0], [1, 0.45, 0.6])
+    const coffeeOp = makeAddItemOp(
+      'coffee-table',
+      'coffee-table',
+      [0, 0, 1.15],
+      [0, 0, 0],
+      [1, 0.45, 0.6],
+    )
 
     const result = optimizeLayout([sofaOp, coffeeOp])
 
@@ -277,9 +289,12 @@ describe('optimizeLayout — move_item', () => {
           id: 'sofa-old',
           category: 'sofa',
           name: 'Old Sofa',
-          thumbnail: '', src: '',
+          thumbnail: '',
+          src: '',
           dimensions: [2, 0.9, 0.9],
-          offset: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
+          offset: [0, 0, 0],
+          rotation: [0, 0, 0],
+          scale: [1, 1, 1],
         },
         children: [],
       },
@@ -314,9 +329,12 @@ describe('optimizeLayout — move_item', () => {
           id: 'sofa-old',
           category: 'sofa',
           name: 'Old Sofa',
-          thumbnail: '', src: '',
+          thumbnail: '',
+          src: '',
           dimensions: [2, 0.9, 0.9],
-          offset: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
+          offset: [0, 0, 0],
+          rotation: [0, 0, 0],
+          scale: [1, 1, 1],
         },
         children: [],
       },
@@ -348,9 +366,12 @@ describe('optimizeLayout — move_item', () => {
           id: 'sofa-old',
           category: 'sofa',
           name: 'Old Sofa',
-          thumbnail: '', src: '',
+          thumbnail: '',
+          src: '',
           dimensions: [2, 0.9, 0.9],
-          offset: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
+          offset: [0, 0, 0],
+          rotation: [0, 0, 0],
+          scale: [1, 1, 1],
         },
         children: [],
       },
@@ -403,14 +424,25 @@ describe('optimizeLayout — against-wall orientation enforcement', () => {
     setNodes({
       ...mockNodes,
       item_sofa: {
-        id: 'item_sofa', type: 'item', object: 'node', parentId: null,
-        visible: true, metadata: {}, position: [0, 0.05, -1.13],
-        rotation: [0, 0, 0], scale: [1, 1, 1],
+        id: 'item_sofa',
+        type: 'item',
+        object: 'node',
+        parentId: null,
+        visible: true,
+        metadata: {},
+        position: [0, 0.05, -1.13],
+        rotation: [0, 0, 0],
+        scale: [1, 1, 1],
         asset: {
-          id: 'sofa', category: 'sofa', name: 'Sofa',
-          thumbnail: '', src: '',
+          id: 'sofa',
+          category: 'sofa',
+          name: 'Sofa',
+          thumbnail: '',
+          src: '',
           dimensions: [2, 0.9, 0.9],
-          offset: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
+          offset: [0, 0, 0],
+          rotation: [0, 0, 0],
+          scale: [1, 1, 1],
         },
         children: [],
       },
@@ -427,14 +459,25 @@ describe('optimizeLayout — against-wall orientation enforcement', () => {
     setNodes({
       ...mockNodes,
       item_sofa: {
-        id: 'item_sofa', type: 'item', object: 'node', parentId: null,
-        visible: true, metadata: {}, position: [0, 0.05, 0],
-        rotation: [0, 0, 0], scale: [1, 1, 1],
+        id: 'item_sofa',
+        type: 'item',
+        object: 'node',
+        parentId: null,
+        visible: true,
+        metadata: {},
+        position: [0, 0.05, 0],
+        rotation: [0, 0, 0],
+        scale: [1, 1, 1],
         asset: {
-          id: 'sofa', category: 'sofa', name: 'Sofa',
-          thumbnail: '', src: '',
+          id: 'sofa',
+          category: 'sofa',
+          name: 'Sofa',
+          thumbnail: '',
+          src: '',
           dimensions: [2, 0.9, 0.9],
-          offset: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
+          offset: [0, 0, 0],
+          rotation: [0, 0, 0],
+          scale: [1, 1, 1],
         },
         children: [],
       },

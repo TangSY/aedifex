@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type {
-  AnyNode,
-  AnyNodeId,
-  CabinetModuleNode as CabinetModuleNodeType,
-} from '@aedifex/core'
+import type { AnyNode, AnyNodeId, CabinetModuleNode as CabinetModuleNodeType } from '@aedifex/core'
 import { buildWallCornerDepthIndex, wallCornerWidthOverridesForDepthTargets } from '../run-ops'
 import { CabinetModuleNode, CabinetNode } from '../schema'
 

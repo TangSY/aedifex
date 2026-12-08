@@ -1,10 +1,10 @@
 'use client'
 
-import { supportEmulatedDefaultFramebuffer } from './emulated-framebuffer'
 import { advance, useStore, useThree } from '@react-three/fiber'
 import { XR, XROrigin, type XRStore } from '@react-three/xr'
 import type { ReactNode } from 'react'
 import { useEffect, useRef } from 'react'
+import { supportEmulatedDefaultFramebuffer } from './emulated-framebuffer'
 import {
   advanceXRFrameWithoutDesktopRender,
   configureXRQuality,
@@ -221,7 +221,12 @@ export function WebXRSessionRoot({
   return (
     <XR store={store}>
       <XROrigin position={originPosition} rotation={originRotation} />
-      <XRSessionBinding onError={onError} qualityPreset={qualityPreset} session={session} store={store} />
+      <XRSessionBinding
+        onError={onError}
+        qualityPreset={qualityPreset}
+        session={session}
+        store={store}
+      />
       {children}
     </XR>
   )

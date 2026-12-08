@@ -10,14 +10,22 @@ export type XRFrameLoopRenderer = {
 
 export type XRQualityPreset = 'performance' | 'balanced' | 'quality'
 
-export const XR_QUALITY_PRESETS: Record<XRQualityPreset, { framebufferScaleFactor: number; foveation: number }> = {
+export const XR_QUALITY_PRESETS: Record<
+  XRQualityPreset,
+  { framebufferScaleFactor: number; foveation: number }
+> = {
   performance: { framebufferScaleFactor: 0.7, foveation: 1 },
   balanced: { framebufferScaleFactor: 0.85, foveation: 0.8 },
   quality: { framebufferScaleFactor: 1, foveation: 0.5 },
 }
 
 export function configureXRQuality(
-  renderer: XRFrameLoopRenderer & { xr: XRFrameLoopRenderer['xr'] & { setFramebufferScaleFactor?: (factor: number) => void; setFoveation?: (value: number) => void } },
+  renderer: XRFrameLoopRenderer & {
+    xr: XRFrameLoopRenderer['xr'] & {
+      setFramebufferScaleFactor?: (factor: number) => void
+      setFoveation?: (value: number) => void
+    }
+  },
   preset: XRQualityPreset,
 ) {
   const settings = XR_QUALITY_PRESETS[preset]

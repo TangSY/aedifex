@@ -1,9 +1,9 @@
 'use client'
 
 import { Bot, Loader2 } from 'lucide-react'
-import { AIMarkdown } from '../ai-markdown'
 import { memo, useEffect, useRef } from 'react'
 import { useAIChat } from '../ai-chat-store'
+import { AIMarkdown } from '../ai-markdown'
 
 // ============================================================================
 // StreamingIndicator — subscribes only to streamingContent + isStreaming

@@ -1,10 +1,5 @@
 'use client'
-import {
-  type AnyNodeId,
-  planWallMerge,
-  runAsSingleSceneHistoryStep,
-  useScene,
-} from '@aedifex/core'
+import { type AnyNodeId, planWallMerge, runAsSingleSceneHistoryStep, useScene } from '@aedifex/core'
 import {
   captureElementActionOrigin,
   completeElementAction,

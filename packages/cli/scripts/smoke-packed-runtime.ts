@@ -34,8 +34,12 @@ try {
 } finally {
   await close(defaultPortBlocker)
   for (const environment of [smokeEnvironment, mcpOnlyEnvironment]) {
-    await run(process.execPath, [executable, 'stop', '--force', '--json'], undefined, environment)
-      .catch(() => undefined)
+    await run(
+      process.execPath,
+      [executable, 'stop', '--force', '--json'],
+      undefined,
+      environment,
+    ).catch(() => undefined)
   }
   await rm(smokeRoot, { recursive: true, force: true })
 }
@@ -84,7 +88,10 @@ async function checkMcpWithoutWebRuntime(executable: string): Promise<void> {
   if (!stopped.stopped) throw new Error('stop did not report the MCP-only service as stopped')
 }
 
-async function checkEditorFromLocalRuntime(executable: string, runtimeDirectory: string): Promise<void> {
+async function checkEditorFromLocalRuntime(
+  executable: string,
+  runtimeDirectory: string,
+): Promise<void> {
   const started = JSON.parse(
     (
       await run(
@@ -213,7 +220,9 @@ async function checkOfflineCatalogMedia(origin: string): Promise<void> {
       }),
     )
   }
-  console.log(`Verified ${files.length} offline catalog images and models from the installed runtime.`)
+  console.log(
+    `Verified ${files.length} offline catalog images and models from the installed runtime.`,
+  )
 }
 
 async function listen(server: http.Server): Promise<void> {

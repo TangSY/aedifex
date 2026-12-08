@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { z } from 'zod'
 import { ROOM_TOOL_CONTRACTS } from '../agent-tools/room-structure'
-import { applySceneChanges } from './apply-changes'
-import { applyAgentOutcome } from './apply-outcome'
 import { mezzanineFixture } from '../lib/__fixtures__/mezzanine'
 import { type AnyNode, ItemNode } from '../schema'
+import { applySceneChanges } from './apply-changes'
+import { applyAgentOutcome } from './apply-outcome'
 import { ROOM_OPERATIONS } from './room-structure'
 
 describe('shared structure operations', () => {

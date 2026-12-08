@@ -17,7 +17,12 @@ export interface StreamUsage {
 export interface StreamCallbacks {
   onTextChunk: (text: string) => void
   onToolCall: (toolCall: AIToolCall) => void
-  onComplete: (fullText: string, toolCalls: AIToolCall[], toolCallIds: string[], usage?: StreamUsage) => void
+  onComplete: (
+    fullText: string,
+    toolCalls: AIToolCall[],
+    toolCallIds: string[],
+    usage?: StreamUsage,
+  ) => void
   onError: (error: string) => void
   onRetry?: () => void
 }
@@ -78,7 +83,9 @@ async function processStreamWithRetry(
       callbacks.onRetry?.()
 
       // Retry after delay
-      console.warn(`[AI Stream] Attempt ${attempt + 1} failed, retrying in ${STREAM_RETRY_DELAY_MS}ms`)
+      console.warn(
+        `[AI Stream] Attempt ${attempt + 1} failed, retrying in ${STREAM_RETRY_DELAY_MS}ms`,
+      )
       await new Promise((resolve) => setTimeout(resolve, STREAM_RETRY_DELAY_MS))
     }
   }
@@ -180,7 +187,9 @@ export async function parseSseChatStream(
         }
 
         // Capture usage from the final chunk (stream_options: { include_usage: true })
-        const chunkUsage = chunk.usage as { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined
+        const chunkUsage = chunk.usage as
+          | { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+          | undefined
         if (chunkUsage) {
           streamUsage = {
             promptTokens: chunkUsage.prompt_tokens ?? 0,
@@ -246,9 +255,10 @@ export async function parseSseChatStream(
             } catch (parseError) {
               console.error(`Failed to parse tool call arguments for ${pending.name}:`, parseError)
               const reason = parseError instanceof Error ? parseError.message : String(parseError)
-              const preview = pending.arguments.length > 200
-                ? `${pending.arguments.slice(0, 200)}…`
-                : pending.arguments
+              const preview =
+                pending.arguments.length > 200
+                  ? `${pending.arguments.slice(0, 200)}…`
+                  : pending.arguments
               callbacks.onError?.(
                 `Tool call "${pending.name}" had invalid arguments: ${reason}. Raw: ${preview}`,
               )
@@ -280,9 +290,10 @@ export async function parseSseChatStream(
         } catch (parseError) {
           console.error(`Failed to parse tool call arguments for ${pending.name}:`, parseError)
           const reason = parseError instanceof Error ? parseError.message : String(parseError)
-          const preview = pending.arguments.length > 200
-            ? `${pending.arguments.slice(0, 200)}…`
-            : pending.arguments
+          const preview =
+            pending.arguments.length > 200
+              ? `${pending.arguments.slice(0, 200)}…`
+              : pending.arguments
           callbacks.onError?.(
             `Tool call "${pending.name}" had invalid arguments: ${reason}. Raw: ${preview}`,
           )
@@ -491,7 +502,14 @@ function parseToolCall(name: string, input: Record<string, unknown>): AIToolCall
         position: input.position as [number, number, number],
         width: input.width as number,
         depth: input.depth as number,
-        roofType: input.roofType as 'hip' | 'gable' | 'shed' | 'gambrel' | 'dutch' | 'mansard' | 'flat',
+        roofType: input.roofType as
+          | 'hip'
+          | 'gable'
+          | 'shed'
+          | 'gambrel'
+          | 'dutch'
+          | 'mansard'
+          | 'flat',
         roofHeight: input.roofHeight as number | undefined,
         wallHeight: input.wallHeight as number | undefined,
         overhang: input.overhang as number | undefined,
@@ -530,7 +548,15 @@ function parseToolCall(name: string, input: Record<string, unknown>): AIToolCall
       return {
         tool: 'update_roof',
         nodeId: input.nodeId as string,
-        roofType: input.roofType as 'hip' | 'gable' | 'shed' | 'gambrel' | 'dutch' | 'mansard' | 'flat' | undefined,
+        roofType: input.roofType as
+          | 'hip'
+          | 'gable'
+          | 'shed'
+          | 'gambrel'
+          | 'dutch'
+          | 'mansard'
+          | 'flat'
+          | undefined,
         roofHeight: input.roofHeight as number | undefined,
         wallHeight: input.wallHeight as number | undefined,
         width: input.width as number | undefined,
@@ -578,7 +604,11 @@ function parseToolCall(name: string, input: Record<string, unknown>): AIToolCall
         servedLevelIds: input.servedLevelIds as string[] | undefined,
         shaftStyle: input.shaftStyle as 'solid' | 'glass' | undefined,
         doorStyle: input.doorStyle as 'center-opening' | 'single-left' | 'single-right' | undefined,
-        doorPanelStyle: input.doorPanelStyle as 'glass-frame' | 'solid-panel' | 'segmented-panel' | undefined,
+        doorPanelStyle: input.doorPanelStyle as
+          | 'glass-frame'
+          | 'solid-panel'
+          | 'segmented-panel'
+          | undefined,
         buildingId: input.buildingId as string | undefined,
         description: input.description as string | undefined,
       }

@@ -4,20 +4,24 @@ import { createPortal, useFrame, useThree } from '@react-three/fiber'
 import { useXR, useXRInputSourceState } from '@react-three/xr'
 import { type RefObject, useEffect, useMemo, useRef } from 'react'
 import {
-  DoubleSide,
   BackSide,
+  DoubleSide,
   Group,
+  Matrix4,
   type Mesh,
   type MeshBasicMaterial,
-  Matrix4,
   Quaternion,
   Raycaster,
   Vector3,
 } from 'three'
 import { GOD_ORIGIN_POSITION, GOD_ORIGIN_ROTATION } from '../../god-mode'
 import { useWebXRSceneLayers } from '../../layers'
+import { rayHitsSpatialUI } from '../../spatial-ui'
 import { PanelFace, SpatialButton } from '../../wand/spatial-controls'
 import { SpatialText } from '../../wand/spatial-text'
+import { createEntryTargeting } from '../lib/entry-targeting'
+import { createModeTransition } from '../lib/mode-transition'
+import { areXRInputsNeutral } from '../lib/neutral-input'
 import {
   captureGodSceneTransform,
   resetSceneForHumanScale,
@@ -26,14 +30,10 @@ import {
 } from '../lib/scene-scale-transition'
 import {
   findStandingDestination,
-  standingOriginPose,
   type StandingSceneProvider,
+  standingOriginPose,
 } from '../lib/standing-destination'
 import { useXRPlayerMode } from '../store/player-mode'
-import { createEntryTargeting } from '../lib/entry-targeting'
-import { rayHitsSpatialUI } from '../../spatial-ui'
-import { createModeTransition } from '../lib/mode-transition'
-import { areXRInputsNeutral } from '../lib/neutral-input'
 
 const emptyScene: StandingSceneProvider = () => ({
   floors: [],
@@ -98,9 +98,7 @@ export function PlayerModeRig({
     elapsed.current = 1
     useXRPlayerMode
       .getState()
-      .rejectEntry(
-        'Point at a clear floor, then click the trigger or pinch to place your target.',
-      )
+      .rejectEntry('Point at a clear floor, then click the trigger or pinch to place your target.')
   }
 
   useEffect(() => {
@@ -116,21 +114,13 @@ export function PlayerModeRig({
     const ray = new Raycaster()
     ray.layers.enableAll()
     function readRay(event: XRInputSourceEvent) {
-      if (
-        event.inputSource.handedness !== 'right' ||
-        session!.visibilityState !== 'visible'
-      )
+      if (event.inputSource.handedness !== 'right' || session!.visibilityState !== 'visible')
         return false
-      const pose = event.frame.getPose(
-        event.inputSource.targetRaySpace,
-        referenceSpace!,
-      )
+      const pose = event.frame.getPose(event.inputSource.targetRaySpace, referenceSpace!)
       if (!pose) return false
       origin!.updateWorldMatrix(true, true)
       ray.set(
-        new Vector3()
-          .copy(pose.transform.position)
-          .applyMatrix4(origin!.matrixWorld),
+        new Vector3().copy(pose.transform.position).applyMatrix4(origin!.matrixWorld),
         new Vector3(0, 0, -1)
           .applyQuaternion(new Quaternion().copy(pose.transform.orientation))
           .transformDirection(origin!.matrixWorld),
@@ -181,18 +171,9 @@ export function PlayerModeRig({
         aimDirection: ray.ray.direction.clone().transformDirection(inverse),
         standingHeight: Math.max(1.8, viewer.position.y),
       })
-      if (
-        targeting.place(
-          destination,
-          Math.atan2(-direction.x, -direction.z),
-          false,
-        )
-      )
+      if (targeting.place(destination, Math.atan2(-direction.x, -direction.z), false))
         state.placeEntry()
-      else
-        state.setEntryMessage(
-          'Cannot place here — aim at a clear, supported floor.',
-        )
+      else state.setEntryMessage('Cannot place here — aim at a clear, supported floor.')
     }
     const cancel = () => {
       presses.clear()
@@ -212,15 +193,7 @@ export function PlayerModeRig({
       session.removeEventListener('inputsourceschange', cancel)
       session.removeEventListener('selectcancel', cancel)
     }
-  }, [
-    session,
-    referenceSpace,
-    origin,
-    scene,
-    sceneRootRef,
-    standingScene,
-    targeting,
-  ])
+  }, [session, referenceSpace, origin, scene, sceneRootRef, standingScene, targeting])
 
   useFrame((_, delta, frame) => {
     const root = sceneRootRef.current
@@ -274,9 +247,7 @@ export function PlayerModeRig({
         standingHeight: Math.max(1.8, scratch.head.y),
       })
       if (!fresh || fresh.point.distanceTo(point) > 0.03) {
-        state.rejectEntry(
-          'Destination changed or became blocked. Replace the target.',
-        )
+        state.rejectEntry('Destination changed or became blocked. Replace the target.')
         return
       }
       const arrival = standingOriginPose(
@@ -312,18 +283,12 @@ export function PlayerModeRig({
       if (state.transitionPhase !== phase) state.setTransitionPhase(phase)
       if (fade.current) {
         origin.updateWorldMatrix(true, false)
-        fade.current.position
-          .copy(scratch.head)
-          .applyMatrix4(origin.matrixWorld)
+        fade.current.position.copy(scratch.head).applyMatrix4(origin.matrixWorld)
         fade.current.visible = transition.opacity > 0
       }
-      if (fadeMaterial.current)
-        fadeMaterial.current.opacity = transition.opacity
+      if (fadeMaterial.current) fadeMaterial.current.opacity = transition.opacity
       if (releaseHint.current) {
-        releaseHint.current.position
-          .copy(scratch.direction)
-          .multiplyScalar(0.7)
-          .add(scratch.head)
+        releaseHint.current.position.copy(scratch.direction).multiplyScalar(0.7).add(scratch.head)
         releaseHint.current.position.y -= 0.12
         releaseHint.current.quaternion.copy(scratch.rotation)
       }
@@ -347,10 +312,7 @@ export function PlayerModeRig({
     }
     // React may mount the portal a frame after the request reaches the store.
     if (hud.current && !hud.current.userData.entryPlaced) {
-      hud.current.position
-        .copy(scratch.direction)
-        .multiplyScalar(0.8)
-        .add(scratch.head)
+      hud.current.position.copy(scratch.direction).multiplyScalar(0.8).add(scratch.head)
       hud.current.position.y -= 0.12
       hud.current.quaternion.copy(scratch.rotation)
       hud.current.userData.entryPlaced = true
@@ -366,27 +328,16 @@ export function PlayerModeRig({
       .copy(scratch.direction)
       .transformDirection(origin.matrixWorld)
       .transformDirection(scratch.inverse)
-    const arrivalYaw = Math.atan2(
-      -scratch.localDirection.x,
-      -scratch.localDirection.z,
-    )
+    const arrivalYaw = Math.atan2(-scratch.localDirection.x, -scratch.localDirection.z)
     // Use the same target-ray pose as the user's visible pointer, not headset gaze.
     const pointerPose =
       referenceSpace &&
       frame &&
-      ((hand &&
-        frame.getPose(hand.inputSource.targetRaySpace, referenceSpace)) ||
-        (controller &&
-          frame.getPose(controller.inputSource.targetRaySpace, referenceSpace)))
-    scratch.pointerPosition.copy(
-      pointerPose?.transform.position ?? scratch.head,
-    )
-    scratch.pointerRotation.copy(
-      pointerPose?.transform.orientation ?? scratch.rotation,
-    )
-    scratch.pointerDirection
-      .set(0, 0, -1)
-      .applyQuaternion(scratch.pointerRotation)
+      ((hand && frame.getPose(hand.inputSource.targetRaySpace, referenceSpace)) ||
+        (controller && frame.getPose(controller.inputSource.targetRaySpace, referenceSpace)))
+    scratch.pointerPosition.copy(pointerPose?.transform.position ?? scratch.head)
+    scratch.pointerRotation.copy(pointerPose?.transform.orientation ?? scratch.rotation)
+    scratch.pointerDirection.set(0, 0, -1).applyQuaternion(scratch.pointerRotation)
     scratch.ray.layers.enableAll()
     scratch.ray.set(
       scratch.pointerPosition.applyMatrix4(origin.matrixWorld),
@@ -394,17 +345,10 @@ export function PlayerModeRig({
     )
     const overUI = rayHitsSpatialUI(scene, scratch.ray)
     scratch.localHead.copy(scratch.ray.ray.origin).applyMatrix4(scratch.inverse)
-    scratch.localDirection
-      .copy(scratch.ray.ray.direction)
-      .transformDirection(scratch.inverse)
+    scratch.localDirection.copy(scratch.ray.ray.direction).transformDirection(scratch.inverse)
     elapsed.current += delta
     // Track world aim at 5 Hz; UI hover and pending confirmation freeze the displayed destination.
-    if (
-      !targeting.placed &&
-      !overUI &&
-      !state.entryConfirmed &&
-      elapsed.current >= 0.2
-    ) {
+    if (!targeting.placed && !overUI && !state.entryConfirmed && elapsed.current >= 0.2) {
       elapsed.current = 0
       const surfaces = standingScene(root)
       const destination = findStandingDestination({
@@ -416,9 +360,7 @@ export function PlayerModeRig({
       })
       targeting.update(destination, arrivalYaw, overUI, state.entryConfirmed)
       if (destination) {
-        state.setEntryMessage(
-          'Click the trigger or pinch to place this target.',
-        )
+        state.setEntryMessage('Click the trigger or pinch to place this target.')
       } else
         state.setEntryMessage(
           'Point your right ray at clear ground or a floor, then click or pinch.',
@@ -462,11 +404,7 @@ export function PlayerModeRig({
       {phase === 'rearm' &&
         origin &&
         createPortal(
-          <group
-            ref={releaseHint}
-            pointerEvents="none"
-            name="xr-transition-release-hint"
-          >
+          <group ref={releaseHint} pointerEvents="none" name="xr-transition-release-hint">
             <PanelFace width={0.46} height={0.09} depthTest={false} />
             <SpatialText
               depthTest={false}
@@ -475,8 +413,7 @@ export function PlayerModeRig({
               maxWidth={0.42}
               position={[0, 0, 0.012]}
             >
-              Release buttons, grips and pinches; center your sticks to
-              continue.
+              Release buttons, grips and pinches; center your sticks to continue.
             </SpatialText>
           </group>,
           origin,
@@ -484,17 +421,8 @@ export function PlayerModeRig({
       {requested && origin && sceneRootRef.current && (
         <>
           {createPortal(
-            <group
-              ref={marker}
-              visible={false}
-              pointerEvents="none"
-              name="xr-entry-destination"
-            >
-              <mesh
-                layers={overlay}
-                rotation={[-Math.PI / 2, 0, 0]}
-                raycast={ignoreRaycast}
-              >
+            <group ref={marker} visible={false} pointerEvents="none" name="xr-entry-destination">
+              <mesh layers={overlay} rotation={[-Math.PI / 2, 0, 0]} raycast={ignoreRaycast}>
                 <ringGeometry args={[0.23, 0.26, 48]} />
                 <meshBasicMaterial
                   color={placed ? '#8de0b4' : '#8dbce0'}
@@ -509,10 +437,7 @@ export function PlayerModeRig({
                 raycast={ignoreRaycast}
               >
                 <coneGeometry args={[0.06, 0.14, 3]} />
-                <meshBasicMaterial
-                  color={placed ? '#8de0b4' : '#8dbce0'}
-                  toneMapped={false}
-                />
+                <meshBasicMaterial color={placed ? '#8de0b4' : '#8dbce0'} toneMapped={false} />
               </mesh>
             </group>,
             sceneRootRef.current,
@@ -531,8 +456,7 @@ export function PlayerModeRig({
                 maxWidth={0.46}
                 position={[0, 0.035, 0.012]}
               >
-                {message ??
-                  'Point your right ray at a floor to choose your entry point'}
+                {message ?? 'Point your right ray at a floor to choose your entry point'}
               </SpatialText>
               <SpatialButton
                 name="xr-entry-confirm"
@@ -542,11 +466,7 @@ export function PlayerModeRig({
                 disabled={!placed || locked}
                 onClick={() => useXRPlayerMode.getState().setMode('human')}
               >
-                <SpatialText
-                  color="#fafafa"
-                  fontSize={0.017}
-                  position={[0, 0, 0.012]}
-                >
+                <SpatialText color="#fafafa" fontSize={0.017} position={[0, 0, 0.012]}>
                   Enter
                 </SpatialText>
               </SpatialButton>
@@ -557,11 +477,7 @@ export function PlayerModeRig({
                 cornerRadius={0.006}
                 onClick={() => useXRPlayerMode.getState().retargetEntry()}
               >
-                <SpatialText
-                  color="#fafafa"
-                  fontSize={0.017}
-                  position={[0, 0, 0.012]}
-                >
+                <SpatialText color="#fafafa" fontSize={0.017} position={[0, 0, 0.012]}>
                   {placed ? 'Replace' : 'Retarget'}
                 </SpatialText>
               </SpatialButton>
@@ -572,11 +488,7 @@ export function PlayerModeRig({
                 cornerRadius={0.006}
                 onClick={() => useXRPlayerMode.getState().cancelEntry()}
               >
-                <SpatialText
-                  color="#fafafa"
-                  fontSize={0.017}
-                  position={[0, 0, 0.012]}
-                >
+                <SpatialText color="#fafafa" fontSize={0.017} position={[0, 0, 0.012]}>
                   Cancel
                 </SpatialText>
               </SpatialButton>

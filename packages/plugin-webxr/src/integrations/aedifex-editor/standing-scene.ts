@@ -19,18 +19,12 @@ const walkable = new Set(['site', 'slab', 'terrain', 'road'])
  * Originals stay available even when the editor draws batched copies on another layer.
  */
 export function collectAedifexStandingScene(root: Object3D): StandingScene {
-  return collectStandingScene(
-    root,
-    useScene.getState().nodes,
-    sceneRegistry.nodes,
-  )
+  return collectStandingScene(root, useScene.getState().nodes, sceneRegistry.nodes)
 }
 
 export function collectStandingScene(
   root: Object3D,
-  nodes: Readonly<
-    Record<string, { type: string; visible?: boolean } | undefined>
-  >,
+  nodes: Readonly<Record<string, { type: string; visible?: boolean } | undefined>>,
   registry: ReadonlyMap<string, Object3D>,
 ): StandingScene {
   root.updateWorldMatrix(true, true)
@@ -42,9 +36,7 @@ export function collectStandingScene(
     const id = owners.get(object)
     const node = id ? nodes[id as keyof typeof nodes] : undefined
     if (node?.type === 'spawn' && node.visible !== false) {
-      result.fallbacks.push(
-        object.getWorldPosition(new Vector3()).applyMatrix4(inverseRoot),
-      )
+      result.fallbacks.push(object.getWorldPosition(new Vector3()).applyMatrix4(inverseRoot))
     }
     if (
       !(object instanceof Mesh) ||
@@ -57,12 +49,7 @@ export function collectStandingScene(
     while (owner && !owners.has(owner)) owner = owner.parent
     const ownerId = owner && owners.get(owner)
     const ownerNode = ownerId ? nodes[ownerId as keyof typeof nodes] : undefined
-    if (
-      !ownerNode ||
-      ownerNode.visible === false ||
-      nonPhysical.has(ownerNode.type)
-    )
-      return
+    if (!ownerNode || ownerNode.visible === false || nonPhysical.has(ownerNode.type)) return
     // Batched/instanced render copies are not individual collision surfaces.
     if ('isBatchedMesh' in object) return
     const count = object instanceof InstancedMesh ? object.count : 1

@@ -1,5 +1,4 @@
 import {
-  metadataRecord,
   type AnyNode,
   area,
   type CeilingNode,
@@ -8,6 +7,7 @@ import {
   FloorOpeningNode,
   getWallPlanFootprint,
   intersection,
+  metadataRecord,
   type Polygon,
   type Ring,
   SeparatorNode,

@@ -1,6 +1,6 @@
 import {
-  type RoofSegmentNode,
   roofSegmentSlots as coreRoofSegmentSlots,
+  type RoofSegmentNode,
   type SlotDeclaration,
 } from '@aedifex/core'
 import { roofSlots, SLOT_DEFAULTS } from '../roof/slots'

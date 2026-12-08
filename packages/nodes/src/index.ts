@@ -207,15 +207,15 @@ export { pipeSegmentDefinition } from './pipe-segment'
 export { pipeTrapDefinition } from './pipe-trap'
 export { ridgeVentDefinition } from './ridge-vent'
 export { type RoofFootprintSourceChoice, roofDefinition, useRoofFootprintSource } from './roof'
+export { glazedRoofGeometryAdapter } from './roof/glazed-geometry'
+export { createGlazedRoofMaterials } from './roof/glazed-materials'
+export { createRoofGlazingPreview } from './roof/glazing-preview'
 export {
   ROOF_SLOT_ORDER,
   type RoofSlotId,
   roofSlots,
   SLOT_DEFAULTS as ROOF_SLOT_DEFAULTS,
 } from './roof/slots'
-export { glazedRoofGeometryAdapter } from './roof/glazed-geometry'
-export { createGlazedRoofMaterials } from './roof/glazed-materials'
-export { createRoofGlazingPreview } from './roof/glazing-preview'
 export { roofSegmentDefinition } from './roof-segment'
 export {
   type RoofSegmentSlotId,

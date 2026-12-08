@@ -241,10 +241,7 @@ function resolveNodeLevelFrame(
       ground,
       nodes as Record<string, AnyNode>,
     )
-    return frame(
-      [node.start[0], support.elevation, node.start[1]],
-      rotation,
-    )
+    return frame([node.start[0], support.elevation, node.start[1]], rotation)
   }
   if (
     !(
@@ -457,7 +454,8 @@ export function validateProceduralRelations(raw: AnyNode | ProceduralItemNode, n
       typeof child.metadata === 'object' &&
       'isNew' in child.metadata &&
       child.metadata.isNew === true
-    ) continue
+    )
+      continue
     const occupied = regions.get(surface.id) ?? []
     if (occupied.some((a) => attachmentRegionsOverlap(a, b)))
       throw new Error(`Another item occupies ${surface.label}`)

@@ -1,10 +1,4 @@
-import {
-  type AnyNode,
-  type AnyNodeId,
-  nodeRegistry,
-  type RoofNode,
-  useScene,
-} from '@aedifex/core'
+import { type AnyNode, type AnyNodeId, nodeRegistry, type RoofNode, useScene } from '@aedifex/core'
 import {
   duplicateNodeAndPickUp,
   type NodePanelModel,

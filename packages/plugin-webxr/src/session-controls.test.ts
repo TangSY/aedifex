@@ -3,14 +3,21 @@ import assert from 'node:assert/strict'
 import { useWebXRSessionControls, type WebXRSessionControls } from './session-controls'
 
 const controls: WebXRSessionControls = {
-  ready: true, unavailable: false, active: false, entering: false, error: null,
-  enter: async () => {}, exit: async () => {},
+  ready: true,
+  unavailable: false,
+  active: false,
+  entering: false,
+  error: null,
+  enter: async () => {},
+  exit: async () => {},
 }
 
 test('sidebar commands use the published session and receive status updates', async () => {
   const owner = {}
   let entered = 0
-  const enter = async () => { entered++ }
+  const enter = async () => {
+    entered++
+  }
   useWebXRSessionControls.getState().publish(owner, { ...controls, enter })
   await useWebXRSessionControls.getState().controls?.enter()
   assert.equal(entered, 1)
@@ -21,7 +28,8 @@ test('sidebar commands use the published session and receive status updates', as
 })
 
 test('an old session cleanup cannot remove the current session controls', () => {
-  const old = {}, current = {}
+  const old = {},
+    current = {}
   useWebXRSessionControls.getState().publish(old, controls)
   useWebXRSessionControls.getState().publish(current, controls)
   useWebXRSessionControls.getState().clear(old)

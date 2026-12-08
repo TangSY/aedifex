@@ -1,10 +1,6 @@
 'use client'
 
-import type {
-  GeometryScriptParamSpec,
-  GeometryScriptParamValue,
-  ScriptedNode,
-} from '@aedifex/core'
+import type { GeometryScriptParamSpec, GeometryScriptParamValue, ScriptedNode } from '@aedifex/core'
 import {
   PanelSection,
   rebuildAuthoredObject,

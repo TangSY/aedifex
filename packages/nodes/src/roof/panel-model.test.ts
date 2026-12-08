@@ -1,11 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type AnyNode,
-  type AnyNodeId,
-  ChimneyNode,
-  RoofNode,
-  RoofSegmentNode,
-} from '@aedifex/core'
+import { type AnyNode, type AnyNodeId, ChimneyNode, RoofNode, RoofSegmentNode } from '@aedifex/core'
 import { roofPanelModel } from './panel-model'
 
 describe('shared roof inspector', () => {

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  isComplexInstruction,
-  generateExecutionPlan,
-  buildPlanningContext,
-} from '../ai-planner'
+import { buildPlanningContext, generateExecutionPlan, isComplexInstruction } from '../ai-planner'
 
 // ============================================================================
 // isComplexInstruction — quick-exit + complex pattern match
@@ -68,7 +64,9 @@ describe('isComplexInstruction', () => {
   })
 
   it('returns false for "墙中间" door placement requests', () => {
-    expect(isComplexInstruction('重建北墙（从 [-2.5,-2] 到 [2.5,-2]），并在墙中间加一扇门')).toBe(false)
+    expect(isComplexInstruction('重建北墙（从 [-2.5,-2] 到 [2.5,-2]），并在墙中间加一扇门')).toBe(
+      false,
+    )
   })
 
   it('still returns true for genuine multi-room counts', () => {
@@ -134,8 +132,8 @@ describe('generateExecutionPlan', () => {
     const plan = generateExecutionPlan('帮我设计一个三层别墅')
     expect(plan.phased).toBe(true)
     // No inline per-floor furniture steps — furniture is one deferred stage.
-    const inlineFurnitureSteps = plan.steps.filter(
-      (s) => /Place furniture in \d+ rooms/.test(s.description),
+    const inlineFurnitureSteps = plan.steps.filter((s) =>
+      /Place furniture in \d+ rooms/.test(s.description),
     )
     expect(inlineFurnitureSteps.length).toBe(0)
     // Exactly one floor-by-floor furnishing stage at the end.
@@ -171,7 +169,9 @@ describe('generateExecutionPlan', () => {
       expect(plan.template.floors[0]!.rooms.length).toBeGreaterThanOrEqual(4)
       expect(plan.phased).toBe(true)
       // Furniture deferred to one staged room-group step (no inline furniture).
-      const inlineFurniture = plan.steps.filter((st) => /Place furniture in \d+ rooms/.test(st.description))
+      const inlineFurniture = plan.steps.filter((st) =>
+        /Place furniture in \d+ rooms/.test(st.description),
+      )
       expect(inlineFurniture.length).toBe(0)
       expect(plan.planSummary).toContain('Stage 1')
       expect(plan.planSummary).toContain('room group at a time')
@@ -216,9 +216,7 @@ describe('buildPlanningContext', () => {
     const out = buildPlanningContext({
       isComplex: true,
       template: null,
-      steps: [
-        { step: 1, description: 'do thing', toolHint: 'add_wall', dependsOn: [] },
-      ],
+      steps: [{ step: 1, description: 'do thing', toolHint: 'add_wall', dependsOn: [] }],
       planSummary: 'Execution Plan (1 steps):\n  Step 1: do thing',
       phased: false,
     })
@@ -237,9 +235,7 @@ describe('buildPlanningContext', () => {
         footprint: [12, 10],
         floors: [],
       },
-      steps: [
-        { step: 1, description: 'foo', toolHint: 'add_wall', dependsOn: [] },
-      ],
+      steps: [{ step: 1, description: 'foo', toolHint: 'add_wall', dependsOn: [] }],
       planSummary: 'plan body',
       phased: false,
     })
@@ -253,9 +249,7 @@ describe('buildPlanningContext', () => {
     const out = buildPlanningContext({
       isComplex: true,
       template: null,
-      steps: [
-        { step: 1, description: 'build shell', toolHint: 'batch_operations', dependsOn: [] },
-      ],
+      steps: [{ step: 1, description: 'build shell', toolHint: 'batch_operations', dependsOn: [] }],
       planSummary: 'plan body',
       phased: true,
     })
@@ -268,9 +262,7 @@ describe('buildPlanningContext', () => {
     const out = buildPlanningContext({
       isComplex: true,
       template: null,
-      steps: [
-        { step: 1, description: 'do thing', toolHint: 'add_wall', dependsOn: [] },
-      ],
+      steps: [{ step: 1, description: 'do thing', toolHint: 'add_wall', dependsOn: [] }],
       planSummary: 'plan body',
       phased: false,
     })

@@ -1,3 +1,18 @@
+export type {
+  XRWandAction,
+  XRWandAdapter,
+  XRWandBuildItem,
+  XRWandBuildModel,
+  XRWandIconModel,
+  XRWandItemsModel,
+  XRWandPaintItem,
+  XRWandPaintModel,
+  XRWandSettingRow,
+  XRWandSettingsModel,
+} from './adapter'
+export { XRWandBuildPanel } from './build-panel'
+export { XRFloatingWorkspace } from './floating-workspace'
+export { XRWandPaintPanel } from './paint-panel'
 export { PanelIcon } from './panel-icon'
 export {
   getPage,
@@ -23,24 +38,9 @@ export {
   SettingStepper,
   SpatialButton,
 } from './spatial-controls'
-export { shapeLinePoints, SpatialLine } from './spatial-line'
+export { SpatialLine, shapeLinePoints } from './spatial-line'
 export { SpatialText } from './spatial-text'
 export { XR_WAND_THEME } from './theme'
 export { XRWandInputOverlay } from './wand-input-overlay'
-export { XRFloatingWorkspace } from './floating-workspace'
 export { XRWandPanel } from './wand-panel'
 export { XRWandPanelShell } from './wand-panel-shell'
-export type {
-  XRWandAction,
-  XRWandAdapter,
-  XRWandBuildItem,
-  XRWandBuildModel,
-  XRWandIconModel,
-  XRWandItemsModel,
-  XRWandPaintItem,
-  XRWandPaintModel,
-  XRWandSettingRow,
-  XRWandSettingsModel,
-} from './adapter'
-export { XRWandBuildPanel } from './build-panel'
-export { XRWandPaintPanel } from './paint-panel'

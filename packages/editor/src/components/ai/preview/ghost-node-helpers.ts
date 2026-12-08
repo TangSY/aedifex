@@ -3,11 +3,17 @@ import {
   type AnyNodeId,
   DoorNode,
   ItemNode,
+  useScene,
   WallNode as WallSchema,
   WindowNode,
-  useScene,
 } from '@aedifex/core'
-import type { ValidatedAddDoor, ValidatedAddItem, ValidatedAddWall, ValidatedAddWindow, ValidatedMoveItem } from '../types'
+import type {
+  ValidatedAddDoor,
+  ValidatedAddItem,
+  ValidatedAddWall,
+  ValidatedAddWindow,
+  ValidatedMoveItem,
+} from '../types'
 
 // ============================================================================
 // Module-level Preview State
@@ -144,7 +150,10 @@ export function createGhostWindow(op: ValidatedAddWindow): AnyNodeId | null {
   return window.id as AnyNodeId
 }
 
-export function markForGhostRemoval(op: { nodeId: AnyNodeId }, nodes: Record<AnyNodeId, AnyNode>): void {
+export function markForGhostRemoval(
+  op: { nodeId: AnyNodeId },
+  nodes: Record<AnyNodeId, AnyNode>,
+): void {
   const node = nodes[op.nodeId]
   if (!node) return
 

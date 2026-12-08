@@ -1,10 +1,4 @@
-import {
-  Brush,
-  csgEvaluator,
-  csgGeometry,
-  prepareBrushForCSG,
-  SUBTRACTION,
-} from '@aedifex/viewer'
+import { Brush, csgEvaluator, csgGeometry, prepareBrushForCSG, SUBTRACTION } from '@aedifex/viewer'
 import {
   BoxGeometry,
   type BufferGeometry,

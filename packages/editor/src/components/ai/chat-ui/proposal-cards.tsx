@@ -16,9 +16,9 @@ export function PlacementProposalCards({
   message: ChatMessage
   onSelectOption: (option: PlacementOption) => void
 }) {
-  const proposalCall = message.toolCalls?.find(
-    (tc) => tc.tool === 'propose_placement',
-  ) as ProposePlacementToolCall | undefined
+  const proposalCall = message.toolCalls?.find((tc) => tc.tool === 'propose_placement') as
+    | ProposePlacementToolCall
+    | undefined
   if (!proposalCall) return null
 
   return (
@@ -104,7 +104,8 @@ export function ProposalTabs({
                 const validOps = p.operations.filter((op) => op.status !== 'invalid')
                 return (
                   <span className="font-barlow text-[11px] text-muted-foreground" key={p.id}>
-                    {validOps.length} operation{validOps.length !== 1 ? 's' : ''} · Switch tabs to preview different options
+                    {validOps.length} operation{validOps.length !== 1 ? 's' : ''} · Switch tabs to
+                    preview different options
                   </span>
                 )
               })}

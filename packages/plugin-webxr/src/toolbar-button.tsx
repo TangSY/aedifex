@@ -34,7 +34,12 @@ export function WebXRToolbarButton({
           strokeLinejoin="round"
           strokeWidth="1.8"
         />
-        <path d="M8 12h.01M16 12h.01" stroke="currentColor" strokeLinecap="round" strokeWidth="2.5" />
+        <path
+          d="M8 12h.01M16 12h.01"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="2.5"
+        />
       </svg>
     </button>
   )

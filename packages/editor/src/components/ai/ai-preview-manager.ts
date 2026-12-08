@@ -1,6 +1,5 @@
 import { type AnyNode, type AnyNodeId, useScene } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
-import type { ValidatedOperation } from './types'
 import {
   applyMovePreview,
   buildGhostMetadata,
@@ -16,6 +15,7 @@ import {
   resetPreviewState,
   setIsPreviewActive,
 } from './preview/ghost-node-helpers'
+import type { ValidatedOperation } from './types'
 
 export { confirmGhostPreview, undoConfirmedOperation } from './preview/confirm-operations'
 
@@ -136,7 +136,11 @@ export function applyGhostPreview(operations: ValidatedOperation[]): AnyNodeId[]
           if (op.width !== undefined) updates.width = op.width
           if (op.height !== undefined) updates.height = op.height
           if ('localX' in op && op.localX !== undefined) {
-            updates.position = [op.localX, (dwNode as { position?: number[] }).position?.[1] ?? 0, 0]
+            updates.position = [
+              op.localX,
+              (dwNode as { position?: number[] }).position?.[1] ?? 0,
+              0,
+            ]
           }
           if ('localY' in op && op.localY !== undefined) {
             const pos = (dwNode as { position?: number[] }).position ?? [0, 0, 0]
@@ -144,7 +148,8 @@ export function applyGhostPreview(operations: ValidatedOperation[]): AnyNodeId[]
           }
           if ('side' in op && op.side !== undefined) updates.side = op.side
           if ('hingesSide' in op && op.hingesSide !== undefined) updates.hingesSide = op.hingesSide
-          if ('swingDirection' in op && op.swingDirection !== undefined) updates.swingDirection = op.swingDirection
+          if ('swingDirection' in op && op.swingDirection !== undefined)
+            updates.swingDirection = op.swingDirection
           useScene.getState().updateNode(op.nodeId, updates)
           affectedIds.push(op.nodeId)
         }

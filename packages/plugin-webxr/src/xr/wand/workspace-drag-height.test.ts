@@ -19,7 +19,10 @@ test('limits vertical dragging relative to seated and standing viewers', () => {
 
 test('preserves positions within the allowed range', () => {
   const position = new Vector3(3, 1.4, -0.4)
-  assert.deepEqual(clampWorkspaceDragHeight(new Group(), position.clone(), new Vector3(0, 1.6, 0)), position)
+  assert.deepEqual(
+    clampWorkspaceDragHeight(new Group(), position.clone(), new Vector3(0, 1.6, 0)),
+    position,
+  )
 })
 
 test('clamps in metres even with a translated, rotated and scaled parent', () => {

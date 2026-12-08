@@ -1,5 +1,10 @@
 import { afterEach, expect, test } from 'bun:test'
-import { createZone, setZoneIntent, structureChangeBatch, type StructurePlan } from '../commands/structure'
+import {
+  createZone,
+  type StructurePlan,
+  setZoneIntent,
+  structureChangeBatch,
+} from '../commands/structure'
 import { type AnyNode, BuildingNode, DoorNode, LevelNode, type WallNode } from '../schema'
 import useScene, { clearSceneHistory } from '../store/use-scene'
 import { initSpaceDetectionSync } from './space-detection'

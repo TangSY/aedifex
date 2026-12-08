@@ -11,16 +11,16 @@ import {
 import { useEffect, useMemo, useRef } from 'react'
 import { type Layers, type Mesh, type Object3D, Quaternion, RingGeometry, Vector3 } from 'three'
 import { useWebXRSceneLayers } from './layers'
+import { useXRPlayerMode } from './mode-switching/store/player-mode'
 import {
   POINTER_CURSOR_INNER_RADIUS,
   POINTER_CURSOR_OUTER_RADIUS,
   resolvePointerCursorSize,
   resolvePointerRayLength,
 } from './pointer-cursor'
-import { XR_PANEL_RENDER_ORDER } from './wand/theme'
 import { PointerRingMaterial } from './pointer-ring-material'
 import { isSpatialUIObject, spatialUIInputOwnership } from './spatial-ui'
-import { useXRPlayerMode } from './mode-switching/store/player-mode'
+import { XR_PANEL_RENDER_ORDER } from './wand/theme'
 
 const NEAR_RAY_HIDE_DISTANCE = 0.2
 // Aedifex's ordinary scene geometry (including the wall collision meshes) uses
@@ -61,13 +61,17 @@ export function DistanceAwareRayPointer({
     typeof options.cursorModel === 'object' ? options.cursorModel : undefined
 
   usePointerXRInputSourceEvents(pointer, state.inputSource, 'select', state.events)
-  useEffect(() => useXRPlayerMode.subscribe((next, previous) => {
-    if (next.inputLocked && !previous.inputLocked) {
-      pointer.cancel(new PointerEvent('pointercancel'))
-      pointer.setCapture(undefined)
-      spatialUIInputOwnership.remove(state.inputSource)
-    }
-  }), [pointer, state.inputSource])
+  useEffect(
+    () =>
+      useXRPlayerMode.subscribe((next, previous) => {
+        if (next.inputLocked && !previous.inputLocked) {
+          pointer.cancel(new PointerEvent('pointercancel'))
+          pointer.setCapture(undefined)
+          spatialUIInputOwnership.remove(state.inputSource)
+        }
+      }),
+    [pointer, state.inputSource],
+  )
   useEffect(() => {
     const session = renderer.xr.getSession()
     const source = state.inputSource
@@ -123,14 +127,21 @@ export function DistanceAwareRayPointer({
     }
 
     const distance = intersection?.distance
-    const hasSurfaceHit = intersection != null && distance != null && Number.isFinite(distance) &&
+    const hasSurfaceHit =
+      intersection != null &&
+      distance != null &&
+      Number.isFinite(distance) &&
       (intersection.object as Object3D & { isVoidObject?: boolean }).isVoidObject !== true
 
     if (rayModel.current) {
       // Controllers keep their aiming guide during placement, including near previews.
       // Hands retain the near-surface suppression used for direct interaction.
-      rayModel.current.visible = !state.inputSource.hand || !hasSurfaceHit || distance! >= NEAR_RAY_HIDE_DISTANCE
-      const rayLength = resolvePointerRayLength(hasSurfaceHit ? distance : undefined, rayModelOptions?.maxLength)
+      rayModel.current.visible =
+        !state.inputSource.hand || !hasSurfaceHit || distance! >= NEAR_RAY_HIDE_DISTANCE
+      const rayLength = resolvePointerRayLength(
+        hasSurfaceHit ? distance : undefined,
+        rayModelOptions?.maxLength,
+      )
       rayModel.current.position.z = -rayLength / 2
       const raySize = rayModelOptions?.size ?? 0.005
       rayModel.current.scale.set(raySize, raySize, rayLength)

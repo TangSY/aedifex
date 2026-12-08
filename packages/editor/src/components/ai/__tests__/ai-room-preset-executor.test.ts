@@ -179,9 +179,39 @@ beforeEach(() => {
   mockPresetList.value = []
   vi.clearAllMocks()
 
-  mockNodes['building_1'] = { id: 'building_1', type: 'building', visible: true, metadata: {}, parentId: null, children: ['level_1'] }
-  mockNodes['level_1'] = { id: 'level_1', type: 'level', name: 'Level 0', level: 0, visible: true, metadata: {}, parentId: 'building_1', children: ['zone_1'] }
-  mockNodes['zone_1'] = { id: 'zone_1', type: 'zone', name: 'Study', visible: true, metadata: {}, parentId: 'level_1', children: [], polygon: [[0, 0], [3, 0], [3, 3], [0, 3]] }
+  mockNodes['building_1'] = {
+    id: 'building_1',
+    type: 'building',
+    visible: true,
+    metadata: {},
+    parentId: null,
+    children: ['level_1'],
+  }
+  mockNodes['level_1'] = {
+    id: 'level_1',
+    type: 'level',
+    name: 'Level 0',
+    level: 0,
+    visible: true,
+    metadata: {},
+    parentId: 'building_1',
+    children: ['zone_1'],
+  }
+  mockNodes['zone_1'] = {
+    id: 'zone_1',
+    type: 'zone',
+    name: 'Study',
+    visible: true,
+    metadata: {},
+    parentId: 'level_1',
+    children: [],
+    polygon: [
+      [0, 0],
+      [3, 0],
+      [3, 3],
+      [0, 3],
+    ],
+  }
 })
 
 // ============================================================================
@@ -192,7 +222,9 @@ describe('isRoomPresetToolCall', () => {
   it('identifies the two preset tools and nothing else', () => {
     expect(isRoomPresetToolCall({ tool: 'save_room_preset', roomName: 'x' })).toBe(true)
     expect(isRoomPresetToolCall({ tool: 'insert_room_preset', presetName: 'x' })).toBe(true)
-    expect(isRoomPresetToolCall({ tool: 'add_wall', start: [0, 0], end: [1, 0] } as any)).toBe(false)
+    expect(isRoomPresetToolCall({ tool: 'add_wall', start: [0, 0], end: [1, 0] } as any)).toBe(
+      false,
+    )
     expect(isRoomPresetToolCall({ tool: 'ask_user', question: '?' } as any)).toBe(false)
   })
 })
@@ -265,8 +297,23 @@ describe('executeRoomPresetToolCalls — insert_room_preset', () => {
     mockPresetList.value = PRESETS
     mockInsert.mockImplementation(async () => {
       // Host inserts nodes into the scene store, then reports the roots
-      mockNodes['zone_9'] = { id: 'zone_9', type: 'zone', name: '日式书房', visible: true, metadata: {}, parentId: 'level_1', children: ['wall_9'] }
-      mockNodes['wall_9'] = { id: 'wall_9', type: 'wall', visible: true, metadata: {}, parentId: 'level_1', children: [] }
+      mockNodes['zone_9'] = {
+        id: 'zone_9',
+        type: 'zone',
+        name: '日式书房',
+        visible: true,
+        metadata: {},
+        parentId: 'level_1',
+        children: ['wall_9'],
+      }
+      mockNodes['wall_9'] = {
+        id: 'wall_9',
+        type: 'wall',
+        visible: true,
+        metadata: {},
+        parentId: 'level_1',
+        children: [],
+      }
       return { ok: true, rootIds: ['zone_9', 'wall_9'] }
     })
 
@@ -299,7 +346,15 @@ describe('executeRoomPresetToolCalls — insert_room_preset', () => {
   it('undoConfirmedOperation deletes the inserted rootIds (cascade)', async () => {
     mockPresetList.value = PRESETS
     mockInsert.mockImplementation(async () => {
-      mockNodes['zone_9'] = { id: 'zone_9', type: 'zone', name: '日式书房', visible: true, metadata: {}, parentId: 'level_1', children: [] }
+      mockNodes['zone_9'] = {
+        id: 'zone_9',
+        type: 'zone',
+        name: '日式书房',
+        visible: true,
+        metadata: {},
+        parentId: 'level_1',
+        children: [],
+      }
       return { ok: true, rootIds: ['zone_9'] }
     })
 
@@ -318,7 +373,15 @@ describe('executeRoomPresetToolCalls — insert_room_preset', () => {
   it('filters rootIds that never landed in the scene store', async () => {
     mockPresetList.value = PRESETS
     mockInsert.mockImplementation(async () => {
-      mockNodes['zone_9'] = { id: 'zone_9', type: 'zone', name: '日式书房', visible: true, metadata: {}, parentId: 'level_1', children: [] }
+      mockNodes['zone_9'] = {
+        id: 'zone_9',
+        type: 'zone',
+        name: '日式书房',
+        visible: true,
+        metadata: {},
+        parentId: 'level_1',
+        children: [],
+      }
       // 'phantom_1' reported but never created
       return { ok: true, rootIds: ['zone_9', 'phantom_1'] }
     })
@@ -393,7 +456,14 @@ describe('executeRoomPresetToolCalls — batches', () => {
     mockPresetList.value = PRESETS
     mockSave.mockResolvedValue({ ok: true, presetId: 'preset_new' })
     mockInsert.mockImplementation(async () => {
-      mockNodes['zone_9'] = { id: 'zone_9', type: 'zone', visible: true, metadata: {}, parentId: 'level_1', children: [] }
+      mockNodes['zone_9'] = {
+        id: 'zone_9',
+        type: 'zone',
+        visible: true,
+        metadata: {},
+        parentId: 'level_1',
+        children: [],
+      }
       return { ok: true, rootIds: ['zone_9'] }
     })
 

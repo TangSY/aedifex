@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
 import { DESIGN_EXAMPLE } from '@aedifex/core/procedural-items'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { executeRemoteMcpToolCall } from '../mcp-tool-router'
 import { getSceneOperations, resetSceneOperationsForTesting } from '../scene-operations-adapter'
 
@@ -17,7 +17,11 @@ describe('remote procedural design tools', () => {
     const before = operations.exportJSON()
     const controller = new AbortController()
     controller.abort()
-    const result = await executeRemoteMcpToolCall({ toolName: 'delete_node', args: { id: operations.getRootNodeIds()[0] }, signal: controller.signal })
+    const result = await executeRemoteMcpToolCall({
+      toolName: 'delete_node',
+      args: { id: operations.getRootNodeIds()[0] },
+      signal: controller.signal,
+    })
     expect(result.ok).toBe(false)
     expect(operations.exportJSON()).toEqual(before)
   })

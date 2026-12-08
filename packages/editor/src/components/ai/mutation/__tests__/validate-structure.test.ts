@@ -20,13 +20,13 @@ vi.mock('@aedifex/viewer', () => ({
 
 import {
   polygonArea,
-  validateAddSlab,
+  validateAddBuilding,
   validateAddCeiling,
-  validateAddRoof,
   validateAddElevator,
+  validateAddRoof,
+  validateAddSlab,
   validateAddStair,
   validateAddZone,
-  validateAddBuilding,
   validateUpdateRoofMaterial,
   validateUpdateStairMaterial,
 } from '../validate-structure'
@@ -37,7 +37,14 @@ beforeEach(() => {
 })
 
 function makeLevel(id: string, children: string[] = []) {
-  mockNodes[id] = { id, type: 'level', visible: true, metadata: {}, children, parentId: 'building1' }
+  mockNodes[id] = {
+    id,
+    type: 'level',
+    visible: true,
+    metadata: {},
+    children,
+    parentId: 'building1',
+  }
 }
 
 function makeBuilding(id: string, children: string[] = []) {
@@ -46,16 +53,29 @@ function makeBuilding(id: string, children: string[] = []) {
 
 function makeWall(id: string, parentId: string, height: number) {
   mockNodes[id] = {
-    id, type: 'wall', visible: true, metadata: {},
-    parentId, children: [], start: [0, 0], end: [5, 0],
-    height, thickness: 0.2,
+    id,
+    type: 'wall',
+    visible: true,
+    metadata: {},
+    parentId,
+    children: [],
+    start: [0, 0],
+    end: [5, 0],
+    height,
+    thickness: 0.2,
   }
 }
 
 function makeZone(id: string, parentId: string, polygon: [number, number][]) {
   mockNodes[id] = {
-    id, type: 'zone', visible: true, metadata: {}, parentId, children: [],
-    polygon, name: 'room',
+    id,
+    type: 'zone',
+    visible: true,
+    metadata: {},
+    parentId,
+    children: [],
+    polygon,
+    name: 'room',
   }
 }
 
@@ -65,11 +85,28 @@ function makeZone(id: string, parentId: string, polygon: [number, number][]) {
 
 describe('polygonArea (shoelace)', () => {
   it('computes area of a square', () => {
-    expect(polygonArea([[0, 0], [5, 0], [5, 5], [0, 5]])).toBeCloseTo(25)
+    expect(
+      polygonArea([
+        [0, 0],
+        [5, 0],
+        [5, 5],
+        [0, 5],
+      ]),
+    ).toBeCloseTo(25)
   })
   it('returns absolute value regardless of winding order', () => {
-    const cw = polygonArea([[0, 0], [0, 5], [5, 5], [5, 0]])
-    const ccw = polygonArea([[0, 0], [5, 0], [5, 5], [0, 5]])
+    const cw = polygonArea([
+      [0, 0],
+      [0, 5],
+      [5, 5],
+      [5, 0],
+    ])
+    const ccw = polygonArea([
+      [0, 0],
+      [5, 0],
+      [5, 5],
+      [0, 5],
+    ])
     expect(cw).toBeCloseTo(ccw)
   })
 })
@@ -80,7 +117,13 @@ describe('polygonArea (shoelace)', () => {
 
 describe('validateAddSlab', () => {
   it('rejects polygon with fewer than 3 points', () => {
-    const r = validateAddSlab({ tool: 'add_slab', polygon: [[0, 0], [1, 0]] } as any)
+    const r = validateAddSlab({
+      tool: 'add_slab',
+      polygon: [
+        [0, 0],
+        [1, 0],
+      ],
+    } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/at least 3 points/i)
   })
@@ -88,7 +131,12 @@ describe('validateAddSlab', () => {
   it('rejects polygon with area < 1m²', () => {
     const r = validateAddSlab({
       tool: 'add_slab',
-      polygon: [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]],
+      polygon: [
+        [0, 0],
+        [0.5, 0],
+        [0.5, 0.5],
+        [0, 0.5],
+      ],
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/too small/i)
@@ -97,8 +145,20 @@ describe('validateAddSlab', () => {
   it('accepts a valid slab polygon with holes', () => {
     const r = validateAddSlab({
       tool: 'add_slab',
-      polygon: [[0, 0], [10, 0], [10, 10], [0, 10]],
-      holes: [[[2, 2], [4, 2], [4, 4], [2, 4]]],
+      polygon: [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+        [0, 10],
+      ],
+      holes: [
+        [
+          [2, 2],
+          [4, 2],
+          [4, 4],
+          [2, 4],
+        ],
+      ],
       elevation: 0.1,
     } as any)
     expect(r.status).toBe('valid')
@@ -122,15 +182,30 @@ describe('validateAddCeiling', () => {
   it('auto-detects polygon from largest zone AND auto-matches ceiling height to wall height (both reasons concatenate)', () => {
     makeBuilding('building1', ['lvl'])
     makeLevel('lvl', ['z1', 'z2', 'w1'])
-    makeZone('z1', 'lvl', [[0, 0], [10, 0], [10, 10], [0, 10]]) // 100 m² (largest)
-    makeZone('z2', 'lvl', [[0, 0], [3, 0], [3, 3], [0, 3]]) // 9 m²
+    makeZone('z1', 'lvl', [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10],
+    ]) // 100 m² (largest)
+    makeZone('z2', 'lvl', [
+      [0, 0],
+      [3, 0],
+      [3, 3],
+      [0, 3],
+    ]) // 9 m²
     makeWall('w1', 'lvl', 3.0)
     mockSelectionLevelId.value = 'lvl'
 
     const r = validateAddCeiling({ tool: 'add_ceiling', height: 2.5 } as any)
     expect(r.status).toBe('adjusted')
     // Polygon should be the largest zone (100m² > 9m²)
-    expect(r.polygon).toEqual([[0, 0], [10, 0], [10, 10], [0, 10]])
+    expect(r.polygon).toEqual([
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10],
+    ])
     // Height should be auto-bumped to 3.0 (matching wall)
     expect(r.height).toBe(3.0)
     // Both reasons concatenated
@@ -146,7 +221,12 @@ describe('validateAddCeiling', () => {
 
     const r = validateAddCeiling({
       tool: 'add_ceiling',
-      polygon: [[0, 0], [10, 0], [10, 10], [0, 10]],
+      polygon: [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+        [0, 10],
+      ],
       height: 2.5,
     } as any)
     expect(r.status).toBe('valid')
@@ -156,7 +236,11 @@ describe('validateAddCeiling', () => {
   it('rejects when polygon area < 1m² (after auto-detect bail-out)', () => {
     const r = validateAddCeiling({
       tool: 'add_ceiling',
-      polygon: [[0, 0], [0.5, 0], [0.5, 0.5]],
+      polygon: [
+        [0, 0],
+        [0.5, 0],
+        [0.5, 0.5],
+      ],
       height: 2.5,
     } as any)
     expect(r.status).toBe('invalid')
@@ -198,18 +282,30 @@ describe('validateAddRoof', () => {
 
   it('rejects width <= 0 and depth <= 0', () => {
     const r1 = validateAddRoof({
-      tool: 'add_roof', position: [0, 0, 0], width: 0, depth: 5, roofType: 'gable',
+      tool: 'add_roof',
+      position: [0, 0, 0],
+      width: 0,
+      depth: 5,
+      roofType: 'gable',
     } as any)
     expect(r1.status).toBe('invalid')
     const r2 = validateAddRoof({
-      tool: 'add_roof', position: [0, 0, 0], width: 5, depth: 0, roofType: 'gable',
+      tool: 'add_roof',
+      position: [0, 0, 0],
+      width: 5,
+      depth: 0,
+      roofType: 'gable',
     } as any)
     expect(r2.status).toBe('invalid')
   })
 
   it('applies defaults for roofHeight/wallHeight/overhang', () => {
     const r = validateAddRoof({
-      tool: 'add_roof', position: [0, 0, 0], width: 5, depth: 5, roofType: 'gable',
+      tool: 'add_roof',
+      position: [0, 0, 0],
+      width: 5,
+      depth: 5,
+      roofType: 'gable',
     } as any)
     expect(r.status).toBe('valid')
     expect(r.roofHeight).toBe(2.5)
@@ -236,7 +332,9 @@ describe('validateAddElevator boundaries', () => {
 
   it('rejects width < 0.6', () => {
     const r = validateAddElevator({
-      tool: 'add_elevator', position: [0, 0, 0], width: 0.5,
+      tool: 'add_elevator',
+      position: [0, 0, 0],
+      width: 0.5,
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/width.*out of range/i)
@@ -244,7 +342,9 @@ describe('validateAddElevator boundaries', () => {
 
   it('rejects width > 4.0', () => {
     const r = validateAddElevator({
-      tool: 'add_elevator', position: [0, 0, 0], width: 4.1,
+      tool: 'add_elevator',
+      position: [0, 0, 0],
+      width: 4.1,
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/width.*out of range/i)
@@ -252,21 +352,27 @@ describe('validateAddElevator boundaries', () => {
 
   it('accepts width = 0.6 (lower boundary)', () => {
     const r = validateAddElevator({
-      tool: 'add_elevator', position: [0, 0, 0], width: 0.6,
+      tool: 'add_elevator',
+      position: [0, 0, 0],
+      width: 0.6,
     } as any)
     expect(r.status).toBe('valid')
   })
 
   it('accepts width = 4.0 (upper boundary)', () => {
     const r = validateAddElevator({
-      tool: 'add_elevator', position: [0, 0, 0], width: 4.0,
+      tool: 'add_elevator',
+      position: [0, 0, 0],
+      width: 4.0,
     } as any)
     expect(r.status).toBe('valid')
   })
 
   it('rejects depth < 0.6', () => {
     const r = validateAddElevator({
-      tool: 'add_elevator', position: [0, 0, 0], depth: 0.3,
+      tool: 'add_elevator',
+      position: [0, 0, 0],
+      depth: 0.3,
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/depth.*out of range/i)
@@ -274,7 +380,9 @@ describe('validateAddElevator boundaries', () => {
 
   it('rejects depth > 4.0', () => {
     const r = validateAddElevator({
-      tool: 'add_elevator', position: [0, 0, 0], depth: 5,
+      tool: 'add_elevator',
+      position: [0, 0, 0],
+      depth: 5,
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/depth.*out of range/i)
@@ -282,7 +390,9 @@ describe('validateAddElevator boundaries', () => {
 
   it('rejects cabHeight < 2.0', () => {
     const r = validateAddElevator({
-      tool: 'add_elevator', position: [0, 0, 0], cabHeight: 1.9,
+      tool: 'add_elevator',
+      position: [0, 0, 0],
+      cabHeight: 1.9,
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/cabHeight.*out of range/i)
@@ -290,7 +400,9 @@ describe('validateAddElevator boundaries', () => {
 
   it('rejects cabHeight > 4.0', () => {
     const r = validateAddElevator({
-      tool: 'add_elevator', position: [0, 0, 0], cabHeight: 4.5,
+      tool: 'add_elevator',
+      position: [0, 0, 0],
+      cabHeight: 4.5,
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/cabHeight.*out of range/i)
@@ -317,29 +429,39 @@ describe('validateAddElevator boundaries', () => {
 describe('validateAddStair boundaries', () => {
   it('rejects width < 0.5 or > 5.0', () => {
     const r1 = validateAddStair({
-      tool: 'add_stair', position: [0, 0, 0], width: 0.4,
+      tool: 'add_stair',
+      position: [0, 0, 0],
+      width: 0.4,
     } as any)
     expect(r1.status).toBe('invalid')
     const r2 = validateAddStair({
-      tool: 'add_stair', position: [0, 0, 0], width: 5.5,
+      tool: 'add_stair',
+      position: [0, 0, 0],
+      width: 5.5,
     } as any)
     expect(r2.status).toBe('invalid')
   })
 
   it('rejects stepCount < 2 or > 30', () => {
     const r1 = validateAddStair({
-      tool: 'add_stair', position: [0, 0, 0], stepCount: 1,
+      tool: 'add_stair',
+      position: [0, 0, 0],
+      stepCount: 1,
     } as any)
     expect(r1.status).toBe('invalid')
     const r2 = validateAddStair({
-      tool: 'add_stair', position: [0, 0, 0], stepCount: 35,
+      tool: 'add_stair',
+      position: [0, 0, 0],
+      stepCount: 35,
     } as any)
     expect(r2.status).toBe('invalid')
   })
 
   it('rounds float stepCount from OpenAI to nearest integer', () => {
     const r = validateAddStair({
-      tool: 'add_stair', position: [0, 0, 0], stepCount: 12.7,
+      tool: 'add_stair',
+      position: [0, 0, 0],
+      stepCount: 12.7,
     } as any)
     expect(r.status).toBe('valid')
     expect(r.stepCount).toBe(13)
@@ -347,8 +469,10 @@ describe('validateAddStair boundaries', () => {
 
   it('warns when curved-only fields used on straight stair', () => {
     const r = validateAddStair({
-      tool: 'add_stair', position: [0, 0, 0],
-      stairType: 'straight', innerRadius: 1.0,
+      tool: 'add_stair',
+      position: [0, 0, 0],
+      stairType: 'straight',
+      innerRadius: 1.0,
     } as any)
     expect(r.status).toBe('adjusted')
     expect(r.adjustmentReason).toMatch(/innerRadius.*ignored.*straight/i)
@@ -361,14 +485,25 @@ describe('validateAddStair boundaries', () => {
 
 describe('validateAddZone', () => {
   it('rejects polygon with fewer than 3 points', () => {
-    const r = validateAddZone({ tool: 'add_zone', polygon: [[0, 0], [1, 0]] } as any)
+    const r = validateAddZone({
+      tool: 'add_zone',
+      polygon: [
+        [0, 0],
+        [1, 0],
+      ],
+    } as any)
     expect(r.status).toBe('invalid')
   })
 
   it('accepts a valid polygon', () => {
     const r = validateAddZone({
       tool: 'add_zone',
-      polygon: [[0, 0], [5, 0], [5, 5], [0, 5]],
+      polygon: [
+        [0, 0],
+        [5, 0],
+        [5, 5],
+        [0, 5],
+      ],
       name: 'living',
     } as any)
     expect(r.status).toBe('valid')
@@ -396,14 +531,20 @@ describe('validateUpdateRoofMaterial', () => {
   it('rejects unknown role', () => {
     mockNodes['r1'] = { id: 'r1', type: 'roof' }
     const r = validateUpdateRoofMaterial({
-      tool: 'update_roof_material', nodeId: 'r1', role: 'gargoyle', materialPreset: 'roof-tile1',
+      tool: 'update_roof_material',
+      nodeId: 'r1',
+      role: 'gargoyle',
+      materialPreset: 'roof-tile1',
     } as any)
     expect(r.status).toBe('invalid')
   })
   it('accepts role=top with known preset', () => {
     mockNodes['r1'] = { id: 'r1', type: 'roof' }
     const r = validateUpdateRoofMaterial({
-      tool: 'update_roof_material', nodeId: 'r1', role: 'top', materialPreset: 'roof-tile1',
+      tool: 'update_roof_material',
+      nodeId: 'r1',
+      role: 'top',
+      materialPreset: 'roof-tile1',
     } as any)
     expect(r.status).toBe('valid')
   })
@@ -413,14 +554,20 @@ describe('validateUpdateStairMaterial', () => {
   it('rejects unknown role', () => {
     mockNodes['s1'] = { id: 's1', type: 'stair' }
     const r = validateUpdateStairMaterial({
-      tool: 'update_stair_material', nodeId: 's1', role: 'banister', materialPreset: 'stair-wood1',
+      tool: 'update_stair_material',
+      nodeId: 's1',
+      role: 'banister',
+      materialPreset: 'stair-wood1',
     } as any)
     expect(r.status).toBe('invalid')
   })
   it('accepts role=railing with known preset', () => {
     mockNodes['s1'] = { id: 's1', type: 'stair' }
     const r = validateUpdateStairMaterial({
-      tool: 'update_stair_material', nodeId: 's1', role: 'railing', materialPreset: 'stair-wood1',
+      tool: 'update_stair_material',
+      nodeId: 's1',
+      role: 'railing',
+      materialPreset: 'stair-wood1',
     } as any)
     expect(r.status).toBe('valid')
   })
@@ -443,7 +590,9 @@ describe('validateAddStair — wall collision guard', () => {
   it('keeps a stair clear of walls untouched (valid)', () => {
     setupRoom()
     const r = validateAddStair({
-      tool: 'add_stair', position: [2.5, 0, 4], levelId: 'level1',
+      tool: 'add_stair',
+      position: [2.5, 0, 4],
+      levelId: 'level1',
     } as any)
     expect(r.status).toBe('valid')
     expect(r.position).toEqual([2.5, 0, 4])
@@ -453,7 +602,9 @@ describe('validateAddStair — wall collision guard', () => {
     setupRoom()
     // Default footprint 1×3 centered at z=0.3 spans z -1.2..1.8 — cuts the wall at z=0
     const r = validateAddStair({
-      tool: 'add_stair', position: [2.5, 0, 0.3], levelId: 'level1',
+      tool: 'add_stair',
+      position: [2.5, 0, 0.3],
+      levelId: 'level1',
     } as any)
     expect(r.status).toBe('adjusted')
     expect(r.position[2]).toBeGreaterThan(0.3)
@@ -465,15 +616,24 @@ describe('validateAddStair — wall collision guard', () => {
     makeLevel('level1', ['w1', 'w2'])
     makeWall('w1', 'level1', 2.5)
     mockNodes['w2'] = {
-      id: 'w2', type: 'wall', visible: true, metadata: {},
-      parentId: 'level1', children: [], start: [0, 1], end: [5, 1],
-      height: 2.5, thickness: 0.2,
+      id: 'w2',
+      type: 'wall',
+      visible: true,
+      metadata: {},
+      parentId: 'level1',
+      children: [],
+      start: [0, 1],
+      end: [5, 1],
+      height: 2.5,
+      thickness: 0.2,
     }
     // 3m-long stair centered between walls 1m apart cannot stay there; the
     // guard must land it fully on ONE side (open field beyond either wall),
     // not leave it straddling a wall line.
     const r = validateAddStair({
-      tool: 'add_stair', position: [2.5, 0, 0.5], levelId: 'level1',
+      tool: 'add_stair',
+      position: [2.5, 0, 0.5],
+      levelId: 'level1',
     } as any)
     expect(r.status).toBe('adjusted')
     const z = r.position[2]
@@ -495,7 +655,9 @@ describe('validateAddElevator — wall collision guard', () => {
     makeLevel('level1', ['w1'])
     makeWall('w1', 'level1', 2.5)
     const r = validateAddElevator({
-      tool: 'add_elevator', position: [2.5, 0, 0.2], fromLevelId: 'level1',
+      tool: 'add_elevator',
+      position: [2.5, 0, 0.2],
+      fromLevelId: 'level1',
     } as any)
     expect(r.status).toBe('adjusted')
     expect(r.position[2]).toBeGreaterThan(0.2)
@@ -507,7 +669,9 @@ describe('validateAddElevator — wall collision guard', () => {
     makeLevel('level1', ['w1'])
     makeWall('w1', 'level1', 2.5)
     const r = validateAddElevator({
-      tool: 'add_elevator', position: [2.5, 0, 4], fromLevelId: 'level1',
+      tool: 'add_elevator',
+      position: [2.5, 0, 4],
+      fromLevelId: 'level1',
     } as any)
     expect(r.status).toBe('valid')
     expect(r.position).toEqual([2.5, 0, 4])

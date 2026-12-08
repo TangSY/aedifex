@@ -1,5 +1,4 @@
 import { refuse } from '../agent-tools/refusal'
-import { metadataRecord } from '../utils/metadata-record'
 import type { CreateStairInput } from '../agent-tools/stairs'
 import { levelBuildingId } from '../building/level-duplication'
 import { cutFloorOpening } from '../commands/structure/floor-opening'
@@ -17,6 +16,7 @@ import {
   stairSegmentFootprints,
 } from '../systems/stair/stair-footprint'
 import { planStairPreset, type StairPresetOptions } from '../systems/stair/stair-presets'
+import { metadataRecord } from '../utils/metadata-record'
 import { applySceneChanges } from './apply-changes'
 import { requireLevel, targetLevel } from './level-target'
 import { finishSurface, requireMaterialRef } from './material-refs'

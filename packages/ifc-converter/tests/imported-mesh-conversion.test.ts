@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url'
 import type { AnyNode, ImportedMeshNode, WallNode, ZoneNode } from '@aedifex/core'
 import * as WebIFC from 'web-ifc'
 import {
+  type AedifexSceneGraph,
   type ConversionOptions,
   conversionReportHasIssues,
   convertIfcToAedifex,
   convertIfcToAedifexWithReport,
-  type AedifexSceneGraph,
 } from '../src'
 
 const fixturesDirectory = fileURLToPath(

@@ -2,14 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { Group, Quaternion, Vector3 } from 'three'
 import { sidePanelPose } from './panel-layout'
 import {
+  approachWorkspace,
   placeWorkspace,
-  workspaceParentPoint,
-  WorkspaceDrag,
+  selectionWorkspacePosition,
   WorkspaceAnchor,
+  WorkspaceDrag,
   WorkspaceLayout,
   workspaceFacing,
-  selectionWorkspacePosition,
-  approachWorkspace,
+  workspaceParentPoint,
 } from './workspace-placement'
 
 describe('floating workspace placement and drag ownership', () => {
@@ -50,7 +50,12 @@ describe('floating workspace placement and drag ownership', () => {
     expect(drag.end(2)).toBe(false)
     expect(drag.move(1, new Vector3(0.2, 0, -1), target)).toBe(true)
     expect(target.distanceTo(new Vector3(0.2, 0.3, -1))).toBeLessThan(1e-8)
-    expect(target.clone().normalize().distanceTo(new Vector3(0.2, 0.3, -1).normalize())).toBeLessThan(1e-8)
+    expect(
+      target
+        .clone()
+        .normalize()
+        .distanceTo(new Vector3(0.2, 0.3, -1).normalize()),
+    ).toBeLessThan(1e-8)
     expect(drag.end(1)).toBe(true)
     expect(drag.move(1, new Vector3(), target)).toBe(false)
     expect(drag.start(2, new Vector3(), new Vector3(0, 0, -1))).toBe(true)
@@ -73,7 +78,12 @@ describe('floating workspace placement and drag ownership', () => {
     expect(drag.move(1, new Vector3(0.2, 0.3, -1.05), target)).toBe(true)
     expect(target.distanceTo(new Vector3(0.2, 0.6, -1.05))).toBeLessThan(1e-8)
     expect(target.y).toBeGreaterThan(0)
-    expect(target.clone().normalize().distanceTo(new Vector3(0.2, 0.6, -1.05).normalize())).toBeLessThan(1e-8)
+    expect(
+      target
+        .clone()
+        .normalize()
+        .distanceTo(new Vector3(0.2, 0.6, -1.05).normalize()),
+    ).toBeLessThan(1e-8)
   })
 
   test('panel faces the eyes at different elevations with a level horizontal edge', () => {
@@ -111,7 +121,9 @@ describe('floating workspace placement and drag ownership', () => {
     for (const eye of [new Vector3(0, 1.6, 0), new Vector3(1, 1.8, 2), new Vector3(0, 6, 8)]) {
       follow.update(eye, new Vector3(0, 0, -1))
       follow.apply(anchor)
-      expect(panel.getWorldPosition(new Vector3()).distanceTo(eye.clone().add(panel.position))).toBeLessThan(1e-8)
+      expect(
+        panel.getWorldPosition(new Vector3()).distanceTo(eye.clone().add(panel.position)),
+      ).toBeLessThan(1e-8)
       expect(panel.getWorldScale(new Vector3()).distanceTo(new Vector3(1, 1, 1))).toBeLessThan(1e-8)
     }
   })
@@ -153,7 +165,6 @@ describe('floating workspace placement and drag ownership', () => {
     expect(a.distanceTo(target)).toBeLessThan(0.01)
   })
 })
-
 
 describe('workspace recall group and parked panel offset', () => {
   const settle = (layout: WorkspaceLayout) => {
@@ -220,7 +231,9 @@ describe('workspace recall group and parked panel offset', () => {
       layout.apply(workspace, panel, eye)
       expect(panel.position.distanceTo(new Vector3(0.6, 0.1, 0))).toBeLessThan(1e-8)
       expect(panel.getWorldScale(new Vector3()).distanceTo(new Vector3(1, 1, 1))).toBeLessThan(1e-8)
-      expect(panel.getWorldPosition(new Vector3()).distanceTo(eye)).toBeCloseTo(Math.hypot(0.6, 1.05))
+      expect(panel.getWorldPosition(new Vector3()).distanceTo(eye)).toBeCloseTo(
+        Math.hypot(0.6, 1.05),
+      )
     }
   })
 
@@ -270,13 +283,21 @@ describe('unrestricted panel dragging', () => {
     const groupPosition = layout.position.clone()
     const localEye = workspace.worldToLocal(eye.clone())
     const drag = new WorkspaceDrag()
-    for (const direction of [new Vector3(1, 0.5, -1), new Vector3(-1, -0.7, 1), new Vector3(0, 1, 0)]) {
+    for (const direction of [
+      new Vector3(1, 0.5, -1),
+      new Vector3(-1, -0.7, 1),
+      new Vector3(0, 1, 0),
+    ]) {
       const grab = panel.position.clone().add(new Vector3(0, -0.3, 0))
       expect(drag.start(1, grab, panel.position)).toBe(true)
       layout.startDrag()
       const target = new Vector3()
       for (const distance of [0.01, 100]) {
-        const point = direction.clone().multiplyScalar(distance).add(localEye).add(new Vector3(0, -0.3, 0))
+        const point = direction
+          .clone()
+          .multiplyScalar(distance)
+          .add(localEye)
+          .add(new Vector3(0, -0.3, 0))
         expect(drag.move(1, point, target)).toBe(true)
         expect(target.distanceTo(localEye)).toBeCloseTo(direction.length() * distance, 8)
         layout.dragTo(target)
@@ -285,7 +306,10 @@ describe('unrestricted panel dragging', () => {
           layout.apply(workspace, panel, eye, 1 / 90)
           expect(layout.position.distanceTo(groupPosition)).toBeLessThan(1e-8)
         }
-        expect(panel.getWorldPosition(new Vector3()).distanceTo(eye)).toBeCloseTo(direction.length() * distance, 8)
+        expect(panel.getWorldPosition(new Vector3()).distanceTo(eye)).toBeCloseTo(
+          direction.length() * distance,
+          8,
+        )
       }
       drag.end(1)
     }
@@ -326,7 +350,6 @@ describe('unrestricted panel dragging', () => {
   })
 })
 
-
 describe('fixed side-panel fold', () => {
   test('both side-panel widths preserve the edge gap through resizing and workspace movement', () => {
     const workspace = new Group()
@@ -346,7 +369,11 @@ describe('fixed side-panel fold', () => {
       const fixedRotation = details.quaternion.clone()
       for (const scale of [0.65, 1, 1.6]) {
         content.scale.setScalar(0.62 * scale)
-        for (const offset of [new Vector3(), new Vector3(0.3, -0.5, 0.7), new Vector3(-0.3, 0.6, -1)]) {
+        for (const offset of [
+          new Vector3(),
+          new Vector3(0.3, -0.5, 0.7),
+          new Vector3(-0.3, 0.6, -1),
+        ]) {
           layout.panelOffset.copy(offset)
           layout.apply(workspace, panel, new Vector3(), 1 / 90)
           expect(details.quaternion.angleTo(fixedRotation)).toBeCloseTo(0)

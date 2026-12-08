@@ -84,7 +84,12 @@ function GodScaleController({ sceneRootRef }: { sceneRootRef: RefObject<Object3D
     const mode: GodScaleGestureMode | null =
       leftPressed && rightPressed ? 'two' : leftPressed ? 'left' : rightPressed ? 'right' : null
 
-    if (useXRPlayerMode.getState().inputLocked || !root || playerMode !== XR_PLAYER_MODES.GOD || !isGodScaleInteractionEnabled(mode)) {
+    if (
+      useXRPlayerMode.getState().inputLocked ||
+      !root ||
+      playerMode !== XR_PLAYER_MODES.GOD ||
+      !isGodScaleInteractionEnabled(mode)
+    ) {
       gesture.current.mode = null
       return
     }
@@ -134,7 +139,12 @@ function GodScaleHandController({ sceneRootRef }: { sceneRootRef: RefObject<Obje
     const mode: GodScaleGestureMode | null =
       leftGrabbed && rightGrabbed ? 'two' : leftGrabbed ? 'left' : rightGrabbed ? 'right' : null
 
-    if (useXRPlayerMode.getState().inputLocked || !root || playerMode !== XR_PLAYER_MODES.GOD || !isGodScaleInteractionEnabled(mode)) {
+    if (
+      useXRPlayerMode.getState().inputLocked ||
+      !root ||
+      playerMode !== XR_PLAYER_MODES.GOD ||
+      !isGodScaleInteractionEnabled(mode)
+    ) {
       gesture.current.mode = null
       return
     }

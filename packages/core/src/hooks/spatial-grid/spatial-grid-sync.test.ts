@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { z } from 'zod'
+import { GROUND_SUPPORT_ID } from '../../lib/support-host'
 import { encodeTerrainField } from '../../lib/terrain-codec'
 import { applyHeightPatch, createTerrainField, flattenPatch } from '../../lib/terrain-field'
 import { nodeRegistry, registerNode } from '../../registry'
@@ -17,7 +18,6 @@ import {
   markSlabChangeDependents,
   markTerrainSupportDependents,
 } from './spatial-grid-sync'
-import { GROUND_SUPPORT_ID } from '../../lib/support-host'
 
 const SQUARE: Array<[number, number]> = [
   [0, 0],

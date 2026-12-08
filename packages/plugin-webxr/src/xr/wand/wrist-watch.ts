@@ -1,8 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import {
-  type XRPlayerMode,
-  XR_PLAYER_MODES,
-} from '../mode-switching/store/player-mode'
+import { XR_PLAYER_MODES, type XRPlayerMode } from '../mode-switching/store/player-mode'
 
 export function wristModeAction(mode: XRPlayerMode) {
   return mode === XR_PLAYER_MODES.GOD
@@ -32,16 +29,9 @@ export function createWristWatchPose() {
   return {
     position,
     rotation,
-    update(
-      wrist: Vector3,
-      indexKnuckle: Vector3,
-      pinkyKnuckle: Vector3,
-      eye: Vector3,
-    ) {
+    update(wrist: Vector3, indexKnuckle: Vector3, pinkyKnuckle: Vector3, eye: Vector3) {
       if (
-        ![wrist, indexKnuckle, pinkyKnuckle, eye].every((v) =>
-          v.toArray().every(Number.isFinite),
-        )
+        ![wrist, indexKnuckle, pinkyKnuckle, eye].every((v) => v.toArray().every(Number.isFinite))
       )
         return null
       index.copy(indexKnuckle).sub(wrist)
@@ -49,15 +39,12 @@ export function createWristWatchPose() {
       // Left-hand palm normal: opposite index × pinky. Do not assume runtime wrist axes.
       normal.crossVectors(pinky, index)
       towardFingers.addVectors(index, pinky)
-      if (normal.lengthSq() < 1e-10 || towardFingers.lengthSq() < 1e-10)
-        return null
+      if (normal.lengthSq() < 1e-10 || towardFingers.lengthSq() < 1e-10) return null
       normal.normalize()
       towardFingers.normalize()
       across.crossVectors(towardFingers, normal).normalize()
       towardFingers.crossVectors(normal, across).normalize()
-      rotation.setFromRotationMatrix(
-        basis.makeBasis(across, towardFingers, normal),
-      )
+      rotation.setFromRotationMatrix(basis.makeBasis(across, towardFingers, normal))
       // Sit behind the wrist joint, on the forearm where a watch is worn.
       position.copy(wrist).addScaledVector(towardFingers, -0.045)
       toEye.copy(eye).sub(position)
@@ -81,11 +68,7 @@ export function createControllerWatchPose() {
   const normal = new Vector3()
   const toEye = new Vector3()
   const wristBasis = new Quaternion().setFromRotationMatrix(
-    new Matrix4().makeBasis(
-      new Vector3(0, -1, 0),
-      new Vector3(0, 0, -1),
-      new Vector3(1, 0, 0),
-    ),
+    new Matrix4().makeBasis(new Vector3(0, -1, 0), new Vector3(0, 0, -1), new Vector3(1, 0, 0)),
   )
   return {
     position,
@@ -137,12 +120,7 @@ export function watchFaceVisible(
 
 /** The wearing hand must not activate its own watch while gesturing. */
 export function watchPointerAllowed(_id: number, type: string, state: unknown) {
-  if (
-    type === 'grab' ||
-    !state ||
-    typeof state !== 'object' ||
-    !('inputSource' in state)
-  )
+  if (type === 'grab' || !state || typeof state !== 'object' || !('inputSource' in state))
     return false
   const source = state.inputSource as { handedness?: string } | undefined
   return source?.handedness === 'right'

@@ -3,22 +3,22 @@ import {
   type AnyNodeId,
   computeGutterEaveY as computeCoreGutterEaveY,
   computeOpeningGuides,
+  GUTTER_EAVE_TUCK_INWARD,
   getCatalogMaterialById,
   getRoofShapeEaveSides,
-  GUTTER_EAVE_TUCK_INWARD,
   nodeRegistry,
   type RoofType,
   useScene,
 } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
 import useAlignmentGuides from '../../../store/use-alignment-guides'
-import { checkWallCollision } from './collision-detection'
 import type {
   AddBuildingToolCall,
   AddCeilingToolCall,
   AddDuctFittingToolCall,
   AddDuctSegmentToolCall,
   AddDuctTerminalToolCall,
+  AddElevatorToolCall,
   AddGuideToolCall,
   AddHvacEquipmentToolCall,
   AddLevelToolCall,
@@ -30,18 +30,17 @@ import type {
   AddRoofToolCall,
   AddScanToolCall,
   AddSlabToolCall,
-  AddElevatorToolCall,
   AddStairToolCall,
   AddZoneToolCall,
   AlignOpeningToNearestToolCall,
   CloneLevelToolCall,
   MoveBuildingToolCall,
+  PaintSlotToolCall,
   UpdateCeilingToolCall,
   UpdateRoofMaterialToolCall,
   UpdateRoofToolCall,
   UpdateSiteToolCall,
   UpdateSlabToolCall,
-  PaintSlotToolCall,
   UpdateStairMaterialToolCall,
   UpdateStairToolCall,
   UpdateZoneToolCall,
@@ -50,6 +49,7 @@ import type {
   ValidatedAddDuctFitting,
   ValidatedAddDuctSegment,
   ValidatedAddDuctTerminal,
+  ValidatedAddElevator,
   ValidatedAddGuide,
   ValidatedAddHvacEquipment,
   ValidatedAddLevel,
@@ -61,22 +61,22 @@ import type {
   ValidatedAddRoof,
   ValidatedAddScan,
   ValidatedAddSlab,
-  ValidatedAddElevator,
   ValidatedAddStair,
   ValidatedAddZone,
   ValidatedAlignOpeningToNearest,
   ValidatedCloneLevel,
   ValidatedMoveBuilding,
+  ValidatedPaintSlot,
   ValidatedUpdateCeiling,
   ValidatedUpdateRoof,
   ValidatedUpdateRoofMaterial,
   ValidatedUpdateSite,
   ValidatedUpdateSlab,
   ValidatedUpdateStair,
-  ValidatedPaintSlot,
   ValidatedUpdateStairMaterial,
   ValidatedUpdateZone,
 } from '../types'
+import { checkWallCollision } from './collision-detection'
 import { getLevelHeightContext, getZonesForLevel, resolveEffectiveLevelId } from './spatial-queries'
 
 // ============================================================================
@@ -152,9 +152,7 @@ export function validateAddLevel(call: AddLevelToolCall): ValidatedAddLevel {
     }
   }
 
-  const nextLevel = levels.length > 0
-    ? Math.max(...levels.map((l) => l.level)) + 1
-    : 0
+  const nextLevel = levels.length > 0 ? Math.max(...levels.map((l) => l.level)) + 1 : 0
 
   return {
     type: 'add_level',
@@ -209,14 +207,29 @@ export function validateUpdateSlab(call: UpdateSlabToolCall): ValidatedUpdateSla
   const node = nodes[call.nodeId as AnyNodeId]
 
   if (!node) {
-    return { type: 'update_slab', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Slab "${call.nodeId}" not found.` }
+    return {
+      type: 'update_slab',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Slab "${call.nodeId}" not found.`,
+    }
   }
   if (node.type !== 'slab') {
-    return { type: 'update_slab', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Node "${call.nodeId}" is a ${node.type}, not a slab.` }
+    return {
+      type: 'update_slab',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Node "${call.nodeId}" is a ${node.type}, not a slab.`,
+    }
   }
 
   if (call.polygon && call.polygon.length < 3) {
-    return { type: 'update_slab', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: 'Polygon must have at least 3 points.' }
+    return {
+      type: 'update_slab',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: 'Polygon must have at least 3 points.',
+    }
   }
 
   return {
@@ -228,7 +241,10 @@ export function validateUpdateSlab(call: UpdateSlabToolCall): ValidatedUpdateSla
   }
 }
 
-export function validateAddCeiling(call: AddCeilingToolCall, _wallCache?: Map<string, import('@aedifex/core').WallNode[]>): ValidatedAddCeiling {
+export function validateAddCeiling(
+  call: AddCeilingToolCall,
+  _wallCache?: Map<string, import('@aedifex/core').WallNode[]>,
+): ValidatedAddCeiling {
   // Resolve effective level ID: explicit from tool call (validated), fallback to viewer selection.
   const effectiveCeilLevel = resolveEffectiveLevelId(call.levelId)
 
@@ -244,7 +260,8 @@ export function validateAddCeiling(call: AddCeilingToolCall, _wallCache?: Map<st
         status: 'invalid',
         polygon: polygon ?? [],
         height: call.height ?? 2.5,
-        errorReason: 'Ceiling polygon must have at least 3 points, and no active level was found to auto-detect a zone boundary.',
+        errorReason:
+          'Ceiling polygon must have at least 3 points, and no active level was found to auto-detect a zone boundary.',
       }
     }
 
@@ -255,13 +272,17 @@ export function validateAddCeiling(call: AddCeilingToolCall, _wallCache?: Map<st
         status: 'invalid',
         polygon: polygon ?? [],
         height: call.height ?? 2.5,
-        errorReason: 'Ceiling polygon must have at least 3 points, and no zones were found on the current level to auto-detect a boundary.',
+        errorReason:
+          'Ceiling polygon must have at least 3 points, and no zones were found on the current level to auto-detect a boundary.',
       }
     }
 
     // Pick the zone with the largest area
     const largestZone = zones.reduce((best, zone) => {
-      return polygonArea(zone.polygon as [number, number][]) > polygonArea(best.polygon as [number, number][]) ? zone : best
+      return polygonArea(zone.polygon as [number, number][]) >
+        polygonArea(best.polygon as [number, number][])
+        ? zone
+        : best
     })
 
     polygon = largestZone.polygon as [number, number][]
@@ -318,7 +339,8 @@ export function validateAddCeiling(call: AddCeilingToolCall, _wallCache?: Map<st
   const autoDetectReason = polygonAutoDetected
     ? 'Ceiling polygon was auto-detected from the largest zone boundary (no polygon provided by AI).'
     : undefined
-  const combinedAdjustReason = [autoDetectReason, ceilAdjustReason].filter(Boolean).join(' ') || undefined
+  const combinedAdjustReason =
+    [autoDetectReason, ceilAdjustReason].filter(Boolean).join(' ') || undefined
 
   return {
     type: 'add_ceiling',
@@ -331,19 +353,37 @@ export function validateAddCeiling(call: AddCeilingToolCall, _wallCache?: Map<st
   }
 }
 
-export function validateUpdateCeiling(call: UpdateCeilingToolCall, _wallCache?: Map<string, import('@aedifex/core').WallNode[]>): ValidatedUpdateCeiling {
+export function validateUpdateCeiling(
+  call: UpdateCeilingToolCall,
+  _wallCache?: Map<string, import('@aedifex/core').WallNode[]>,
+): ValidatedUpdateCeiling {
   const { nodes } = useScene.getState()
   const node = nodes[call.nodeId as AnyNodeId]
 
   if (!node) {
-    return { type: 'update_ceiling', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Ceiling "${call.nodeId}" not found.` }
+    return {
+      type: 'update_ceiling',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Ceiling "${call.nodeId}" not found.`,
+    }
   }
   if (node.type !== 'ceiling') {
-    return { type: 'update_ceiling', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Node "${call.nodeId}" is a ${node.type}, not a ceiling.` }
+    return {
+      type: 'update_ceiling',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Node "${call.nodeId}" is a ${node.type}, not a ceiling.`,
+    }
   }
 
   if (!call.height && !call.material) {
-    return { type: 'update_ceiling', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: 'No properties to update. Provide height and/or material.' }
+    return {
+      type: 'update_ceiling',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: 'No properties to update. Provide height and/or material.',
+    }
   }
 
   // R3: If height is being changed, auto-adjust to match wall height
@@ -362,7 +402,7 @@ export function validateUpdateCeiling(call: UpdateCeilingToolCall, _wallCache?: 
 
   return {
     type: 'update_ceiling',
-    status: uCeilAdjust ? 'adjusted' as const : 'valid' as const,
+    status: uCeilAdjust ? ('adjusted' as const) : ('valid' as const),
     nodeId: call.nodeId as AnyNodeId,
     height: adjustedHeight,
     material: call.material,
@@ -439,14 +479,29 @@ export function validateUpdateRoof(call: UpdateRoofToolCall): ValidatedUpdateRoo
   const node = nodes[call.nodeId as AnyNodeId]
 
   if (!node) {
-    return { type: 'update_roof', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Roof segment "${call.nodeId}" not found.` }
+    return {
+      type: 'update_roof',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Roof segment "${call.nodeId}" not found.`,
+    }
   }
   if (node.type !== 'roof-segment') {
-    return { type: 'update_roof', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Node "${call.nodeId}" is a ${node.type}, not a roof-segment.` }
+    return {
+      type: 'update_roof',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Node "${call.nodeId}" is a ${node.type}, not a roof-segment.`,
+    }
   }
 
   if (call.roofType && !VALID_ROOF_TYPES.has(call.roofType)) {
-    return { type: 'update_roof', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Invalid roofType "${call.roofType}".` }
+    return {
+      type: 'update_roof',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Invalid roofType "${call.roofType}".`,
+    }
   }
 
   return {
@@ -472,8 +527,11 @@ export function validateAddElevator(call: AddElevatorToolCall): ValidatedAddElev
     return {
       type: 'add_elevator',
       status: 'invalid',
-      position, rotation,
-      width, depth, cabHeight,
+      position,
+      rotation,
+      width,
+      depth,
+      cabHeight,
       fromLevelId: call.fromLevelId ?? null,
       toLevelId: call.toLevelId ?? null,
       errorReason: `Elevator width ${width}m is out of range. Must be 0.6-4.0m.`,
@@ -483,8 +541,11 @@ export function validateAddElevator(call: AddElevatorToolCall): ValidatedAddElev
     return {
       type: 'add_elevator',
       status: 'invalid',
-      position, rotation,
-      width, depth, cabHeight,
+      position,
+      rotation,
+      width,
+      depth,
+      cabHeight,
       fromLevelId: call.fromLevelId ?? null,
       toLevelId: call.toLevelId ?? null,
       errorReason: `Elevator depth ${depth}m is out of range. Must be 0.6-4.0m.`,
@@ -494,8 +555,11 @@ export function validateAddElevator(call: AddElevatorToolCall): ValidatedAddElev
     return {
       type: 'add_elevator',
       status: 'invalid',
-      position, rotation,
-      width, depth, cabHeight,
+      position,
+      rotation,
+      width,
+      depth,
+      cabHeight,
       fromLevelId: call.fromLevelId ?? null,
       toLevelId: call.toLevelId ?? null,
       errorReason: `Elevator cabHeight ${cabHeight}m is out of range. Must be 2.0-4.0m.`,
@@ -517,8 +581,11 @@ export function validateAddElevator(call: AddElevatorToolCall): ValidatedAddElev
     return {
       type: 'add_elevator',
       status: 'invalid',
-      position, rotation,
-      width, depth, cabHeight,
+      position,
+      rotation,
+      width,
+      depth,
+      cabHeight,
       fromLevelId: call.fromLevelId ?? null,
       toLevelId: call.toLevelId ?? null,
       errorReason:
@@ -535,7 +602,9 @@ export function validateAddElevator(call: AddElevatorToolCall): ValidatedAddElev
     status: elevatorAdjustment ? 'adjusted' : 'valid',
     position: elevatorPosition,
     rotation,
-    width, depth, cabHeight,
+    width,
+    depth,
+    cabHeight,
     ...(elevatorAdjustment ? { adjustmentReason: elevatorAdjustment } : {}),
     fromLevelId: call.fromLevelId ?? null,
     toLevelId: call.toLevelId ?? null,
@@ -582,7 +651,10 @@ export function validateAddStair(call: AddStairToolCall): ValidatedAddStair {
       status: 'invalid',
       position: call.position ?? [0, 0, 0],
       rotation,
-      width, length, height, stepCount,
+      width,
+      length,
+      height,
+      stepCount,
       errorReason: `Stair width ${width}m is out of range. Must be 0.5-5.0m.`,
     }
   }
@@ -593,7 +665,10 @@ export function validateAddStair(call: AddStairToolCall): ValidatedAddStair {
       status: 'invalid',
       position: call.position ?? [0, 0, 0],
       rotation,
-      width, length, height, stepCount,
+      width,
+      length,
+      height,
+      stepCount,
       errorReason: `Stair length ${length}m is out of range. Must be 0.5-10.0m.`,
     }
   }
@@ -604,7 +679,10 @@ export function validateAddStair(call: AddStairToolCall): ValidatedAddStair {
       status: 'invalid',
       position: call.position ?? [0, 0, 0],
       rotation,
-      width, length, height, stepCount,
+      width,
+      length,
+      height,
+      stepCount,
       errorReason: `Stair height ${height}m is out of range. Must be 0.5-10.0m.`,
     }
   }
@@ -615,7 +693,10 @@ export function validateAddStair(call: AddStairToolCall): ValidatedAddStair {
       status: 'invalid',
       position: call.position ?? [0, 0, 0],
       rotation,
-      width, length, height, stepCount,
+      width,
+      length,
+      height,
+      stepCount,
       errorReason: `Step count ${stepCount} is out of range. Must be 2-30.`,
     }
   }
@@ -628,7 +709,8 @@ export function validateAddStair(call: AddStairToolCall): ValidatedAddStair {
   if (stairKind === 'straight') {
     if (call.innerRadius !== undefined) irrelevantWarnings.push('innerRadius')
     if (call.sweepAngle !== undefined) irrelevantWarnings.push('sweepAngle')
-    if (call.topLandingMode && call.topLandingMode !== 'none') irrelevantWarnings.push('topLandingMode')
+    if (call.topLandingMode && call.topLandingMode !== 'none')
+      irrelevantWarnings.push('topLandingMode')
     if (call.topLandingDepth !== undefined) irrelevantWarnings.push('topLandingDepth')
     if (call.showCenterColumn !== undefined) irrelevantWarnings.push('showCenterColumn')
     if (call.showStepSupports !== undefined) irrelevantWarnings.push('showStepSupports')
@@ -636,9 +718,10 @@ export function validateAddStair(call: AddStairToolCall): ValidatedAddStair {
     // curved/spiral
     if (call.length !== undefined && call.length !== 3.0) irrelevantWarnings.push('length')
   }
-  const warningReason = irrelevantWarnings.length > 0
-    ? `${irrelevantWarnings.join(', ')} ignored for stairType=${stairKind} (only applies to ${stairKind === 'straight' ? 'curved/spiral' : 'straight'} stairs).`
-    : undefined
+  const warningReason =
+    irrelevantWarnings.length > 0
+      ? `${irrelevantWarnings.join(', ')} ignored for stairType=${stairKind} (only applies to ${stairKind === 'straight' ? 'curved/spiral' : 'straight'} stairs).`
+      : undefined
 
   // Wall collision: a stair must not cut through walls. Straight stairs use
   // their width × length footprint; curved/spiral stairs are approximated by
@@ -659,7 +742,10 @@ export function validateAddStair(call: AddStairToolCall): ValidatedAddStair {
       status: 'invalid',
       position,
       rotation,
-      width, length, height, stepCount,
+      width,
+      length,
+      height,
+      stepCount,
       errorReason:
         'Stair placement collides with walls and there is no nearby free spot. Pick a position clear of walls (the stair footprint must not cut through any wall).',
     }
@@ -669,8 +755,7 @@ export function validateAddStair(call: AddStairToolCall): ValidatedAddStair {
     collisionReason = wallHit.reason
   }
 
-  const adjustmentReason =
-    [warningReason, collisionReason].filter(Boolean).join(' ') || undefined
+  const adjustmentReason = [warningReason, collisionReason].filter(Boolean).join(' ') || undefined
 
   return {
     type: 'add_stair',
@@ -716,19 +801,25 @@ export function validateUpdateStair(call: UpdateStairToolCall): ValidatedUpdateS
   // Validate ranges if provided
   if (call.width !== undefined && (call.width < 0.5 || call.width > 5.0)) {
     return {
-      type: 'update_stair', status: 'invalid', nodeId: call.nodeId as AnyNodeId,
+      type: 'update_stair',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
       errorReason: `Stair width ${call.width}m is out of range. Must be 0.5-5.0m.`,
     }
   }
   if (call.length !== undefined && (call.length < 0.5 || call.length > 10.0)) {
     return {
-      type: 'update_stair', status: 'invalid', nodeId: call.nodeId as AnyNodeId,
+      type: 'update_stair',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
       errorReason: `Stair length ${call.length}m is out of range. Must be 0.5-10.0m.`,
     }
   }
   if (call.height !== undefined && (call.height < 0.5 || call.height > 10.0)) {
     return {
-      type: 'update_stair', status: 'invalid', nodeId: call.nodeId as AnyNodeId,
+      type: 'update_stair',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
       errorReason: `Stair height ${call.height}m is out of range. Must be 0.5-10.0m.`,
     }
   }
@@ -736,7 +827,9 @@ export function validateUpdateStair(call: UpdateStairToolCall): ValidatedUpdateS
   const roundedStepCount = call.stepCount !== undefined ? Math.round(call.stepCount) : undefined
   if (roundedStepCount !== undefined && (roundedStepCount < 2 || roundedStepCount > 30)) {
     return {
-      type: 'update_stair', status: 'invalid', nodeId: call.nodeId as AnyNodeId,
+      type: 'update_stair',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
       errorReason: `Step count ${roundedStepCount} is out of range. Must be 2-30.`,
     }
   }
@@ -750,16 +843,18 @@ export function validateUpdateStair(call: UpdateStairToolCall): ValidatedUpdateS
   if (effectiveKind === 'straight') {
     if (call.innerRadius !== undefined) irrelevantWarnings.push('innerRadius')
     if (call.sweepAngle !== undefined) irrelevantWarnings.push('sweepAngle')
-    if (call.topLandingMode && call.topLandingMode !== 'none') irrelevantWarnings.push('topLandingMode')
+    if (call.topLandingMode && call.topLandingMode !== 'none')
+      irrelevantWarnings.push('topLandingMode')
     if (call.topLandingDepth !== undefined) irrelevantWarnings.push('topLandingDepth')
     if (call.showCenterColumn !== undefined) irrelevantWarnings.push('showCenterColumn')
     if (call.showStepSupports !== undefined) irrelevantWarnings.push('showStepSupports')
   } else {
     if (call.length !== undefined) irrelevantWarnings.push('length')
   }
-  const adjustmentReason = irrelevantWarnings.length > 0
-    ? `${irrelevantWarnings.join(', ')} ignored for stairType=${effectiveKind} (only applies to ${effectiveKind === 'straight' ? 'curved/spiral' : 'straight'} stairs).`
-    : undefined
+  const adjustmentReason =
+    irrelevantWarnings.length > 0
+      ? `${irrelevantWarnings.join(', ')} ignored for stairType=${effectiveKind} (only applies to ${effectiveKind === 'straight' ? 'curved/spiral' : 'straight'} stairs).`
+      : undefined
 
   return {
     type: 'update_stair',
@@ -792,24 +887,56 @@ export function validateUpdateStair(call: UpdateStairToolCall): ValidatedUpdateS
 const VALID_ROOF_ROLES = new Set(['top', 'edge', 'wall'])
 const VALID_STAIR_ROLES = new Set(['railing', 'tread', 'side'])
 
-export function validateUpdateRoofMaterial(call: UpdateRoofMaterialToolCall): ValidatedUpdateRoofMaterial {
+export function validateUpdateRoofMaterial(
+  call: UpdateRoofMaterialToolCall,
+): ValidatedUpdateRoofMaterial {
   const { nodes } = useScene.getState()
   const node = nodes[call.nodeId as AnyNodeId]
 
   if (!node) {
-    return { type: 'update_roof_material', status: 'invalid', nodeId: call.nodeId as AnyNodeId, role: call.role, errorReason: `Roof "${call.nodeId}" not found.` }
+    return {
+      type: 'update_roof_material',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      role: call.role,
+      errorReason: `Roof "${call.nodeId}" not found.`,
+    }
   }
   if (node.type !== 'roof') {
-    return { type: 'update_roof_material', status: 'invalid', nodeId: call.nodeId as AnyNodeId, role: call.role, errorReason: `Node "${call.nodeId}" is a ${node.type}, not a roof.` }
+    return {
+      type: 'update_roof_material',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      role: call.role,
+      errorReason: `Node "${call.nodeId}" is a ${node.type}, not a roof.`,
+    }
   }
   if (!VALID_ROOF_ROLES.has(call.role)) {
-    return { type: 'update_roof_material', status: 'invalid', nodeId: call.nodeId as AnyNodeId, role: call.role, errorReason: `Invalid role "${call.role}". Must be one of: top, edge, wall.` }
+    return {
+      type: 'update_roof_material',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      role: call.role,
+      errorReason: `Invalid role "${call.role}". Must be one of: top, edge, wall.`,
+    }
   }
   if (!call.materialPreset && !call.materialColor) {
-    return { type: 'update_roof_material', status: 'invalid', nodeId: call.nodeId as AnyNodeId, role: call.role, errorReason: 'Provide either materialPreset (catalog ID) or materialColor (hex).' }
+    return {
+      type: 'update_roof_material',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      role: call.role,
+      errorReason: 'Provide either materialPreset (catalog ID) or materialColor (hex).',
+    }
   }
   if (call.materialPreset && !getCatalogMaterialById(call.materialPreset)) {
-    return { type: 'update_roof_material', status: 'invalid', nodeId: call.nodeId as AnyNodeId, role: call.role, errorReason: `Catalog preset "${call.materialPreset}" not found. Use materialColor with a hex value, or pick an existing roof preset id (e.g. "roof-tile1").` }
+    return {
+      type: 'update_roof_material',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      role: call.role,
+      errorReason: `Catalog preset "${call.materialPreset}" not found. Use materialColor with a hex value, or pick an existing roof preset id (e.g. "roof-tile1").`,
+    }
   }
 
   return {
@@ -852,13 +979,18 @@ export function validatePaintSlot(call: PaintSlotToolCall): ValidatedPaintSlot {
       nodeId: call.nodeId as AnyNodeId,
       slotId: trimmedSlot,
       materialRef: '',
-      errorReason: 'materialRef must be a string (e.g. "library:<preset-id>" or "scene:<id>"; "" clears to default).',
+      errorReason:
+        'materialRef must be a string (e.g. "library:<preset-id>" or "scene:<id>"; "" clears to default).',
     }
   }
 
   // Empty materialRef is a deliberate "clear to default" sentinel — accept.
   // Non-empty refs must use the canonical prefix scheme.
-  if (call.materialRef && !call.materialRef.startsWith('library:') && !call.materialRef.startsWith('scene:')) {
+  if (
+    call.materialRef &&
+    !call.materialRef.startsWith('library:') &&
+    !call.materialRef.startsWith('scene:')
+  ) {
     return {
       type: 'paint_slot',
       status: 'invalid',
@@ -943,24 +1075,56 @@ export function validatePaintSlot(call: PaintSlotToolCall): ValidatedPaintSlot {
   }
 }
 
-export function validateUpdateStairMaterial(call: UpdateStairMaterialToolCall): ValidatedUpdateStairMaterial {
+export function validateUpdateStairMaterial(
+  call: UpdateStairMaterialToolCall,
+): ValidatedUpdateStairMaterial {
   const { nodes } = useScene.getState()
   const node = nodes[call.nodeId as AnyNodeId]
 
   if (!node) {
-    return { type: 'update_stair_material', status: 'invalid', nodeId: call.nodeId as AnyNodeId, role: call.role, errorReason: `Stair "${call.nodeId}" not found.` }
+    return {
+      type: 'update_stair_material',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      role: call.role,
+      errorReason: `Stair "${call.nodeId}" not found.`,
+    }
   }
   if (node.type !== 'stair') {
-    return { type: 'update_stair_material', status: 'invalid', nodeId: call.nodeId as AnyNodeId, role: call.role, errorReason: `Node "${call.nodeId}" is a ${node.type}, not a stair.` }
+    return {
+      type: 'update_stair_material',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      role: call.role,
+      errorReason: `Node "${call.nodeId}" is a ${node.type}, not a stair.`,
+    }
   }
   if (!VALID_STAIR_ROLES.has(call.role)) {
-    return { type: 'update_stair_material', status: 'invalid', nodeId: call.nodeId as AnyNodeId, role: call.role, errorReason: `Invalid role "${call.role}". Must be one of: railing, tread, side.` }
+    return {
+      type: 'update_stair_material',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      role: call.role,
+      errorReason: `Invalid role "${call.role}". Must be one of: railing, tread, side.`,
+    }
   }
   if (!call.materialPreset && !call.materialColor) {
-    return { type: 'update_stair_material', status: 'invalid', nodeId: call.nodeId as AnyNodeId, role: call.role, errorReason: 'Provide either materialPreset (catalog ID) or materialColor (hex).' }
+    return {
+      type: 'update_stair_material',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      role: call.role,
+      errorReason: 'Provide either materialPreset (catalog ID) or materialColor (hex).',
+    }
   }
   if (call.materialPreset && !getCatalogMaterialById(call.materialPreset)) {
-    return { type: 'update_stair_material', status: 'invalid', nodeId: call.nodeId as AnyNodeId, role: call.role, errorReason: `Catalog preset "${call.materialPreset}" not found. Use materialColor with a hex value, or pick an existing stair preset id (e.g. "stair-wood1").` }
+    return {
+      type: 'update_stair_material',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      role: call.role,
+      errorReason: `Catalog preset "${call.materialPreset}" not found. Use materialColor with a hex value, or pick an existing stair preset id (e.g. "stair-wood1").`,
+    }
   }
 
   return {
@@ -1002,14 +1166,29 @@ export function validateUpdateZone(call: UpdateZoneToolCall): ValidatedUpdateZon
   const node = nodes[call.nodeId as AnyNodeId]
 
   if (!node) {
-    return { type: 'update_zone', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Zone "${call.nodeId}" not found.` }
+    return {
+      type: 'update_zone',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Zone "${call.nodeId}" not found.`,
+    }
   }
   if (node.type !== 'zone') {
-    return { type: 'update_zone', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Node "${call.nodeId}" is a ${node.type}, not a zone.` }
+    return {
+      type: 'update_zone',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Node "${call.nodeId}" is a ${node.type}, not a zone.`,
+    }
   }
 
   if (call.polygon && call.polygon.length < 3) {
-    return { type: 'update_zone', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: 'Polygon must have at least 3 points.' }
+    return {
+      type: 'update_zone',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: 'Polygon must have at least 3 points.',
+    }
   }
 
   return {
@@ -1036,11 +1215,21 @@ export function validateUpdateSite(call: UpdateSiteToolCall): ValidatedUpdateSit
   const site = Object.values(nodes).find((n) => n.type === 'site')
 
   if (!site) {
-    return { type: 'update_site', status: 'invalid', nodeId: '' as AnyNodeId, errorReason: 'No site node found in scene.' }
+    return {
+      type: 'update_site',
+      status: 'invalid',
+      nodeId: '' as AnyNodeId,
+      errorReason: 'No site node found in scene.',
+    }
   }
 
   if (call.polygon && call.polygon.length < 3) {
-    return { type: 'update_site', status: 'invalid', nodeId: site.id as AnyNodeId, errorReason: 'Site polygon must have at least 3 points.' }
+    return {
+      type: 'update_site',
+      status: 'invalid',
+      nodeId: site.id as AnyNodeId,
+      errorReason: 'Site polygon must have at least 3 points.',
+    }
   }
 
   return {
@@ -1142,15 +1331,30 @@ export function validateMoveBuilding(call: MoveBuildingToolCall): ValidatedMoveB
   const node = nodes[call.nodeId as AnyNodeId]
 
   if (!node) {
-    return { type: 'move_building', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Building node "${call.nodeId}" not found.` }
+    return {
+      type: 'move_building',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Building node "${call.nodeId}" not found.`,
+    }
   }
 
   if (node.type !== 'building') {
-    return { type: 'move_building', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Node "${call.nodeId}" is a ${node.type}, not a building.` }
+    return {
+      type: 'move_building',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Node "${call.nodeId}" is a ${node.type}, not a building.`,
+    }
   }
 
   if (!call.position && call.rotationY === undefined) {
-    return { type: 'move_building', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: 'Must specify position and/or rotationY.' }
+    return {
+      type: 'move_building',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: 'Must specify position and/or rotationY.',
+    }
   }
 
   return {
@@ -1171,15 +1375,30 @@ export function validateCloneLevel(call: CloneLevelToolCall): ValidatedCloneLeve
   const levelNode = nodes[call.levelId as AnyNodeId]
 
   if (!levelNode) {
-    return { type: 'clone_level', status: 'invalid', levelId: call.levelId as AnyNodeId, errorReason: `Level node "${call.levelId}" not found.` }
+    return {
+      type: 'clone_level',
+      status: 'invalid',
+      levelId: call.levelId as AnyNodeId,
+      errorReason: `Level node "${call.levelId}" not found.`,
+    }
   }
 
   if (levelNode.type !== 'level') {
-    return { type: 'clone_level', status: 'invalid', levelId: call.levelId as AnyNodeId, errorReason: `Node "${call.levelId}" is a ${levelNode.type}, not a level.` }
+    return {
+      type: 'clone_level',
+      status: 'invalid',
+      levelId: call.levelId as AnyNodeId,
+      errorReason: `Node "${call.levelId}" is a ${levelNode.type}, not a level.`,
+    }
   }
 
   if (!levelNode.parentId) {
-    return { type: 'clone_level', status: 'invalid', levelId: call.levelId as AnyNodeId, errorReason: `Level "${call.levelId}" has no parent building. Cannot clone an orphaned level.` }
+    return {
+      type: 'clone_level',
+      status: 'invalid',
+      levelId: call.levelId as AnyNodeId,
+      errorReason: `Level "${call.levelId}" has no parent building. Cannot clone an orphaned level.`,
+    }
   }
 
   // Validation only — actual cloning happens in confirm-operations.ts
@@ -1328,9 +1547,10 @@ export function validateAddRoofAccessory(
   const width = call.width && call.width > 0 ? call.width : defaults.width
   const depth = call.depth && call.depth > 0 ? call.depth : defaults.depth
   const rotation = typeof call.rotation === 'number' ? call.rotation : 0
-  const position: [number, number, number] = Array.isArray(call.position) && call.position.length === 3
-    ? [call.position[0], call.position[1], call.position[2]]
-    : [0, 0, 0]
+  const position: [number, number, number] =
+    Array.isArray(call.position) && call.position.length === 3
+      ? [call.position[0], call.position[1], call.position[2]]
+      : [0, 0, 0]
 
   const { nodes } = useScene.getState()
 
@@ -1338,7 +1558,9 @@ export function validateAddRoofAccessory(
   // tool (packages/nodes/src/downspout/tool.tsx) drills a new outlet into the
   // host gutter and derives the scene-graph parent from gutter.roofSegmentId.
   if (kind === 'downspout') {
-    const invalid = (errorReason: string): import('../types/validated-types').ValidatedAddRoofAccessory => ({
+    const invalid = (
+      errorReason: string,
+    ): import('../types/validated-types').ValidatedAddRoofAccessory => ({
       type: 'add_roof_accessory',
       status: 'invalid',
       kind,
@@ -1899,7 +2121,9 @@ export function validateAddPipeTrap(call: AddPipeTrapToolCall): ValidatedAddPipe
 
 const HVAC_EQUIPMENT_KINDS = new Set(['indoor-unit', 'outdoor-unit', 'ahu'])
 
-export function validateAddHvacEquipment(call: AddHvacEquipmentToolCall): ValidatedAddHvacEquipment {
+export function validateAddHvacEquipment(
+  call: AddHvacEquipmentToolCall,
+): ValidatedAddHvacEquipment {
   const levelId = resolveEffectiveLevelId(call.levelId) ?? undefined
   const position = call.position ?? [0, 0, 0]
   const rotation = call.rotation ?? 0
@@ -1913,7 +2137,9 @@ export function validateAddHvacEquipment(call: AddHvacEquipmentToolCall): Valida
       position: [0, 0, 0],
       rotation,
       equipmentType: call.equipmentType ?? 'indoor-unit',
-      width, depth, height,
+      width,
+      depth,
+      height,
       levelId,
       errorReason: 'position must be a [x, y, z] numeric triple.',
     }
@@ -1925,7 +2151,9 @@ export function validateAddHvacEquipment(call: AddHvacEquipmentToolCall): Valida
       position,
       rotation,
       equipmentType: call.equipmentType ?? 'indoor-unit',
-      width, depth, height,
+      width,
+      depth,
+      height,
       levelId,
       errorReason: `equipmentType "${call.equipmentType}" is not one of: ${[...HVAC_EQUIPMENT_KINDS].join(', ')}.`,
     }
@@ -1934,9 +2162,12 @@ export function validateAddHvacEquipment(call: AddHvacEquipmentToolCall): Valida
     return {
       type: 'add_hvac_equipment',
       status: 'invalid',
-      position, rotation,
+      position,
+      rotation,
       equipmentType: call.equipmentType,
-      width, depth, height,
+      width,
+      depth,
+      height,
       levelId,
       errorReason: `width ${width}m is out of range (0.3-2).`,
     }
@@ -1945,9 +2176,12 @@ export function validateAddHvacEquipment(call: AddHvacEquipmentToolCall): Valida
     return {
       type: 'add_hvac_equipment',
       status: 'invalid',
-      position, rotation,
+      position,
+      rotation,
       equipmentType: call.equipmentType,
-      width, depth, height,
+      width,
+      depth,
+      height,
       levelId,
       errorReason: `depth ${depth}m is out of range (0.3-2).`,
     }
@@ -1956,9 +2190,12 @@ export function validateAddHvacEquipment(call: AddHvacEquipmentToolCall): Valida
     return {
       type: 'add_hvac_equipment',
       status: 'invalid',
-      position, rotation,
+      position,
+      rotation,
       equipmentType: call.equipmentType,
-      width, depth, height,
+      width,
+      depth,
+      height,
       levelId,
       errorReason: `height ${height}m is out of range (0.4-2.5).`,
     }
@@ -1966,18 +2203,25 @@ export function validateAddHvacEquipment(call: AddHvacEquipmentToolCall): Valida
   return {
     type: 'add_hvac_equipment',
     status: 'valid',
-    position, rotation,
+    position,
+    rotation,
     equipmentType: call.equipmentType,
-    width, depth, height,
+    width,
+    depth,
+    height,
     levelId,
   }
 }
 
 /** Shared helper for add_lineset / add_liquid_line: both connect two
  * hvac-equipment nodes, optionally along an explicit polyline route. */
-function resolveMepConnectionRoute(
-  call: { fromId: string; toId: string; route?: [number, number, number][] },
-): { fromId: AnyNodeId; toId: AnyNodeId; route: [number, number, number][]; levelId?: string } | { errorReason: string } {
+function resolveMepConnectionRoute(call: {
+  fromId: string
+  toId: string
+  route?: [number, number, number][]
+}):
+  | { fromId: AnyNodeId; toId: AnyNodeId; route: [number, number, number][]; levelId?: string }
+  | { errorReason: string } {
   const { nodes } = useScene.getState()
   if (!call.fromId) return { errorReason: 'fromId is required.' }
   if (!call.toId) return { errorReason: 'toId is required.' }
@@ -2076,7 +2320,14 @@ export function validateAlignOpeningToNearest(
   }
   const { nodes } = useScene.getState()
   const node = nodes[call.nodeId as AnyNodeId] as
-    | { type: string; wallId?: string; position?: [number, number, number]; width?: number; height?: number; id?: string }
+    | {
+        type: string
+        wallId?: string
+        position?: [number, number, number]
+        width?: number
+        height?: number
+        id?: string
+      }
     | undefined
   if (!node) {
     return {
@@ -2107,7 +2358,12 @@ export function validateAlignOpeningToNearest(
     }
   }
 
-  const wallNode = wall as { start?: [number, number]; end?: [number, number]; height?: number; children?: string[] }
+  const wallNode = wall as {
+    start?: [number, number]
+    end?: [number, number]
+    height?: number
+    children?: string[]
+  }
   const start = wallNode.start ?? [0, 0]
   const end = wallNode.end ?? [0, 0]
   const wallLength = Math.hypot(end[0] - start[0], end[1] - start[1])
@@ -2129,11 +2385,23 @@ export function validateAlignOpeningToNearest(
     }
   }
 
-  const siblings: { id: string; centerS: number; width: number; centerY: number; height: number }[] = []
+  const siblings: {
+    id: string
+    centerS: number
+    width: number
+    centerY: number
+    height: number
+  }[] = []
   for (const childId of wallNode.children ?? []) {
     if (childId === node.id) continue
     const sib = nodes[childId as AnyNodeId] as
-      | { id: string; type: string; position?: [number, number, number]; width?: number; height?: number }
+      | {
+          id: string
+          type: string
+          position?: [number, number, number]
+          width?: number
+          height?: number
+        }
       | undefined
     if (!sib || (sib.type !== 'door' && sib.type !== 'window')) continue
     siblings.push({
@@ -2194,7 +2462,8 @@ export function validateAlignOpeningToNearest(
       nodeId: call.nodeId as AnyNodeId,
       axis,
       originalPosition,
-      errorReason: 'No alignment target found within tolerance on this wall. Add sibling openings first or move the target closer.',
+      errorReason:
+        'No alignment target found within tolerance on this wall. Add sibling openings first or move the target closer.',
     }
   }
 

@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import {
-  toggleXRPlayerMode,
-  useXRPlayerMode,
-  XR_PLAYER_MODES,
-} from './player-mode'
+import { toggleXRPlayerMode, useXRPlayerMode, XR_PLAYER_MODES } from './player-mode'
 
 describe('XR player mode', () => {
   test('repeated mode requests and retarget cannot interrupt a transition', () => {
@@ -103,9 +99,7 @@ describe('XR player mode', () => {
     const revision = useXRPlayerMode.getState().entryTargetRevision
     mode.cancelEntry()
     mode.setMode('human')
-    expect(useXRPlayerMode.getState().entryTargetRevision).toBeGreaterThan(
-      revision,
-    )
+    expect(useXRPlayerMode.getState().entryTargetRevision).toBeGreaterThan(revision)
     expect(useXRPlayerMode.getState().entryPlaced).toBe(false)
   })
 })

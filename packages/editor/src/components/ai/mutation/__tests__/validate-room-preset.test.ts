@@ -44,18 +44,49 @@ vi.mock('../../runtime', () => ({
 import { validateInsertRoomPreset, validateSaveRoomPreset } from '../validate-room-preset'
 
 function makeLevel(id: string, name: string, level: number) {
-  mockNodes[id] = { id, type: 'level', name, level, visible: true, metadata: {}, parentId: 'building1', children: [] }
+  mockNodes[id] = {
+    id,
+    type: 'level',
+    name,
+    level,
+    visible: true,
+    metadata: {},
+    parentId: 'building1',
+    children: [],
+  }
 }
 
 function makeZone(id: string, name: string, parentId: string, extra: Record<string, unknown> = {}) {
-  mockNodes[id] = { id, type: 'zone', name, visible: true, metadata: {}, parentId, children: [], polygon: [[0, 0], [1, 0], [1, 1], [0, 1]], ...extra }
+  mockNodes[id] = {
+    id,
+    type: 'zone',
+    name,
+    visible: true,
+    metadata: {},
+    parentId,
+    children: [],
+    polygon: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ],
+    ...extra,
+  }
 }
 
 beforeEach(() => {
   for (const key of Object.keys(mockNodes)) delete mockNodes[key]
   mockSelectionLevelId.value = null
   mockPresetList.value = []
-  mockNodes['building1'] = { id: 'building1', type: 'building', visible: true, metadata: {}, parentId: null, children: [] }
+  mockNodes['building1'] = {
+    id: 'building1',
+    type: 'building',
+    visible: true,
+    metadata: {},
+    parentId: null,
+    children: [],
+  }
 })
 
 // ============================================================================
@@ -76,9 +107,13 @@ describe('validateSaveRoomPreset', () => {
     makeLevel('level_1', 'Level 0', 0)
     makeZone('zone_1', '日式书房', 'level_1')
     // query is substring of zone name
-    expect(validateSaveRoomPreset({ tool: 'save_room_preset', roomName: '书房' }).status).toBe('valid')
+    expect(validateSaveRoomPreset({ tool: 'save_room_preset', roomName: '书房' }).status).toBe(
+      'valid',
+    )
     // zone name is substring of query
-    expect(validateSaveRoomPreset({ tool: 'save_room_preset', roomName: '我的日式书房预设' }).status).toBe('valid')
+    expect(
+      validateSaveRoomPreset({ tool: 'save_room_preset', roomName: '我的日式书房预设' }).status,
+    ).toBe('valid')
 
     makeZone('zone_2', 'Master Bedroom', 'level_1')
     const r = validateSaveRoomPreset({ tool: 'save_room_preset', roomName: 'master bedroom' })

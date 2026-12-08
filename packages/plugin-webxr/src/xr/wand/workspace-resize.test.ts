@@ -3,14 +3,15 @@ import { Euler, Group, Matrix4, Quaternion, Vector3 } from 'three'
 import { WorkspaceResize } from './workspace-resize'
 
 test('all four corners grow outward and shrink inward without changing aspect ratio', () => {
-  for (const x of [-1, 1]) for (const y of [-1, 1]) {
-    const resize = new WorkspaceResize()
-    const corner = new Vector3(x * 0.76, y * 0.58, 0)
-    expect(resize.start(1, corner, new Matrix4(), 1)).toBe(true)
-    expect(resize.move(1, corner.clone().multiplyScalar(1.25))).toBeCloseTo(1.25)
-    expect(resize.move(1, corner.clone().multiplyScalar(0.8))).toBeCloseTo(0.8)
-    expect(resize.move(1, corner.clone().setZ(0.5))).toBeCloseTo(1)
-  }
+  for (const x of [-1, 1])
+    for (const y of [-1, 1]) {
+      const resize = new WorkspaceResize()
+      const corner = new Vector3(x * 0.76, y * 0.58, 0)
+      expect(resize.start(1, corner, new Matrix4(), 1)).toBe(true)
+      expect(resize.move(1, corner.clone().multiplyScalar(1.25))).toBeCloseTo(1.25)
+      expect(resize.move(1, corner.clone().multiplyScalar(0.8))).toBeCloseTo(0.8)
+      expect(resize.move(1, corner.clone().setZ(0.5))).toBeCloseTo(1)
+    }
 })
 
 test('rotated panels resize in their original plane with no scale feedback or center drift', () => {
@@ -61,7 +62,14 @@ test('invalid tracking and singular transforms cannot start or poison a resize',
   const resize = new WorkspaceResize()
   const point = new Vector3(1, 1, 0)
   expect(resize.start(1, new Vector3(), new Matrix4(), 1)).toBe(false)
-  expect(resize.start(1, point, new Matrix4().compose(new Vector3(), new Quaternion(), new Vector3()), 1)).toBe(false)
+  expect(
+    resize.start(
+      1,
+      point,
+      new Matrix4().compose(new Vector3(), new Quaternion(), new Vector3()),
+      1,
+    ),
+  ).toBe(false)
   expect(resize.start(1, point, new Matrix4(), NaN)).toBe(false)
   expect(resize.pointerId).toBeNull()
   expect(resize.start(1, point, new Matrix4(), 1)).toBe(true)

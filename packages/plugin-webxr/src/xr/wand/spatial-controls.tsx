@@ -1,16 +1,16 @@
 'use client'
 
-import { SpatialMaterial } from './spatial-material'
-import { useXRPlayerMode } from '../mode-switching/store/player-mode'
-
-import { useWebXRSceneLayers } from '../layers'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { DoubleSide, Shape } from 'three'
+
+import { useWebXRSceneLayers } from '../layers'
+import { useXRPlayerMode } from '../mode-switching/store/player-mode'
 import { XR_WAND_PANEL_LAYOUT } from './panel-layout'
 import { SpatialLine, shapeLinePoints } from './spatial-line'
+import { SpatialMaterial } from './spatial-material'
+import { useSpatialScroll } from './spatial-scroll'
 import { SpatialText } from './spatial-text'
 import { XR_PANEL_RENDER_ORDER, XR_WAND_THEME } from './theme'
-import { useSpatialScroll } from './spatial-scroll'
 
 declare global {
   var __aedifexXRHoveredTarget: string | undefined
@@ -69,7 +69,10 @@ export function SpatialButton({
   const [hovered, setHovered] = useState(false)
   const [pressed, setPressed] = useState(false)
   const hoverLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const shape = useMemo(() => roundedShape(size[0], size[1], cornerRadius), [size[0], size[1], cornerRadius])
+  const shape = useMemo(
+    () => roundedShape(size[0], size[1], cornerRadius),
+    [size[0], size[1], cornerRadius],
+  )
   const points = useMemo(() => shapeLinePoints(shape), [shape])
 
   useEffect(
@@ -137,7 +140,15 @@ export function SpatialButton({
       >
         <shapeGeometry args={[shape, 4]} />
         <SpatialMaterial
-          color={selected ? accent : hovered && color === text ? XR_WAND_THEME.hover : color === text ? XR_WAND_THEME.surface : color}
+          color={
+            selected
+              ? accent
+              : hovered && color === text
+                ? XR_WAND_THEME.hover
+                : color === text
+                  ? XR_WAND_THEME.surface
+                  : color
+          }
           depthWrite={false}
           opacity={disabled ? 0.3 : 1}
           toneMapped={false}
@@ -194,7 +205,15 @@ export function PanelFace({
         position={[0, 0, -0.012]}
       >
         <shapeGeometry args={[shape, 8]} />
-        <SpatialMaterial color={panel} transparent depthTest={depthTest} depthWrite={depthTest} opacity={1} toneMapped={false} side={DoubleSide} />
+        <SpatialMaterial
+          color={panel}
+          transparent
+          depthTest={depthTest}
+          depthWrite={depthTest}
+          opacity={1}
+          toneMapped={false}
+          side={DoubleSide}
+        />
       </mesh>
       <SpatialLine color={border} lineWidth={1.4} opacity={0.9} points={points} />
     </>

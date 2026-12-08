@@ -1,8 +1,6 @@
 'use client'
 
 import { useScene } from '@aedifex/editor'
-import { WEBXR_PLUGIN_ID } from '../../../runtime'
-import { useAedifexWebXR } from '../inline-session'
 import {
   createContext,
   type ReactNode,
@@ -12,6 +10,8 @@ import {
   useMemo,
   useState,
 } from 'react'
+import { WEBXR_PLUGIN_ID } from '../../../runtime'
+import { useAedifexWebXR } from '../inline-session'
 import { webXRWandBindings } from './webxr-wand-bindings'
 
 export type AedifexWebXRFeature = ReturnType<typeof useAedifexWebXR>

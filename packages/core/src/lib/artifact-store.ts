@@ -39,14 +39,20 @@ export type ArtifactStore = {
 }
 
 /** Keep legacy stores usable while allowing hosts to enforce atomic group writes. */
-export async function putArtifacts({ store, entries }: {
+export async function putArtifacts({
+  store,
+  entries,
+}: {
   store: ArtifactStore
   entries: readonly ArtifactWrite[]
 }): Promise<string[]> {
   const hashes = store.putBatch
     ? await store.putBatch(entries)
-    : await Promise.all(entries.map(({ sha256, bytes, mimeType, context }) =>
-        store.put(sha256, bytes, mimeType, context)))
+    : await Promise.all(
+        entries.map(({ sha256, bytes, mimeType, context }) =>
+          store.put(sha256, bytes, mimeType, context),
+        ),
+      )
   if (hashes.length !== entries.length || hashes.some((hash) => typeof hash !== 'string' || !hash))
     throw new Error('Artifact store returned an invalid batch result')
   return hashes

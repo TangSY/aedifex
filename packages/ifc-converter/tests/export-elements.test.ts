@@ -358,11 +358,24 @@ test('winder export carries actual walking-line going and winding classification
 
 test('stair guard parts accept legacy scalar metadata and keep distinct GlobalIds', () => {
   const level = LevelNode.parse({ id: 'level_legacy_metadata', height: 3 })
-  const stair = StairNode.parse({ id: 'stair_legacy_metadata', parentId: level.id, metadata: 'legacy', totalRise: 3 })
+  const stair = StairNode.parse({
+    id: 'stair_legacy_metadata',
+    parentId: level.id,
+    metadata: 'legacy',
+    totalRise: 3,
+  })
   const triangle = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] }
   const result = buildIfcExport({
     nodes: { [level.id]: level, [stair.id]: stair },
-    meshes: new Map([[stair.id, [{ ...triangle, role: 'railing' }, { ...triangle, role: 'handrail' }]]]),
+    meshes: new Map([
+      [
+        stair.id,
+        [
+          { ...triangle, role: 'railing' },
+          { ...triangle, role: 'handrail' },
+        ],
+      ],
+    ]),
     timestamp: EPOCH,
   })
   expectWellFormedStep(result.ifc)

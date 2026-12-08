@@ -22,11 +22,7 @@ vi.mock('@aedifex/viewer', () => ({
   useViewer: { getState: () => ({ selection: { levelId: mockSelectionLevelId.value } }) },
 }))
 
-import {
-  validateAddFence,
-  validateUpdateFence,
-  validateAddCutOut,
-} from '../validate-fence'
+import { validateAddCutOut, validateAddFence, validateUpdateFence } from '../validate-fence'
 
 beforeEach(() => {
   for (const key of Object.keys(mockNodes)) delete mockNodes[key]
@@ -67,18 +63,27 @@ describe('validateAddFence boundaries', () => {
 
   it('rejects height < 0.3 or > 5.0', () => {
     const r1 = validateAddFence({
-      tool: 'add_fence', start: [0, 0], end: [5, 0], height: 0.1,
+      tool: 'add_fence',
+      start: [0, 0],
+      end: [5, 0],
+      height: 0.1,
     } as any)
     expect(r1.status).toBe('invalid')
     const r2 = validateAddFence({
-      tool: 'add_fence', start: [0, 0], end: [5, 0], height: 6,
+      tool: 'add_fence',
+      start: [0, 0],
+      end: [5, 0],
+      height: 6,
     } as any)
     expect(r2.status).toBe('invalid')
   })
 
   it('rejects invalid baseStyle', () => {
     const r = validateAddFence({
-      tool: 'add_fence', start: [0, 0], end: [5, 0], baseStyle: 'floating-on-air',
+      tool: 'add_fence',
+      start: [0, 0],
+      end: [5, 0],
+      baseStyle: 'floating-on-air',
     } as any)
     expect(r.status).toBe('invalid')
   })
@@ -97,7 +102,9 @@ describe('validateAddFence boundaries', () => {
 
   it('applies all defaults when only start/end provided', () => {
     const r = validateAddFence({
-      tool: 'add_fence', start: [0, 0], end: [5, 0],
+      tool: 'add_fence',
+      start: [0, 0],
+      end: [5, 0],
     } as any)
     expect(r.status).toBe('valid')
     expect(r.height).toBe(1.8)
@@ -134,7 +141,10 @@ describe('validateUpdateFence', () => {
   it('rejects new length < 0.3m', () => {
     mockNodes['f1'] = { id: 'f1', type: 'fence', start: [0, 0], end: [5, 0] }
     const r = validateUpdateFence({
-      tool: 'update_fence', nodeId: 'f1', start: [0, 0], end: [0.1, 0],
+      tool: 'update_fence',
+      nodeId: 'f1',
+      start: [0, 0],
+      end: [0.1, 0],
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/too short/i)
@@ -143,7 +153,9 @@ describe('validateUpdateFence', () => {
   it('clamps curveOffset on update against effective chord', () => {
     mockNodes['f1'] = { id: 'f1', type: 'fence', start: [0, 0], end: [4, 0] }
     const r = validateUpdateFence({
-      tool: 'update_fence', nodeId: 'f1', curveOffset: 100,
+      tool: 'update_fence',
+      nodeId: 'f1',
+      curveOffset: 100,
     } as any)
     expect(r.status).toBe('adjusted')
     expect(r.curveOffset).toBe(2)
@@ -156,53 +168,126 @@ describe('validateUpdateFence', () => {
 
 describe('validateAddCutOut', () => {
   it('rejects when target node not found', () => {
-    const r = validateAddCutOut({ tool: 'add_cut_out', nodeId: 'ghost', hole: [[0, 0], [1, 0], [1, 1]] } as any)
+    const r = validateAddCutOut({
+      tool: 'add_cut_out',
+      nodeId: 'ghost',
+      hole: [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ],
+    } as any)
     expect(r.status).toBe('invalid')
   })
 
   it('rejects when target is not a slab or ceiling', () => {
     mockNodes['w1'] = { id: 'w1', type: 'wall' }
     const r = validateAddCutOut({
-      tool: 'add_cut_out', nodeId: 'w1', hole: [[0, 0], [1, 0], [1, 1]],
+      tool: 'add_cut_out',
+      nodeId: 'w1',
+      hole: [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ],
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/only be added to slabs or ceilings/i)
   })
 
   it('rejects hole polygon with < 3 points', () => {
-    mockNodes['s1'] = { id: 's1', type: 'slab', polygon: [[0, 0], [10, 0], [10, 10], [0, 10]] }
+    mockNodes['s1'] = {
+      id: 's1',
+      type: 'slab',
+      polygon: [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+        [0, 10],
+      ],
+    }
     const r = validateAddCutOut({
-      tool: 'add_cut_out', nodeId: 's1', hole: [[0, 0], [1, 0]],
+      tool: 'add_cut_out',
+      nodeId: 's1',
+      hole: [
+        [0, 0],
+        [1, 0],
+      ],
     } as any)
     expect(r.status).toBe('invalid')
   })
 
   it('rejects hole area < 0.1m²', () => {
-    mockNodes['s1'] = { id: 's1', type: 'slab', polygon: [[0, 0], [10, 0], [10, 10], [0, 10]] }
+    mockNodes['s1'] = {
+      id: 's1',
+      type: 'slab',
+      polygon: [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+        [0, 10],
+      ],
+    }
     const r = validateAddCutOut({
-      tool: 'add_cut_out', nodeId: 's1',
-      hole: [[0, 0], [0.2, 0], [0.2, 0.2], [0, 0.2]],
+      tool: 'add_cut_out',
+      nodeId: 's1',
+      hole: [
+        [0, 0],
+        [0.2, 0],
+        [0.2, 0.2],
+        [0, 0.2],
+      ],
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/too small/i)
   })
 
   it('rejects hole area > 90% of parent area', () => {
-    mockNodes['s1'] = { id: 's1', type: 'slab', polygon: [[0, 0], [10, 0], [10, 10], [0, 10]] }
+    mockNodes['s1'] = {
+      id: 's1',
+      type: 'slab',
+      polygon: [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+        [0, 10],
+      ],
+    }
     // Hole area = 95 (close to parent area 100)
     const r = validateAddCutOut({
-      tool: 'add_cut_out', nodeId: 's1',
-      hole: [[0.5, 0.5], [9.5, 0.5], [9.5, 11], [0.5, 11]],
+      tool: 'add_cut_out',
+      nodeId: 's1',
+      hole: [
+        [0.5, 0.5],
+        [9.5, 0.5],
+        [9.5, 11],
+        [0.5, 11],
+      ],
     } as any)
     expect(r.status).toBe('invalid')
     expect(r.errorReason).toMatch(/too large/i)
   })
 
   it('accepts a valid hole inside a slab', () => {
-    mockNodes['s1'] = { id: 's1', type: 'slab', polygon: [[0, 0], [10, 0], [10, 10], [0, 10]] }
+    mockNodes['s1'] = {
+      id: 's1',
+      type: 'slab',
+      polygon: [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+        [0, 10],
+      ],
+    }
     const r = validateAddCutOut({
-      tool: 'add_cut_out', nodeId: 's1',
-      hole: [[2, 2], [4, 2], [4, 4], [2, 4]],
+      tool: 'add_cut_out',
+      nodeId: 's1',
+      hole: [
+        [2, 2],
+        [4, 2],
+        [4, 4],
+        [2, 4],
+      ],
     } as any)
     expect(r.status).toBe('valid')
   })

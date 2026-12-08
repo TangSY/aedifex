@@ -115,7 +115,8 @@ describe('prepareSceneForExport', () => {
     const root = new THREE.Group()
     const refused = new THREE.Group()
     refused.name = 'Oversized stair'
-    refused.userData.aedifexExportRefusal = 'Detailed stair geometry exceeds the computation budget.'
+    refused.userData.aedifexExportRefusal =
+      'Detailed stair geometry exceeds the computation budget.'
     refused.add(meshWithNodeMaterial(nodeMaterial()))
     const accepted = meshWithNodeMaterial(nodeMaterial())
     accepted.name = 'Retained object'

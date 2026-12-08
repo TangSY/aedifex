@@ -30,9 +30,9 @@ import { usePlacementPreview } from '@aedifex/editor'
 import { decorateProceduralEmission } from '@aedifex/viewer'
 import { itemPaint } from '../item/paint'
 import { proceduralMechanism, toggleItemLights } from '../shared/item-interactions'
+import { metadataRecord } from '../shared/node-metadata'
 import { restingFloorplanAffectedIds } from '../shared/resting-surface-plan'
 import { bakeProceduralAnimationClips, isProceduralMotionPlaying } from './animation'
-import { metadataRecord } from '../shared/node-metadata'
 import { proceduralFloorplanMoveTarget } from './move-session'
 
 const GIZMO_SIDE_OFFSET = 0.3

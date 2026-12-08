@@ -1,12 +1,12 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useXRWandPanelSettings } from './panel-settings'
 import {
   resolveWandPanelFacePose,
   XR_WAND_PANEL_INPUT_NAME,
   XR_WAND_PANEL_LAYOUT,
 } from './panel-layout'
+import { useXRWandPanelSettings } from './panel-settings'
 import { PanelFace } from './spatial-controls'
 
 export function XRWandPanelShell({

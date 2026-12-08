@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type FloorplanGeometry,
-  type GeometryContext,
-  WallNode,
-  WindowNode,
-} from '@aedifex/core'
+import { type FloorplanGeometry, type GeometryContext, WallNode, WindowNode } from '@aedifex/core'
 import { buildWindowFloorplan } from './floorplan'
 
 const wall = WallNode.parse({ id: 'wall_window-plan', start: [0, 0], end: [4, 0], thickness: 0.2 })

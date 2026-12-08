@@ -37,19 +37,26 @@ vi.mock('@aedifex/viewer', () => ({
 }))
 
 import {
-  validateAddWall,
-  validateUpdateWall,
-  validateRemoveNode,
-  validateUpdateWallMaterial,
-  findJunctionPositions,
   avoidJunctions,
+  findJunctionPositions,
+  validateAddWall,
+  validateRemoveNode,
+  validateUpdateWall,
+  validateUpdateWallMaterial,
 } from '../validate-wall'
 
 beforeEach(() => {
   for (const key of Object.keys(mockNodes)) delete mockNodes[key]
   // A live default level must exist — resolveEffectiveLevelId now verifies
   // liveness and validators reject structure ops when no level exists.
-  mockNodes['level-default'] = { id: 'level-default', type: 'level', visible: true, metadata: {}, children: [], parentId: null }
+  mockNodes['level-default'] = {
+    id: 'level-default',
+    type: 'level',
+    visible: true,
+    metadata: {},
+    children: [],
+    parentId: null,
+  }
   mockSelectionLevelId.value = 'level-default'
 })
 

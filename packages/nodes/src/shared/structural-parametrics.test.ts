@@ -1,11 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  ElevatorNode,
-  RoofNode,
-  RoofSegmentNode,
-  StairNode,
-  StairSegmentNode,
-} from '@aedifex/core'
+import { ElevatorNode, RoofNode, RoofSegmentNode, StairNode, StairSegmentNode } from '@aedifex/core'
 import { elevatorParametrics } from '../elevator/parametrics'
 import { roofParametrics } from '../roof/parametrics'
 import { roofSegmentParametrics } from '../roof-segment/parametrics'

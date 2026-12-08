@@ -13,18 +13,34 @@ function store(put: ArtifactStore['put']): ArtifactStore {
 describe('related artifact writes', () => {
   test('uses the host batch capability once and retains result ordering', async () => {
     const received: unknown[] = []
-    const host = { ...store(async () => { throw Error('unexpected individual put') }),
-      putBatch: async (batch: typeof entries) => { received.push(batch); return ['stored-geometry', 'stored-script'] } }
-    expect(await putArtifacts({ store: host, entries })).toEqual(['stored-geometry', 'stored-script'])
+    const host = {
+      ...store(async () => {
+        throw Error('unexpected individual put')
+      }),
+      putBatch: async (batch: typeof entries) => {
+        received.push(batch)
+        return ['stored-geometry', 'stored-script']
+      },
+    }
+    expect(await putArtifacts({ store: host, entries })).toEqual([
+      'stored-geometry',
+      'stored-script',
+    ])
     expect(received).toEqual([entries])
   })
   test('keeps legacy hosts working and propagates failed writes', async () => {
-    const host = store(async (hash) => { if (hash === 'script') throw Error('failed'); return hash })
+    const host = store(async (hash) => {
+      if (hash === 'script') throw Error('failed')
+      return hash
+    })
     await expect(putArtifacts({ store: host, entries })).rejects.toThrow('failed')
-    expect(await putArtifacts({ store: store(async hash => hash), entries })).toEqual(['geometry', 'script'])
+    expect(await putArtifacts({ store: store(async (hash) => hash), entries })).toEqual([
+      'geometry',
+      'script',
+    ])
   })
   test('rejects incomplete host batch responses', async () => {
-    const host = { ...store(async hash => hash), putBatch: async () => ['geometry'] }
+    const host = { ...store(async (hash) => hash), putBatch: async () => ['geometry'] }
     await expect(putArtifacts({ store: host, entries })).rejects.toThrow('invalid batch result')
   })
 })

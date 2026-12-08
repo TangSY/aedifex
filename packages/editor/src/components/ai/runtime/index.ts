@@ -13,10 +13,10 @@
  */
 
 import type { AIRuntime, AITelemetry, RoomPresetProvider } from '../contracts/runtime'
-import { createDefaultChatTransport } from './default-transport'
 import { createDefaultCatalogProvider } from './default-catalog'
 import { createDefaultChatPersistence } from './default-persistence'
 import { createDefaultRoomPresetProvider } from './default-room-presets'
+import { createDefaultChatTransport } from './default-transport'
 
 // Frozen no-op telemetry — same object reference so the 200-iteration
 // agent loop's null-checks don't allocate on every step.
@@ -29,9 +29,7 @@ export interface CreateDefaultRuntimeOptions {
   summarizeEndpoint?: string
 }
 
-export function createDefaultAIRuntime(
-  options: CreateDefaultRuntimeOptions = {},
-): AIRuntime {
+export function createDefaultAIRuntime(options: CreateDefaultRuntimeOptions = {}): AIRuntime {
   return {
     transport: createDefaultChatTransport({
       chatEndpoint: options.chatEndpoint,

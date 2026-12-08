@@ -1,14 +1,8 @@
 import { type AnyNode, type AnyNodeId, useScene } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
 import { getRoomPresetProvider } from '../runtime'
-import type {
-  InsertRoomPresetToolCall,
-  SaveRoomPresetToolCall,
-} from '../types/tool-call-types'
-import type {
-  ValidatedInsertRoomPreset,
-  ValidatedSaveRoomPreset,
-} from '../types/validated-types'
+import type { InsertRoomPresetToolCall, SaveRoomPresetToolCall } from '../types/tool-call-types'
+import type { ValidatedInsertRoomPreset, ValidatedSaveRoomPreset } from '../types/validated-types'
 
 // ============================================================================
 // Room Preset Validators
@@ -54,10 +48,7 @@ function collectLevels(nodes: Record<string, AnyNode>): LevelEntry[] {
  * against scene levels: exact id, fuzzy name, or numeric level index.
  * Returns null when nothing matches.
  */
-function resolveLevelByName(
-  levels: LevelEntry[],
-  levelName: string,
-): LevelEntry | null {
+function resolveLevelByName(levels: LevelEntry[], levelName: string): LevelEntry | null {
   const query = levelName.trim()
   if (!query) return null
 
@@ -86,10 +77,7 @@ function resolveLevelByName(
 }
 
 /** Walk up the parent chain to find the level ancestor of a node. */
-function findLevelAncestorId(
-  nodes: Record<string, AnyNode>,
-  startId: string,
-): string | null {
+function findLevelAncestorId(nodes: Record<string, AnyNode>, startId: string): string | null {
   let current: AnyNode | undefined = nodes[startId]
   const guard = new Set<string>()
   while (current) {
@@ -121,9 +109,7 @@ function invalidSave(errorReason: string): ValidatedSaveRoomPreset {
  * - no zone matches → list available zone names
  * - multiple zones match → list candidates so the LLM can ask the user
  */
-export function validateSaveRoomPreset(
-  call: SaveRoomPresetToolCall,
-): ValidatedSaveRoomPreset {
+export function validateSaveRoomPreset(call: SaveRoomPresetToolCall): ValidatedSaveRoomPreset {
   const { nodes } = useScene.getState()
   const roomName = (call.roomName ?? '').trim()
   if (!roomName) {

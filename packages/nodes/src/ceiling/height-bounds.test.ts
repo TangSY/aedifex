@@ -1,11 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type AnyNode,
-  type AnyNodeId,
-  BuildingNode,
-  CeilingNode,
-  LevelNode,
-} from '@aedifex/core'
+import { type AnyNode, type AnyNodeId, BuildingNode, CeilingNode, LevelNode } from '@aedifex/core'
 import { CEILING_PANEL_MIN_HEIGHT, ceilingHeightRange, clampCeilingHeight } from './height-bounds'
 
 const polygon: Array<[number, number]> = [

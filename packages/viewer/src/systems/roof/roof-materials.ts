@@ -8,11 +8,11 @@ import {
   ROOF_SLOT_DEFAULTS,
   type RoofNode,
   type RoofSegmentNode,
+  type RoofSlotId,
   type SceneMaterial,
   type SceneMaterialId,
   type WallNode,
   wallAssemblyFinishRef,
-  type RoofSlotId,
 } from '@aedifex/core'
 import type * as THREE from 'three'
 import {

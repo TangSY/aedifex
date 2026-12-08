@@ -120,11 +120,13 @@ describe('buildImportedMeshGeometry', () => {
     const node = ImportedMeshNode.parse({
       id: 'imesh_indexed_quad',
       type: 'imported-mesh',
-      primitives: [{
-        positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
-        indices: [0, 1, 2, 0, 2, 3],
-        color: '#ffffff',
-      }],
+      primitives: [
+        {
+          positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+          indices: [0, 1, 2, 0, 2, 3],
+          color: '#ffffff',
+        },
+      ],
     })
     const group = buildImportedMeshGeometry(node)
     const mesh = group.children[0] as Mesh

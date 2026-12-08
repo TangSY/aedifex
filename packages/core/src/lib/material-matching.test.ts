@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
 import {
+  type LibraryMaterialHints,
   MATERIAL_CATALOG,
   matchLibraryMaterial,
   matchScriptSlotsToLibrary,
-  type LibraryMaterialHints,
 } from '../index'
 import { GeometryArtifactManifest } from '../schema'
 

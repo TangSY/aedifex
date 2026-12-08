@@ -24,9 +24,7 @@ export function isSupportedNodeVersion(version: string): boolean {
   return major > 26
 }
 
-export async function runDoctor(
-  paths: AedifexPaths,
-): Promise<DiagnosticCheck[]> {
+export async function runDoctor(paths: AedifexPaths): Promise<DiagnosticCheck[]> {
   const checks: DiagnosticCheck[] = []
   // Bun reports a Node compatibility version that does not track Node security releases.
   const bun = process.versions.bun

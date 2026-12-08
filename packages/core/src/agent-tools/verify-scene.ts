@@ -25,6 +25,14 @@ export const verifySceneTool = {
     return [DESCRIPTION, ...extensions.map((extension) => extension.description)].join(' ')
   },
   get input(): Record<string, z.ZodType> {
-    return Object.assign({ since: z.string().optional().describe('Compare with the named checkpoint saved by set_checkpoint.') }, ...extensions.map((extension) => extension.input))
+    return Object.assign(
+      {
+        since: z
+          .string()
+          .optional()
+          .describe('Compare with the named checkpoint saved by set_checkpoint.'),
+      },
+      ...extensions.map((extension) => extension.input),
+    )
   },
 }

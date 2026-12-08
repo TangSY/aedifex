@@ -1,9 +1,9 @@
 import type { SceneNodes } from '../agent-operations/types'
-import { metadataRecord } from '../utils/metadata-record'
 import { getDefaultLevelName, getLevelDisplayName } from '../lib/level-name'
 import { nodeRegistry } from '../registry'
 import { queryNodes } from '../runtime/node-queries'
 import { type AnyNode, LevelNode, type RoofNode } from '../schema'
+import { metadataRecord } from '../utils/metadata-record'
 import { getLevelElevations } from './storey'
 
 /**
@@ -30,12 +30,12 @@ const STOREY_CONTENT: ReadonlySet<string> = new Set([
  * rooms, and every kind that stands on a floor (`capabilities.floorPlaced`: cabinets, shelves,
  * columns, …).
  */
-export const isStoreyContent = (
-  type: string | undefined,
-  metadata: unknown,
-): boolean =>
+export const isStoreyContent = (type: string | undefined, metadata: unknown): boolean =>
   type !== undefined &&
-  !(type === 'item' && (metadataRecord(metadata).role === 'roof' || metadataRecord(metadata).role === 'ceiling')) &&
+  !(
+    type === 'item' &&
+    (metadataRecord(metadata).role === 'roof' || metadataRecord(metadata).role === 'ceiling')
+  ) &&
   (STOREY_CONTENT.has(type) || nodeRegistry.get(type)?.capabilities?.floorPlaced !== undefined)
 
 /** Retained roof geometry participates in level presentation without becoming parametric. */
@@ -44,7 +44,8 @@ export const isRoofGeometry = (node: AnyNode | undefined): boolean =>
 
 /** Retained ceiling shells can lift with the roof while native room ceilings keep their hosts. */
 export const isCeilingGeometry = (node: AnyNode | undefined): boolean =>
-  node?.type === 'ceiling' || (node?.type === 'item' && metadataRecord(node.metadata).role === 'ceiling')
+  node?.type === 'ceiling' ||
+  (node?.type === 'item' && metadataRecord(node.metadata).role === 'ceiling')
 
 /** A level declared for its building's roofs (`metadata.role: 'roof'`). */
 export function isRoofLevel(node: AnyNode | undefined): boolean {

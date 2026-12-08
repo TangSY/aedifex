@@ -18,7 +18,10 @@ describe('wall-local opening frame', () => {
   })
 
   test('keeps opening plane offsets on either justified face without losing the support height', () => {
-    for (const [justification, expectedZ] of [['a', 3.5], ['b', 3.1]] as const) {
+    for (const [justification, expectedZ] of [
+      ['a', 3.5],
+      ['b', 3.1],
+    ] as const) {
       const wall = WallNode.parse({
         start: [2, 3],
         end: [6, 3],

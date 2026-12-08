@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  estimateTokens,
   estimateMessagesTokens,
+  estimateTokens,
   getAutoCompactThreshold,
   shouldAutoCompact,
 } from '../ai-token-estimator'

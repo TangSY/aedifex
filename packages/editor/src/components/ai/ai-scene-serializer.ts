@@ -1,10 +1,29 @@
-import type { AnyNode, AnyNodeId, CeilingNode, DoorNode, SlabNode, WallNode, WindowNode, ZoneNode } from '@aedifex/core'
+import type {
+  AnyNode,
+  AnyNodeId,
+  CeilingNode,
+  DoorNode,
+  SlabNode,
+  WallNode,
+  WindowNode,
+  ZoneNode,
+} from '@aedifex/core'
 import { useScene } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
 import { useAIChat } from './ai-chat-store'
 import { polygonArea } from './mutation/validate-structure'
 import { analyzeRoom, formatRoomAnalysis } from './room-analyzer'
-import type { SceneContext, SceneCeilingSummary, SceneElevatorSummary, SceneFenceSummary, SceneLevelSummary, SceneRoofSummary, SceneSlabSummary, SceneStairSummary, SceneItemSummary } from './types'
+import type {
+  SceneCeilingSummary,
+  SceneContext,
+  SceneElevatorSummary,
+  SceneFenceSummary,
+  SceneItemSummary,
+  SceneLevelSummary,
+  SceneRoofSummary,
+  SceneSlabSummary,
+  SceneStairSummary,
+} from './types'
 
 // ============================================================================
 // Scene Context Cache
@@ -51,7 +70,12 @@ const sceneContextCache = new SceneContextCache()
 // ============================================================================
 
 function serializeItemNode(
-  node: AnyNode & { asset: { name: string; id: string; dimensions: [number, number, number]; category: string }; position: [number, number, number]; rotation: [number, number, number]; name?: string },
+  node: AnyNode & {
+    asset: { name: string; id: string; dimensions: [number, number, number]; category: string }
+    position: [number, number, number]
+    rotation: [number, number, number]
+    name?: string
+  },
   items: SceneItemSummary[],
 ): void {
   items.push({
@@ -83,12 +107,27 @@ function serializeWallNode(
       if (!child) continue
       if (child.type === 'door') {
         const door = child as DoorNode
-        wallChildren.push({ type: 'door', id: door.id, localX: door.position[0], width: door.width })
+        wallChildren.push({
+          type: 'door',
+          id: door.id,
+          localX: door.position[0],
+          width: door.width,
+        })
       } else if (child.type === 'window') {
         const win = child as WindowNode
         wallChildren.push({ type: 'window', id: win.id, localX: win.position[0], width: win.width })
       } else if (child.type === 'item') {
-        const wallItem = child as AnyNode & { asset: { name: string; id: string; dimensions: [number, number, number]; category: string }; position: [number, number, number]; rotation: [number, number, number]; name?: string }
+        const wallItem = child as AnyNode & {
+          asset: {
+            name: string
+            id: string
+            dimensions: [number, number, number]
+            category: string
+          }
+          position: [number, number, number]
+          rotation: [number, number, number]
+          name?: string
+        }
         serializeItemNode(wallItem, items)
         visited.add(wallItem.id)
       }
@@ -96,12 +135,12 @@ function serializeWallNode(
   }
 
   const hasWallMaterial =
-    ['a', 'b'].some((face) => Boolean(wallNode.slots?.[face]))
-    || Object.values(wallNode.legacyFaceMaterials ?? {}).some(
+    ['a', 'b'].some((face) => Boolean(wallNode.slots?.[face])) ||
+    Object.values(wallNode.legacyFaceMaterials ?? {}).some(
       (spec) => spec.material !== undefined || typeof spec.materialPreset === 'string',
-    )
-    || wallNode.material !== undefined
-    || typeof wallNode.materialPreset === 'string'
+    ) ||
+    wallNode.material !== undefined ||
+    typeof wallNode.materialPreset === 'string'
 
   walls.push({
     id: wallNode.id,
@@ -151,19 +190,13 @@ function serializeZoneNode(
   return true
 }
 
-function serializeCeilingNode(
-  cNode: CeilingNode,
-  ceilings: SceneCeilingSummary[],
-): void {
+function serializeCeilingNode(cNode: CeilingNode, ceilings: SceneCeilingSummary[]): void {
   const cPoly = cNode.polygon as [number, number][] | undefined | null
   if (!cPoly || !Array.isArray(cPoly) || cPoly.length < 3) return
   ceilings.push({ id: cNode.id, height: cNode.height ?? 2.5, area: polygonArea(cPoly) })
 }
 
-function serializeSlabNode(
-  sNode: SlabNode,
-  slabs: SceneSlabSummary[],
-): void {
+function serializeSlabNode(sNode: SlabNode, slabs: SceneSlabSummary[]): void {
   const sPoly = sNode.polygon as [number, number][] | undefined | null
   if (!sPoly || !Array.isArray(sPoly) || sPoly.length < 3) return
   slabs.push({ id: sNode.id, elevation: sNode.elevation ?? 0.05, area: polygonArea(sPoly) })
@@ -174,9 +207,10 @@ function serializeRoofNode(
   nodes: Record<string, AnyNode>,
   roofs: SceneRoofSummary[],
 ): void {
-  const rChildren = ('children' in node && Array.isArray(node.children))
-    ? (node.children as string[]).map((cid) => nodes[cid as AnyNodeId]).filter(Boolean)
-    : []
+  const rChildren =
+    'children' in node && Array.isArray(node.children)
+      ? (node.children as string[]).map((cid) => nodes[cid as AnyNodeId]).filter(Boolean)
+      : []
   const segments = rChildren
     .filter((c): c is AnyNode => !!c && c.type === 'roof-segment')
     .map((seg) => ({
@@ -185,12 +219,25 @@ function serializeRoofNode(
       width: (seg as { width?: number }).width ?? 0,
       depth: (seg as { depth?: number }).depth ?? 0,
     }))
-  const r = node as { material?: unknown; materialPreset?: string; topMaterial?: unknown; topMaterialPreset?: string; edgeMaterial?: unknown; edgeMaterialPreset?: string; wallMaterial?: unknown; wallMaterialPreset?: string }
+  const r = node as {
+    material?: unknown
+    materialPreset?: string
+    topMaterial?: unknown
+    topMaterialPreset?: string
+    edgeMaterial?: unknown
+    edgeMaterialPreset?: string
+    wallMaterial?: unknown
+    wallMaterialPreset?: string
+  }
   const hasRoofMaterial =
-    r.material !== undefined || typeof r.materialPreset === 'string'
-    || r.topMaterial !== undefined || typeof r.topMaterialPreset === 'string'
-    || r.edgeMaterial !== undefined || typeof r.edgeMaterialPreset === 'string'
-    || r.wallMaterial !== undefined || typeof r.wallMaterialPreset === 'string'
+    r.material !== undefined ||
+    typeof r.materialPreset === 'string' ||
+    r.topMaterial !== undefined ||
+    typeof r.topMaterialPreset === 'string' ||
+    r.edgeMaterial !== undefined ||
+    typeof r.edgeMaterialPreset === 'string' ||
+    r.wallMaterial !== undefined ||
+    typeof r.wallMaterialPreset === 'string'
   roofs.push({ id: node.id, ...(hasRoofMaterial ? { hasMaterial: true } : {}), segments })
 }
 
@@ -199,9 +246,10 @@ function serializeStairNode(
   nodes: Record<string, AnyNode>,
   stairs: SceneStairSummary[],
 ): void {
-  const sChildren = ('children' in node && Array.isArray(node.children))
-    ? (node.children as string[]).map((cid) => nodes[cid as AnyNodeId]).filter(Boolean)
-    : []
+  const sChildren =
+    'children' in node && Array.isArray(node.children)
+      ? (node.children as string[]).map((cid) => nodes[cid as AnyNodeId]).filter(Boolean)
+      : []
   const stairSegments = sChildren
     .filter((c): c is AnyNode => !!c && c.type === 'stair-segment')
     .map((seg) => ({
@@ -235,10 +283,14 @@ function serializeStairNode(
     sideMaterialPreset?: string
   }
   const hasStairMaterial =
-    s.material !== undefined || typeof s.materialPreset === 'string'
-    || s.railingMaterial !== undefined || typeof s.railingMaterialPreset === 'string'
-    || s.treadMaterial !== undefined || typeof s.treadMaterialPreset === 'string'
-    || s.sideMaterial !== undefined || typeof s.sideMaterialPreset === 'string'
+    s.material !== undefined ||
+    typeof s.materialPreset === 'string' ||
+    s.railingMaterial !== undefined ||
+    typeof s.railingMaterialPreset === 'string' ||
+    s.treadMaterial !== undefined ||
+    typeof s.treadMaterialPreset === 'string' ||
+    s.sideMaterial !== undefined ||
+    typeof s.sideMaterialPreset === 'string'
 
   stairs.push({
     id: node.id,
@@ -248,20 +300,25 @@ function serializeStairNode(
     ...(typeof s.width === 'number' ? { width: s.width } : {}),
     ...(typeof s.totalRise === 'number' ? { totalRise: s.totalRise } : {}),
     ...(typeof s.stepCount === 'number' ? { stepCount: s.stepCount } : {}),
-    ...(s.slabOpeningMode && s.slabOpeningMode !== 'none' ? { slabOpeningMode: s.slabOpeningMode } : {}),
-    ...(typeof s.innerRadius === 'number' && s.stairType !== 'straight' ? { innerRadius: s.innerRadius } : {}),
-    ...(typeof s.sweepAngle === 'number' && s.stairType !== 'straight' ? { sweepAngle: s.sweepAngle } : {}),
-    ...(s.topLandingMode && s.topLandingMode !== 'none' ? { topLandingMode: s.topLandingMode } : {}),
+    ...(s.slabOpeningMode && s.slabOpeningMode !== 'none'
+      ? { slabOpeningMode: s.slabOpeningMode }
+      : {}),
+    ...(typeof s.innerRadius === 'number' && s.stairType !== 'straight'
+      ? { innerRadius: s.innerRadius }
+      : {}),
+    ...(typeof s.sweepAngle === 'number' && s.stairType !== 'straight'
+      ? { sweepAngle: s.sweepAngle }
+      : {}),
+    ...(s.topLandingMode && s.topLandingMode !== 'none'
+      ? { topLandingMode: s.topLandingMode }
+      : {}),
     ...(s.railingMode && s.railingMode !== 'none' ? { railingMode: s.railingMode } : {}),
     ...(hasStairMaterial ? { hasMaterial: true } : {}),
     segments: stairSegments,
   })
 }
 
-function serializeFenceNode(
-  node: AnyNode,
-  fences: SceneFenceSummary[],
-): void {
+function serializeFenceNode(node: AnyNode, fences: SceneFenceSummary[]): void {
   const f = node as {
     id: string
     start: [number, number]
@@ -284,7 +341,9 @@ function serializeFenceNode(
     thickness: f.thickness ?? 0.08,
     style: f.style ?? 'slat',
     baseStyle: f.baseStyle ?? 'grounded',
-    ...(Number.isFinite(f.curveOffset) && f.curveOffset !== 0 ? { curveOffset: f.curveOffset } : {}),
+    ...(Number.isFinite(f.curveOffset) && f.curveOffset !== 0
+      ? { curveOffset: f.curveOffset }
+      : {}),
     ...(f.color ? { color: f.color } : {}),
     ...(hasFenceMaterial ? { hasMaterial: true } : {}),
   })
@@ -349,7 +408,22 @@ export function serializeSceneContext(): SceneContext {
   // Collect all nodes belonging to this level
   const levelNode = nodes[levelId]
   if (!levelNode || !('children' in levelNode)) {
-    return { levelId, items: [], walls: [], zones: [], levels: [], buildings: [], ceilings: [], roofs: [], slabs: [], stairs: [], elevators: [], fences: [], wallCount: 0, zoneCount: 0 }
+    return {
+      levelId,
+      items: [],
+      walls: [],
+      zones: [],
+      levels: [],
+      buildings: [],
+      ceilings: [],
+      roofs: [],
+      slabs: [],
+      stairs: [],
+      elevators: [],
+      fences: [],
+      wallCount: 0,
+      zoneCount: 0,
+    }
   }
 
   // Walk through all nodes to find items, walls, and zones on this level
@@ -372,9 +446,9 @@ export function serializeSceneContext(): SceneContext {
     // and scene summaries agree.
     const meta = node.metadata as Record<string, unknown> | undefined
     if (
-      meta?.isGhostPreview === true
-      || meta?.isGhostRemoval === true
-      || (node as { visible?: boolean }).visible === false
+      meta?.isGhostPreview === true ||
+      meta?.isGhostRemoval === true ||
+      (node as { visible?: boolean }).visible === false
     ) {
       continue
     }
@@ -426,7 +500,12 @@ export function serializeSceneContext(): SceneContext {
   const currentLevel = nodes[levelId]
   if (currentLevel?.parentId) {
     const building = nodes[currentLevel.parentId as AnyNodeId]
-    if (building && building.type === 'building' && 'children' in building && Array.isArray(building.children)) {
+    if (
+      building &&
+      building.type === 'building' &&
+      'children' in building &&
+      Array.isArray(building.children)
+    ) {
       for (const childId of building.children) {
         const child = nodes[childId as AnyNodeId]
         if (child && child.type === 'level') {
@@ -447,7 +526,12 @@ export function serializeSceneContext(): SceneContext {
   const elevators: SceneElevatorSummary[] = []
   if (currentLevel?.parentId) {
     const building = nodes[currentLevel.parentId as AnyNodeId]
-    if (building && building.type === 'building' && 'children' in building && Array.isArray(building.children)) {
+    if (
+      building &&
+      building.type === 'building' &&
+      'children' in building &&
+      Array.isArray(building.children)
+    ) {
       for (const childId of building.children) {
         const child = nodes[childId as AnyNodeId]
         if (child && child.type === 'elevator') {
@@ -459,9 +543,9 @@ export function serializeSceneContext(): SceneContext {
           // the BFS) because they parent on building, not level.
           const meta = child.metadata as Record<string, unknown> | undefined
           if (
-            meta?.isGhostPreview === true
-            || meta?.isGhostRemoval === true
-            || (child as { visible?: boolean }).visible === false
+            meta?.isGhostPreview === true ||
+            meta?.isGhostRemoval === true ||
+            (child as { visible?: boolean }).visible === false
           ) {
             continue
           }
@@ -502,8 +586,14 @@ export function serializeSceneContext(): SceneContext {
   const buildings: SceneContext['buildings'] = []
   for (const node of Object.values(nodes)) {
     if (node.type === 'building') {
-      const bld = node as { id: string; name?: string; position?: [number, number, number]; rotation?: [number, number, number]; children?: string[] }
-      const levelChildren = (bld.children ?? []).filter(childId => {
+      const bld = node as {
+        id: string
+        name?: string
+        position?: [number, number, number]
+        rotation?: [number, number, number]
+        children?: string[]
+      }
+      const levelChildren = (bld.children ?? []).filter((childId) => {
         const child = nodes[childId as AnyNodeId]
         return child?.type === 'level'
       })
@@ -559,8 +649,10 @@ export function formatSceneContextForPrompt(ctx: SceneContext): string {
     lines.push(`\nBuildings on site (${ctx.buildings.length}):`)
     for (const bld of ctx.buildings) {
       const pos = bld.position.map((v) => v.toFixed(1)).join(', ')
-      const rotY = (bld.rotation[1] * 180 / Math.PI).toFixed(0)
-      lines.push(`  - ${bld.id}${bld.name ? ` "${bld.name}"` : ''}: pos=[${pos}], rotY=${rotY}° (use radians in tools: ${bld.rotation[1].toFixed(2)}rad), ${bld.levelCount} level(s)`)
+      const rotY = ((bld.rotation[1] * 180) / Math.PI).toFixed(0)
+      lines.push(
+        `  - ${bld.id}${bld.name ? ` "${bld.name}"` : ''}: pos=[${pos}], rotY=${rotY}° (use radians in tools: ${bld.rotation[1].toFixed(2)}rad), ${bld.levelCount} level(s)`,
+      )
     }
   }
 
@@ -569,7 +661,9 @@ export function formatSceneContextForPrompt(ctx: SceneContext): string {
     lines.push(`\nLevels (${ctx.levels.length}):`)
     for (const lv of ctx.levels) {
       const current = lv.id === ctx.levelId ? ' ← current' : ''
-      lines.push(`  - ${lv.id} (Level ${lv.level}${lv.name ? `: ${lv.name}` : ''}, ${lv.childCount} children${current})`)
+      lines.push(
+        `  - ${lv.id} (Level ${lv.level}${lv.name ? `: ${lv.name}` : ''}, ${lv.childCount} children${current})`,
+      )
     }
   }
 
@@ -602,16 +696,23 @@ export function formatSceneContextForPrompt(ctx: SceneContext): string {
   if (ctx.stairs.length > 0) {
     lines.push(`\nStairs (${ctx.stairs.length}):`)
     for (const st of ctx.stairs) {
-      const segDescs = st.segments.map((s) =>
-        `${s.segmentType} ${s.width}×${s.length}m h=${s.height}m (${s.stepCount} steps, ${s.attachmentSide})`,
-      ).join(', ')
+      const segDescs = st.segments
+        .map(
+          (s) =>
+            `${s.segmentType} ${s.width}×${s.length}m h=${s.height}m (${s.stepCount} steps, ${s.attachmentSide})`,
+        )
+        .join(', ')
       const containerExtras: string[] = []
       if (st.stairType && st.stairType !== 'straight') containerExtras.push(`type=${st.stairType}`)
-      if (st.slabOpeningMode && st.slabOpeningMode !== 'none') containerExtras.push(`slabOpening=${st.slabOpeningMode}`)
-      if (st.railingMode && st.railingMode !== 'none') containerExtras.push(`railing=${st.railingMode}`)
+      if (st.slabOpeningMode && st.slabOpeningMode !== 'none')
+        containerExtras.push(`slabOpening=${st.slabOpeningMode}`)
+      if (st.railingMode && st.railingMode !== 'none')
+        containerExtras.push(`railing=${st.railingMode}`)
       if (st.hasMaterial) containerExtras.push('hasMaterial')
       const extra = containerExtras.length > 0 ? ` [${containerExtras.join(', ')}]` : ''
-      lines.push(`  - ${st.id}: pos=[${st.position.map((v) => v.toFixed(1)).join(',')}] rot=${st.rotation.toFixed(2)}rad, ${st.segments.length} segment(s) — ${segDescs}${extra}`)
+      lines.push(
+        `  - ${st.id}: pos=[${st.position.map((v) => v.toFixed(1)).join(',')}] rot=${st.rotation.toFixed(2)}rad, ${st.segments.length} segment(s) — ${segDescs}${extra}`,
+      )
     }
   }
 
@@ -619,9 +720,17 @@ export function formatSceneContextForPrompt(ctx: SceneContext): string {
   if (ctx.elevators.length > 0) {
     lines.push(`\nElevators (${ctx.elevators.length}):`)
     for (const el of ctx.elevators) {
-      const range = el.fromLevelId && el.toLevelId ? `${el.fromLevelId}→${el.toLevelId}` : 'service range undefined'
-      const served = el.servedLevelIds && el.servedLevelIds.length > 0 ? ` served=[${el.servedLevelIds.join(',')}]` : ''
-      lines.push(`  - ${el.id}: pos=[${el.position.map((v) => v.toFixed(1)).join(',')}] rot=${el.rotation.toFixed(2)}rad, cab=${el.width}×${el.depth}×${el.cabHeight}m, ${range}${served}, shaft=${el.shaftStyle}, door=${el.doorStyle}/${el.doorPanelStyle}`)
+      const range =
+        el.fromLevelId && el.toLevelId
+          ? `${el.fromLevelId}→${el.toLevelId}`
+          : 'service range undefined'
+      const served =
+        el.servedLevelIds && el.servedLevelIds.length > 0
+          ? ` served=[${el.servedLevelIds.join(',')}]`
+          : ''
+      lines.push(
+        `  - ${el.id}: pos=[${el.position.map((v) => v.toFixed(1)).join(',')}] rot=${el.rotation.toFixed(2)}rad, cab=${el.width}×${el.depth}×${el.cabHeight}m, ${range}${served}, shaft=${el.shaftStyle}, door=${el.doorStyle}/${el.doorPanelStyle}`,
+      )
     }
   }
 
@@ -631,14 +740,19 @@ export function formatSceneContextForPrompt(ctx: SceneContext): string {
     for (const f of ctx.fences) {
       const start = f.start.map((v) => v.toFixed(1)).join(',')
       const end = f.end.map((v) => v.toFixed(1)).join(',')
-      const curve = typeof f.curveOffset === 'number' ? ` curveOffset=${f.curveOffset.toFixed(2)}` : ''
-      lines.push(`  - ${f.id}: [${start}]→[${end}] h=${f.height}m thick=${f.thickness}m style=${f.style} base=${f.baseStyle}${curve}${f.color ? ` color=${f.color}` : ''}`)
+      const curve =
+        typeof f.curveOffset === 'number' ? ` curveOffset=${f.curveOffset.toFixed(2)}` : ''
+      lines.push(
+        `  - ${f.id}: [${start}]→[${end}] h=${f.height}m thick=${f.thickness}m style=${f.style} base=${f.baseStyle}${curve}${f.color ? ` color=${f.color}` : ''}`,
+      )
     }
   }
 
   // Missing prerequisites: flag what the scene is missing so AI can guide user
   if (ctx.wallCount === 0) {
-    lines.push('- ⚠️ NO WALLS in this scene. Ask user whether to create walls/room first before placing against-wall furniture.')
+    lines.push(
+      '- ⚠️ NO WALLS in this scene. Ask user whether to create walls/room first before placing against-wall furniture.',
+    )
   }
 
   // Zone spatial data with semantic descriptions
@@ -648,23 +762,38 @@ export function formatSceneContextForPrompt(ctx: SceneContext): string {
       const sizeX = zone.bounds.max[0] - zone.bounds.min[0]
       const sizeZ = zone.bounds.max[1] - zone.bounds.min[1]
       const area = sizeX * sizeZ
-      const shape = Math.abs(sizeX - sizeZ) < 0.5
-        ? 'square'
-        : sizeX > sizeZ ? 'wide (X-axis longer)' : 'deep (Z-axis longer)'
+      const shape =
+        Math.abs(sizeX - sizeZ) < 0.5
+          ? 'square'
+          : sizeX > sizeZ
+            ? 'wide (X-axis longer)'
+            : 'deep (Z-axis longer)'
 
       lines.push(`  "${zone.name}" (${zone.id}):`)
-      lines.push(`    Size: ${sizeX.toFixed(2)}m × ${sizeZ.toFixed(2)}m (${area.toFixed(1)}m²), Shape: ${shape}`)
-      lines.push(`    Bounds: min=(${zone.bounds.min[0].toFixed(2)}, ${zone.bounds.min[1].toFixed(2)}) max=(${zone.bounds.max[0].toFixed(2)}, ${zone.bounds.max[1].toFixed(2)})`)
-      lines.push(`    Center: (${((zone.bounds.min[0] + zone.bounds.max[0]) / 2).toFixed(2)}, ${((zone.bounds.min[1] + zone.bounds.max[1]) / 2).toFixed(2)})`)
+      lines.push(
+        `    Size: ${sizeX.toFixed(2)}m × ${sizeZ.toFixed(2)}m (${area.toFixed(1)}m²), Shape: ${shape}`,
+      )
+      lines.push(
+        `    Bounds: min=(${zone.bounds.min[0].toFixed(2)}, ${zone.bounds.min[1].toFixed(2)}) max=(${zone.bounds.max[0].toFixed(2)}, ${zone.bounds.max[1].toFixed(2)})`,
+      )
+      lines.push(
+        `    Center: (${((zone.bounds.min[0] + zone.bounds.max[0]) / 2).toFixed(2)}, ${((zone.bounds.min[1] + zone.bounds.max[1]) / 2).toFixed(2)})`,
+      )
 
       // Room type analysis based on existing items in this zone
       const zoneItems = ctx.items.filter((item) => {
         const [ix, , iz] = item.position
-        return ix >= zone.bounds.min[0] && ix <= zone.bounds.max[0]
-          && iz >= zone.bounds.min[1] && iz <= zone.bounds.max[1]
+        return (
+          ix >= zone.bounds.min[0] &&
+          ix <= zone.bounds.max[0] &&
+          iz >= zone.bounds.min[1] &&
+          iz <= zone.bounds.max[1]
+        )
       })
       if (zoneItems.length > 0) {
-        const analysis = analyzeRoom(zoneItems.map((i) => ({ catalogSlug: i.catalogSlug, category: i.category })))
+        const analysis = analyzeRoom(
+          zoneItems.map((i) => ({ catalogSlug: i.catalogSlug, category: i.category })),
+        )
         const analysisStr = formatRoomAnalysis(analysis)
         if (analysisStr) {
           lines.push(`    ${analysisStr}`)
@@ -693,7 +822,7 @@ export function formatSceneContextForPrompt(ctx: SceneContext): string {
       } else if (absDz > absDx * 3) {
         orientation = 'vertical (along Z-axis)'
       } else {
-        orientation = `diagonal (${(angle * 180 / Math.PI).toFixed(0)}°)`
+        orientation = `diagonal (${((angle * 180) / Math.PI).toFixed(0)}°)`
       }
 
       // Compute wall inward normal direction
@@ -704,51 +833,65 @@ export function formatSceneContextForPrompt(ctx: SceneContext): string {
     })
 
     // Find the longest wall
-    const longestWall = wallInfos.reduce((a, b) => a.length > b.length ? a : b)
+    const longestWall = wallInfos.reduce((a, b) => (a.length > b.length ? a : b))
 
     // Centroid of wall midpoints — used to annotate each wall with a compass
     // side (N at -Z, S at +Z, E at +X, W at -X) so the LLM doesn't have to
     // derive "which wall is southeast" from raw coordinates (it gets diagonal
     // walls wrong without this).
-    const centroidX = wallInfos.reduce((s, i) => s + (i.wall.start[0] + i.wall.end[0]) / 2, 0) / wallInfos.length
-    const centroidZ = wallInfos.reduce((s, i) => s + (i.wall.start[1] + i.wall.end[1]) / 2, 0) / wallInfos.length
+    const centroidX =
+      wallInfos.reduce((s, i) => s + (i.wall.start[0] + i.wall.end[0]) / 2, 0) / wallInfos.length
+    const centroidZ =
+      wallInfos.reduce((s, i) => s + (i.wall.start[1] + i.wall.end[1]) / 2, 0) / wallInfos.length
     const COMPASS_8 = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']
     const compassFor = (midX: number, midZ: number): string | null => {
       const vx = midX - centroidX
       const vz = midZ - centroidZ
       if (Math.hypot(vx, vz) < 0.5) return null // interior wall near centroid — no meaningful side
       // Angle in the (x, z) plane: 0° → +X (E), 90° → +Z (S)
-      const deg = (Math.atan2(vz, vx) * 180 / Math.PI + 360) % 360
+      const deg = ((Math.atan2(vz, vx) * 180) / Math.PI + 360) % 360
       return COMPASS_8[Math.round(deg / 45) % 8] ?? null
     }
 
     for (const info of wallInfos) {
       const { wall, length, orientation } = info
       const isLongest = info === longestWall ? ' [LONGEST]' : ''
-      const compass = compassFor((wall.start[0] + wall.end[0]) / 2, (wall.start[1] + wall.end[1]) / 2)
+      const compass = compassFor(
+        (wall.start[0] + wall.end[0]) / 2,
+        (wall.start[1] + wall.end[1]) / 2,
+      )
       const compassStr = compass ? ` side=${compass}` : ''
       const wallTags: string[] = []
-      if (typeof wall.curveOffset === 'number') wallTags.push(`curveOffset=${wall.curveOffset.toFixed(2)}`)
+      if (typeof wall.curveOffset === 'number')
+        wallTags.push(`curveOffset=${wall.curveOffset.toFixed(2)}`)
       if (wall.hasMaterial) wallTags.push('hasMaterial')
       const wallTagStr = wallTags.length > 0 ? ` [${wallTags.join(', ')}]` : ''
-      lines.push(`  [${wall.id}] (${wall.start[0].toFixed(2)}, ${wall.start[1].toFixed(2)}) → (${wall.end[0].toFixed(2)}, ${wall.end[1].toFixed(2)}) length=${length.toFixed(2)}m ${orientation}${compassStr}${isLongest}${wallTagStr}`)
+      lines.push(
+        `  [${wall.id}] (${wall.start[0].toFixed(2)}, ${wall.start[1].toFixed(2)}) → (${wall.end[0].toFixed(2)}, ${wall.end[1].toFixed(2)}) length=${length.toFixed(2)}m ${orientation}${compassStr}${isLongest}${wallTagStr}`,
+      )
 
       // Show doors/windows on this wall
       if (wall.children && wall.children.length > 0) {
         for (const child of wall.children) {
-          lines.push(`    └─ ${child.type} [${child.id}] at localX=${child.localX.toFixed(2)}m width=${child.width.toFixed(2)}m`)
+          lines.push(
+            `    └─ ${child.type} [${child.id}] at localX=${child.localX.toFixed(2)}m width=${child.width.toFixed(2)}m`,
+          )
         }
       }
     }
 
     // Wall summary
-    lines.push(`  Summary: longest wall is ${longestWall.length.toFixed(2)}m (${longestWall.orientation})`)
+    lines.push(
+      `  Summary: longest wall is ${longestWall.length.toFixed(2)}m (${longestWall.orientation})`,
+    )
   }
 
   if (ctx.activeZone) {
     lines.push(`- Active zone: "${ctx.activeZone.name}" (${ctx.activeZone.id})`)
     if (ctx.activeZone.bounds) {
-      lines.push(`  Bounds: min=(${ctx.activeZone.bounds.min[0].toFixed(2)}, ${ctx.activeZone.bounds.min[1].toFixed(2)}) max=(${ctx.activeZone.bounds.max[0].toFixed(2)}, ${ctx.activeZone.bounds.max[1].toFixed(2)})`)
+      lines.push(
+        `  Bounds: min=(${ctx.activeZone.bounds.min[0].toFixed(2)}, ${ctx.activeZone.bounds.min[1].toFixed(2)}) max=(${ctx.activeZone.bounds.max[0].toFixed(2)}, ${ctx.activeZone.bounds.max[1].toFixed(2)})`,
+      )
     }
   }
 
@@ -760,7 +903,9 @@ export function formatSceneContextForPrompt(ctx: SceneContext): string {
     for (const item of ctx.items) {
       const pos = item.position.map((v) => v.toFixed(2)).join(', ')
       const dim = item.dimensions.map((v) => v.toFixed(2)).join('×')
-      lines.push(`  [${item.id}] ${item.name} (${item.catalogSlug}) at (${pos}) rot=${item.rotationY.toFixed(2)} size=${dim}m`)
+      lines.push(
+        `  [${item.id}] ${item.name} (${item.catalogSlug}) at (${pos}) rot=${item.rotationY.toFixed(2)} size=${dim}m`,
+      )
     }
 
     // Available area analysis (simplified: based on zone bounds and existing item positions)
@@ -788,16 +933,21 @@ export function formatSceneContextForPrompt(ctx: SceneContext): string {
           // Defensive: schema can drift to omit Z; never silently miscount the quadrant.
           if (typeof cx !== 'number' || typeof cz !== 'number') continue
           // Skip items outside this zone's bounds entirely
-          if (cx < zone.bounds.min[0] || cx > zone.bounds.max[0] || cz < zone.bounds.min[1] || cz > zone.bounds.max[1]) continue
+          if (
+            cx < zone.bounds.min[0] ||
+            cx > zone.bounds.max[0] ||
+            cz < zone.bounds.min[1] ||
+            cz > zone.bounds.max[1]
+          )
+            continue
           // Assign to quadrant: bit 0 = right half (X >= midX), bit 1 = bottom half (Z >= midZ)
           const qi = (cx >= midX ? 1 : 0) + (cz >= midZ ? 2 : 0)
           quadrantCounts[qi] = (quadrantCounts[qi] ?? 0) + 1
         }
 
         for (let qi = 0; qi < 4; qi++) {
-          const status = quadrantCounts[qi] === 0
-            ? 'EMPTY (available)'
-            : `${quadrantCounts[qi]} items`
+          const status =
+            quadrantCounts[qi] === 0 ? 'EMPTY (available)' : `${quadrantCounts[qi]} items`
           lines.push(`    ${quadrantNames[qi]}: ${status}`)
         }
       }

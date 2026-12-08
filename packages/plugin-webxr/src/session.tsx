@@ -2,6 +2,7 @@
 
 import type { ComponentType, ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { WebXRStore } from './runtime'
 import {
   mountEmulatedViewerOverlay,
   mountEmulatorControls,
@@ -9,14 +10,13 @@ import {
   useWebXRRuntime,
   waitForViewerResize,
 } from './runtime'
-import type { WebXRStore } from './runtime'
+import { useWebXRSessionControls } from './session-controls'
+import type { XRQualityPreset } from './xr/frame-loop'
 import { GOD_ORIGIN_POSITION, GOD_ORIGIN_ROTATION } from './xr/god-mode'
 import type { WebXRSceneLayers } from './xr/layers'
 import { PlayerModeScene } from './xr/mode-switching'
 import type { StandingSceneProvider } from './xr/mode-switching/lib/standing-destination'
 import { WebXRSessionRoot } from './xr/session-root'
-import type { XRQualityPreset } from './xr/frame-loop'
-import { useWebXRSessionControls } from './session-controls'
 
 type WrapperProps = { children: ReactNode }
 
@@ -149,7 +149,16 @@ export function useWebXRSession(qualityPreset: XRQualityPreset = 'balanced') {
   const immersive = useMemo(
     () =>
       runtime.status === 'ready' && session
-        ? createWebXRViewerSession(runtime.store, session, undefined, undefined, undefined, fail, undefined, qualityPreset)
+        ? createWebXRViewerSession(
+            runtime.store,
+            session,
+            undefined,
+            undefined,
+            undefined,
+            fail,
+            undefined,
+            qualityPreset,
+          )
         : undefined,
     [fail, qualityPreset, runtime, session],
   )
@@ -160,7 +169,13 @@ export function useWebXRSession(qualityPreset: XRQualityPreset = 'balanced') {
   const controlsOwner = useRef({})
   useEffect(() => {
     useWebXRSessionControls.getState().publish(controlsOwner.current, {
-      ready, unavailable, active: !!session, entering, error: sessionError, enter, exit,
+      ready,
+      unavailable,
+      active: !!session,
+      entering,
+      error: sessionError,
+      enter,
+      exit,
     })
   }, [ready, unavailable, session, entering, sessionError, enter, exit])
   useEffect(() => {

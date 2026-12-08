@@ -1,10 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import {
-  type AnyNode,
-  type AnyNodeId,
-  runAsSingleSceneHistoryStep,
-  useScene,
-} from '@aedifex/core'
+import { type AnyNode, type AnyNodeId, runAsSingleSceneHistoryStep, useScene } from '@aedifex/core'
 import { commitHandleDragPatch } from './handle-drag-history'
 
 type RafFn = (callback: (time: number) => void) => number

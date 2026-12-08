@@ -8,7 +8,7 @@
  *   - resetPreviewState clears module-level state
  *   - getPendingGhostRemovalIds returns the right set during preview
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockNodes: Record<string, any> = {}
 const mockUpdatedNodes: Array<{ id: string; data: any }> = []
@@ -65,12 +65,17 @@ import {
   ghostNodeIds,
   isPreviewActive,
   markForGhostRemoval,
+  removedNodeStates,
   resetPreviewState,
   setIsPreviewActive,
   stripTransientMetadata,
-  removedNodeStates,
 } from '../preview/ghost-node-helpers'
-import type { ValidatedAddDoor, ValidatedAddItem, ValidatedAddWall, ValidatedAddWindow } from '../types'
+import type {
+  ValidatedAddDoor,
+  ValidatedAddItem,
+  ValidatedAddWall,
+  ValidatedAddWindow,
+} from '../types'
 
 function reset() {
   for (const k of Object.keys(mockNodes)) delete mockNodes[k]
@@ -134,12 +139,20 @@ describe('buildGhostMetadata', () => {
 describe('createGhostNode / createGhostWall / createGhostDoor / createGhostWindow', () => {
   it('createGhostNode creates an item with isGhostPreview=true and tracks the id', () => {
     const op: ValidatedAddItem = {
-      type: 'add_item', status: 'valid',
-      position: [1, 0, 1], rotation: [0, 0, 0],
+      type: 'add_item',
+      status: 'valid',
+      position: [1, 0, 1],
+      rotation: [0, 0, 0],
       asset: {
-        id: 'sofa', name: 'Sofa', category: 'furniture',
-        dimensions: [1, 1, 1], src: '', thumbnail: '',
-        scale: [1, 1, 1], offset: [0, 0, 0], rotation: [0, 0, 0],
+        id: 'sofa',
+        name: 'Sofa',
+        category: 'furniture',
+        dimensions: [1, 1, 1],
+        src: '',
+        thumbnail: '',
+        scale: [1, 1, 1],
+        offset: [0, 0, 0],
+        rotation: [0, 0, 0],
       },
     }
     const id = createGhostNode(op, 'level_root')
@@ -152,8 +165,10 @@ describe('createGhostNode / createGhostWall / createGhostDoor / createGhostWindo
 
   it('createGhostNode returns null when asset is missing', () => {
     const op: ValidatedAddItem = {
-      type: 'add_item', status: 'valid',
-      position: [0, 0, 0], rotation: [0, 0, 0],
+      type: 'add_item',
+      status: 'valid',
+      position: [0, 0, 0],
+      rotation: [0, 0, 0],
       asset: null as any,
     }
     const id = createGhostNode(op, 'level_root')
@@ -164,8 +179,11 @@ describe('createGhostNode / createGhostWall / createGhostDoor / createGhostWindo
     // Pre-seed one wall so the new one is "Wall 2".
     mockNodes['wall_seed'] = { id: 'wall_seed', type: 'wall' }
     const op: ValidatedAddWall = {
-      type: 'add_wall', status: 'valid',
-      start: [0, 0], end: [3, 0], thickness: 0.2,
+      type: 'add_wall',
+      status: 'valid',
+      start: [0, 0],
+      end: [3, 0],
+      thickness: 0.2,
     }
     const id = createGhostWall(op, 'level_root')
     expect(id).toBeTruthy()
@@ -176,11 +194,16 @@ describe('createGhostNode / createGhostWall / createGhostDoor / createGhostWindo
 
   it('createGhostDoor attaches under wallId and marks ghost flags', () => {
     const op: ValidatedAddDoor = {
-      type: 'add_door', status: 'valid',
+      type: 'add_door',
+      status: 'valid',
       wallId: 'wall_target' as any,
-      localX: 1.2, localY: 1.05,
-      width: 0.9, height: 2.1, side: 'front',
-      hingesSide: 'left', swingDirection: 'inward',
+      localX: 1.2,
+      localY: 1.05,
+      width: 0.9,
+      height: 2.1,
+      side: 'front',
+      hingesSide: 'left',
+      swingDirection: 'inward',
     }
     const id = createGhostDoor(op)
     expect(id).toBeTruthy()
@@ -195,10 +218,14 @@ describe('createGhostNode / createGhostWall / createGhostDoor / createGhostWindo
 
   it('createGhostWindow attaches under wallId and marks ghost flags', () => {
     const op: ValidatedAddWindow = {
-      type: 'add_window', status: 'valid',
+      type: 'add_window',
+      status: 'valid',
       wallId: 'wall_target' as any,
-      localX: 2.0, localY: 1.4,
-      width: 1.0, height: 1.0, side: 'front',
+      localX: 2.0,
+      localY: 1.4,
+      width: 1.0,
+      height: 1.0,
+      side: 'front',
     }
     const id = createGhostWindow(op)
     expect(id).toBeTruthy()
@@ -219,11 +246,29 @@ describe('createGhostNode / createGhostWall / createGhostDoor / createGhostWindo
 describe('markForGhostRemoval', () => {
   it('saves the root node and recursively saves all descendants', () => {
     mockNodes['wall_x'] = {
-      id: 'wall_x', type: 'wall', parentId: 'level_root', visible: true,
-      metadata: {}, children: ['door_x', 'window_x'],
+      id: 'wall_x',
+      type: 'wall',
+      parentId: 'level_root',
+      visible: true,
+      metadata: {},
+      children: ['door_x', 'window_x'],
     }
-    mockNodes['door_x'] = { id: 'door_x', type: 'door', parentId: 'wall_x', visible: true, metadata: {}, children: [] }
-    mockNodes['window_x'] = { id: 'window_x', type: 'window', parentId: 'wall_x', visible: true, metadata: {}, children: [] }
+    mockNodes['door_x'] = {
+      id: 'door_x',
+      type: 'door',
+      parentId: 'wall_x',
+      visible: true,
+      metadata: {},
+      children: [],
+    }
+    mockNodes['window_x'] = {
+      id: 'window_x',
+      type: 'window',
+      parentId: 'wall_x',
+      visible: true,
+      metadata: {},
+      children: [],
+    }
 
     markForGhostRemoval({ nodeId: 'wall_x' as any }, mockNodes)
 
@@ -233,10 +278,21 @@ describe('markForGhostRemoval', () => {
 
   it('hides every saved node (visible=false) with isGhostRemoval metadata', () => {
     mockNodes['wall_y'] = {
-      id: 'wall_y', type: 'wall', parentId: 'level_root', visible: true,
-      metadata: {}, children: ['door_y'],
+      id: 'wall_y',
+      type: 'wall',
+      parentId: 'level_root',
+      visible: true,
+      metadata: {},
+      children: ['door_y'],
     }
-    mockNodes['door_y'] = { id: 'door_y', type: 'door', parentId: 'wall_y', visible: true, metadata: {}, children: [] }
+    mockNodes['door_y'] = {
+      id: 'door_y',
+      type: 'door',
+      parentId: 'wall_y',
+      visible: true,
+      metadata: {},
+      children: [],
+    }
 
     markForGhostRemoval({ nodeId: 'wall_y' as any }, mockNodes)
 

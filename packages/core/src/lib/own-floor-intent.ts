@@ -1,9 +1,9 @@
-import { metadataRecord } from '../utils/metadata-record'
 import { boundaries, diffStructure, roomFace } from '../commands/structure/shared'
 import type { AnyNode, AnyNodeId, SlabNode, ZoneNode } from '../schema'
 import { resolveCeilingHeight } from '../services/level-height'
 import { getLevelElevations, getWallTop } from '../services/storey'
 import { MIN_WALL_HEIGHT } from '../systems/wall/wall-top'
+import { metadataRecord } from '../utils/metadata-record'
 import { reconcileStructureWithStableIds } from '../utils/structure-id'
 import { mintFloorFootprintKey } from './floor-footprint-key'
 import { floorPlateHoldsUnderside } from './floor-foundation-datum'
@@ -166,7 +166,10 @@ export function ownFloorIntentChanges(
     if (Math.abs(height - resolveCeilingHeight(current, next)) > 1e-6)
       ceilingUpdates.push({
         id: old.id,
-        data: { height, metadata: { ...metadataRecord(old.metadata), floorReassignmentHeight: true } },
+        data: {
+          height,
+          metadata: { ...metadataRecord(old.metadata), floorReassignmentHeight: true },
+        },
       })
   }
   if (ceilingUpdates.length) {

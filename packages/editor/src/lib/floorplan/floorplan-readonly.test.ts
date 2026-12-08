@@ -50,11 +50,15 @@ describe('read-only floorplan context', () => {
 test('carries unit focus through opaque extensions even without an interactive palette', () => {
   const level = LevelNode.parse({})
   const members = ['zone_member']
-  const ctx = buildFloorplanContext(level, { [level.id]: level }, {
-    ...viewState,
-    focusedUnitId: 'unit_focused',
-    focusedUnitMemberIds: members,
-  })
+  const ctx = buildFloorplanContext(
+    level,
+    { [level.id]: level },
+    {
+      ...viewState,
+      focusedUnitId: 'unit_focused',
+      focusedUnitMemberIds: members,
+    },
+  )
   expect(ctx.viewState).toBeUndefined()
   expect(readFloorplanContext(ctx).focusedUnitId).toBe('unit_focused')
   expect(readFloorplanContext(ctx).focusedUnitMemberIds).toBe(members)

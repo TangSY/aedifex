@@ -1,18 +1,14 @@
-import {
-  type AnyNodeId,
-  type WallNode,
-  spatialGridManager,
-  useScene,
-} from '@aedifex/core'
+import { type AnyNodeId, spatialGridManager, useScene, type WallNode } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
 import { optimizeLayout } from './ai-layout-optimizer'
-import type {
-  AIToolCall,
-  ToolResult,
-  ValidatedAddItem,
-  ValidatedOperation,
-} from './types'
-import { checkWallCollision, checkZoneBoundary, getItemAABB, getItemCorners, obbOverlap } from './mutation/collision-detection'
+import {
+  checkWallCollision,
+  checkZoneBoundary,
+  getItemAABB,
+  getItemCorners,
+  obbOverlap,
+} from './mutation/collision-detection'
+import { validateAddCutOut, validateAddFence, validateUpdateFence } from './mutation/validate-fence'
 import {
   guessToolType,
   tryAutoOffset,
@@ -22,13 +18,20 @@ import {
   validateUpdateItem,
   validateUpdateMaterial,
 } from './mutation/validate-item'
-import { validateAddDoor, validateAddWindow, validateUpdateDoor, validateUpdateWindow } from './mutation/validate-opening'
+import {
+  validateAddDoor,
+  validateAddWindow,
+  validateUpdateDoor,
+  validateUpdateWindow,
+} from './mutation/validate-opening'
+import { validateInsertRoomPreset, validateSaveRoomPreset } from './mutation/validate-room-preset'
 import {
   validateAddBuilding,
   validateAddCeiling,
   validateAddDuctFitting,
   validateAddDuctSegment,
   validateAddDuctTerminal,
+  validateAddElevator,
   validateAddGuide,
   validateAddHvacEquipment,
   validateAddLevel,
@@ -41,15 +44,14 @@ import {
   validateAddRoofAccessory,
   validateAddScan,
   validateAddSlab,
-  validateAddElevator,
   validateAddStair,
   validateAddZone,
   validateAlignOpeningToNearest,
   validateCloneLevel,
   validateMoveBuilding,
+  validatePaintSlot,
   validateUpdateCeiling,
   validateUpdateRoof,
-  validatePaintSlot,
   validateUpdateRoofMaterial,
   validateUpdateSite,
   validateUpdateSlab,
@@ -57,9 +59,13 @@ import {
   validateUpdateStairMaterial,
   validateUpdateZone,
 } from './mutation/validate-structure'
-import { validateAddWall, validateRemoveNode, validateUpdateWall, validateUpdateWallMaterial } from './mutation/validate-wall'
-import { validateAddCutOut, validateAddFence, validateUpdateFence } from './mutation/validate-fence'
-import { validateInsertRoomPreset, validateSaveRoomPreset } from './mutation/validate-room-preset'
+import {
+  validateAddWall,
+  validateRemoveNode,
+  validateUpdateWall,
+  validateUpdateWallMaterial,
+} from './mutation/validate-wall'
+import type { AIToolCall, ToolResult, ValidatedAddItem, ValidatedOperation } from './types'
 
 // ============================================================================
 // Mutation Executor
@@ -225,15 +231,21 @@ export function validateToolCall(
         const opRecord = op as Record<string, unknown>
         const toolType = (opRecord.type as string) ?? guessToolType(opRecord)
         if (toolType === 'unknown') {
-          return [{
-            type: 'remove_item' as const,
-            status: 'invalid' as const,
-            nodeId: '' as AnyNodeId,
-            errorReason: `Could not determine operation type for batch operation. Provide an explicit 'type' field. Keys present: ${Object.keys(opRecord).join(', ')}`,
-          }] satisfies ValidatedOperation[]
+          return [
+            {
+              type: 'remove_item' as const,
+              status: 'invalid' as const,
+              nodeId: '' as AnyNodeId,
+              errorReason: `Could not determine operation type for batch operation. Provide an explicit 'type' field. Keys present: ${Object.keys(opRecord).join(', ')}`,
+            },
+          ] satisfies ValidatedOperation[]
         }
         const fullOp = { ...opRecord, tool: toolType } as AIToolCall
-        return validateToolCall(fullOp, wallCache, batchRemovalIds.size > 0 ? batchRemovalIds : undefined)
+        return validateToolCall(
+          fullOp,
+          wallCache,
+          batchRemovalIds.size > 0 ? batchRemovalIds : undefined,
+        )
       })
     }
     case 'propose_placement':
@@ -275,7 +287,10 @@ export function validateAllToolCalls(toolCalls: AIToolCall[]): ValidatedOperatio
  * The optimizer (snapToNearestWall, adjustForGroupSpacing) may push items
  * outside zone boundaries. This re-checks and clamps them back inside.
  */
-function enforceZoneBoundaryPostOptimize(op: ValidatedOperation, _wallCache?: Map<string, WallNode[]>): ValidatedOperation {
+function enforceZoneBoundaryPostOptimize(
+  op: ValidatedOperation,
+  _wallCache?: Map<string, WallNode[]>,
+): ValidatedOperation {
   if (op.status === 'invalid') return op
   if (op.type !== 'add_item' && op.type !== 'move_item') return op
 
@@ -314,13 +329,20 @@ function enforceZoneBoundaryPostOptimize(op: ValidatedOperation, _wallCache?: Ma
       adjustmentReason: [
         'adjustmentReason' in op ? op.adjustmentReason : undefined,
         zoneBoundary.reason,
-      ].filter(Boolean).join(' '),
+      ]
+        .filter(Boolean)
+        .join(' '),
     } as ValidatedOperation
   }
 
   // Wall collision check after optimizer — prevents wall penetration
   const opWithPos = op as { position: [number, number, number]; rotation: [number, number, number] }
-  const wallCollision = checkWallCollision(opWithPos.position, dimensions, opWithPos.rotation, levelId)
+  const wallCollision = checkWallCollision(
+    opWithPos.position,
+    dimensions,
+    opWithPos.rotation,
+    levelId,
+  )
   if (wallCollision === 'no-space') {
     const name = op.type === 'add_item' ? ((op as ValidatedAddItem).asset?.name ?? 'Item') : 'Item'
     return {
@@ -337,7 +359,9 @@ function enforceZoneBoundaryPostOptimize(op: ValidatedOperation, _wallCache?: Ma
       adjustmentReason: [
         'adjustmentReason' in op ? op.adjustmentReason : undefined,
         wallCollision.reason,
-      ].filter(Boolean).join(' '),
+      ]
+        .filter(Boolean)
+        .join(' '),
     } as ValidatedOperation
   }
 
@@ -347,11 +371,16 @@ function enforceZoneBoundaryPostOptimize(op: ValidatedOperation, _wallCache?: Ma
   const finalPos = (op as { position: [number, number, number] }).position
   const finalRot = (op as { rotation: [number, number, number] }).rotation
   const ignoreIds = op.type === 'move_item' ? [op.nodeId] : undefined
-  const placeCheck = spatialGridManager.canPlaceOnFloor(levelId, finalPos, dimensions, finalRot, ignoreIds)
+  const placeCheck = spatialGridManager.canPlaceOnFloor(
+    levelId,
+    finalPos,
+    dimensions,
+    finalRot,
+    ignoreIds,
+  )
   if (!placeCheck.valid && placeCheck.conflictIds.length > 0) {
     const reAdjusted = tryAutoOffset(finalPos, dimensions, finalRot, levelId, ignoreIds)
-    const stillInside =
-      reAdjusted && !checkZoneBoundary(reAdjusted, dimensions, finalRot, levelId)
+    const stillInside = reAdjusted && !checkZoneBoundary(reAdjusted, dimensions, finalRot, levelId)
     if (reAdjusted && stillInside) {
       return {
         ...op,
@@ -360,7 +389,9 @@ function enforceZoneBoundaryPostOptimize(op: ValidatedOperation, _wallCache?: Ma
         adjustmentReason: [
           'adjustmentReason' in op ? op.adjustmentReason : undefined,
           'Position re-adjusted to avoid overlapping existing items.',
-        ].filter(Boolean).join(' '),
+        ]
+          .filter(Boolean)
+          .join(' '),
       } as ValidatedOperation
     }
     const name = op.type === 'add_item' ? ((op as ValidatedAddItem).asset?.name ?? 'Item') : 'Item'
@@ -466,7 +497,12 @@ function resolveBatchCollisions(operations: ValidatedOperation[]): ValidatedOper
         ...op,
         position,
         status: 'adjusted',
-        adjustmentReason: [op.adjustmentReason, 'Position adjusted to avoid overlap with other items in the same batch.'].filter(Boolean).join(' '),
+        adjustmentReason: [
+          op.adjustmentReason,
+          'Position adjusted to avoid overlap with other items in the same batch.',
+        ]
+          .filter(Boolean)
+          .join(' '),
       }
     }
 
@@ -491,10 +527,7 @@ export function buildToolResult(
   toolName: string,
   operations: ValidatedOperation[],
   createdNodeIds?: AnyNodeId[],
-  {
-    compact = false,
-    removedNodeIds,
-  }: { compact?: boolean; removedNodeIds?: AnyNodeId[] } = {},
+  { compact = false, removedNodeIds }: { compact?: boolean; removedNodeIds?: AnyNodeId[] } = {},
 ): ToolResult {
   const validCount = operations.filter((op) => op.status === 'valid').length
   const adjustedCount = operations.filter((op) => op.status === 'adjusted').length

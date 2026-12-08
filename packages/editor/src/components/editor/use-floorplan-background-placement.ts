@@ -1,12 +1,6 @@
 'use client'
 
-import {
-  emitter,
-  type FenceNode,
-  isCurvedWall,
-  nodeRegistry,
-  type WallNode,
-} from '@aedifex/core'
+import { emitter, type FenceNode, isCurvedWall, nodeRegistry, type WallNode } from '@aedifex/core'
 import {
   type MouseEvent as ReactMouseEvent,
   useCallback,

@@ -2,9 +2,9 @@ import type { AnyNode, CeilingNode, SlabNode, WallNode, ZoneNode } from '../sche
 import type { AnyNodeId } from '../schema/types'
 import { DEFAULT_LEVEL_HEIGHT, resolveCeilingHeight } from '../services/level-height'
 import { getWallTop } from '../services/storey'
+import { resolveWallBaseElevation } from '../systems/wall/wall-base'
 import { sampleWallCenterline } from '../systems/wall/wall-curve'
 import { getWallLocalFaceZ } from '../systems/wall/wall-frame'
-import { resolveWallBaseElevation } from '../systems/wall/wall-base'
 import { resolveWallEffectiveHeight } from '../systems/wall/wall-top'
 import { levelWallCover } from './plate-surface'
 import {

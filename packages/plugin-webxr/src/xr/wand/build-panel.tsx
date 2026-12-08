@@ -6,8 +6,8 @@ import { PanelIcon } from './panel-icon'
 import { sidePanelPose } from './panel-layout'
 import { SettingRow } from './settings-panel'
 import { PageArrows, PanelFace, PanelHeader, PanelHint, SpatialButton } from './spatial-controls'
-import { SpatialScroll } from './spatial-scroll'
 import { SpatialLine } from './spatial-line'
+import { SpatialScroll } from './spatial-scroll'
 import { SpatialText } from './spatial-text'
 import { XR_WAND_THEME } from './theme'
 
@@ -58,7 +58,15 @@ export function PaletteTile({
   )
 }
 
-export function XRWandBuildPanel({ adapter, separateItems = false, hideDetails = false }: { adapter: XRWandAdapter; separateItems?: boolean; hideDetails?: boolean }) {
+export function XRWandBuildPanel({
+  adapter,
+  separateItems = false,
+  hideDetails = false,
+}: {
+  adapter: XRWandAdapter
+  separateItems?: boolean
+  hideDetails?: boolean
+}) {
   const model = adapter.useBuildModel({ separateItems })
   const hasChildren = !!model.secondaryItems?.length
   const details = adapter.useSettingsModel({ scope: 'context', unpaged: true })
@@ -115,28 +123,52 @@ export function XRWandBuildPanel({ adapter, separateItems = false, hideDetails =
             />
             {hasChildren && (
               <>
-                <SpatialScroll key={model.section} name="xr-build-options-scroll"
-                  width={1.01} height={0.38} contentHeight={optionGroups.length ? groupedHeight : Math.ceil((model.secondaryItems?.length ?? 0) / 3) * 0.19}
-                  position={[-0.014, 0.1875, 0]}>
-                  {optionGroups.length ? optionGroups.map((group) => (
-                    <group key={group.title} position={[0, -group.offset, 0]}>
-                      <SpatialText anchorX="left" color={XR_WAND_THEME.muted} fontSize={0.023}
-                        position={[-0.48, 0.17, 0.012]}>{group.title}</SpatialText>
-                      <group position={[0, -0.2375, 0]}>
-                        {group.items.map((item, index) => (
-                          <PaletteTile item={item} index={index} key={item.id} compact />
-                        ))}
+                <SpatialScroll
+                  key={model.section}
+                  name="xr-build-options-scroll"
+                  width={1.01}
+                  height={0.38}
+                  contentHeight={
+                    optionGroups.length
+                      ? groupedHeight
+                      : Math.ceil((model.secondaryItems?.length ?? 0) / 3) * 0.19
+                  }
+                  position={[-0.014, 0.1875, 0]}
+                >
+                  {optionGroups.length ? (
+                    optionGroups.map((group) => (
+                      <group key={group.title} position={[0, -group.offset, 0]}>
+                        <SpatialText
+                          anchorX="left"
+                          color={XR_WAND_THEME.muted}
+                          fontSize={0.023}
+                          position={[-0.48, 0.17, 0.012]}
+                        >
+                          {group.title}
+                        </SpatialText>
+                        <group position={[0, -0.2375, 0]}>
+                          {group.items.map((item, index) => (
+                            <PaletteTile item={item} index={index} key={item.id} compact />
+                          ))}
+                        </group>
                       </group>
+                    ))
+                  ) : (
+                    <group position={[0, -0.1875, 0]}>
+                      {model.secondaryItems?.map((item, index) => (
+                        <PaletteTile item={item} index={index} key={item.id} compact />
+                      ))}
                     </group>
-                  )) : <group position={[0, -0.1875, 0]}>
-                    {model.secondaryItems?.map((item, index) => (
-                      <PaletteTile item={item} index={index} key={item.id} compact />
-                    ))}
-                  </group>}
+                  )}
                 </SpatialScroll>
-                <SpatialText color={XR_WAND_THEME.muted} fontSize={0.018}
-                  position={[0, -0.055, 0.012]}>
-                  {groupedHeight > 0.38 || model.secondaryItems!.length > 6 ? 'Hold trigger or pinch, then drag to scroll' : `${model.secondaryItems!.length} options`}
+                <SpatialText
+                  color={XR_WAND_THEME.muted}
+                  fontSize={0.018}
+                  position={[0, -0.055, 0.012]}
+                >
+                  {groupedHeight > 0.38 || model.secondaryItems!.length > 6
+                    ? 'Hold trigger or pinch, then drag to scroll'
+                    : `${model.secondaryItems!.length} options`}
                 </SpatialText>
                 <SpatialLine
                   color={XR_WAND_THEME.border}
@@ -161,17 +193,29 @@ export function XRWandBuildPanel({ adapter, separateItems = false, hideDetails =
                     {details.title}
                   </SpatialText>
                 )}
-                <SpatialScroll key={details.title} name="xr-build-properties-scroll" width={0.96}
-                  height={0.6} contentHeight={detailRows.length * 0.12}
-                  position={[0, hasChildren ? -0.49 : 0, 0]}>
+                <SpatialScroll
+                  key={details.title}
+                  name="xr-build-properties-scroll"
+                  width={0.96}
+                  height={0.6}
+                  contentHeight={detailRows.length * 0.12}
+                  position={[0, hasChildren ? -0.49 : 0, 0]}
+                >
                   {detailRows.map((row, index) => (
                     <group key={row.id} position={[0, 0.24 - index * 0.12, 0]}>
                       <SettingRow row={row} />
                     </group>
                   ))}
                 </SpatialScroll>
-                {detailRows.length > 5 && <SpatialText color={XR_WAND_THEME.muted} fontSize={0.018}
-                  position={[0, hasChildren ? -0.86 : -0.36, 0.012]}>Drag to see more controls</SpatialText>}
+                {detailRows.length > 5 && (
+                  <SpatialText
+                    color={XR_WAND_THEME.muted}
+                    fontSize={0.018}
+                    position={[0, hasChildren ? -0.86 : -0.36, 0.012]}
+                  >
+                    Drag to see more controls
+                  </SpatialText>
+                )}
                 {details.pageCount > 1 && (
                   <group position={[0, hasChildren ? -0.48 : 0, 0]}>
                     <PageArrows

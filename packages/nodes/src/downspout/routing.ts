@@ -1,10 +1,4 @@
-import type {
-  AnyNodeId,
-  DownspoutNode,
-  GutterNode,
-  RoofSegmentNode,
-  SceneApi,
-} from '@aedifex/core'
+import type { AnyNodeId, DownspoutNode, GutterNode, RoofSegmentNode, SceneApi } from '@aedifex/core'
 import { getRoofShapeEaveOverhang } from '@aedifex/core'
 import { EAVE_TUCK_INWARD } from '../gutter/eave-snap'
 import { resolveGutterOutletById } from '../gutter/outlet-lookup'

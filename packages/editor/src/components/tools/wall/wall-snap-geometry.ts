@@ -3,12 +3,7 @@
 // (building-local meters). `wall-drafting.ts` layers grid/angle snapping and
 // scene access on top of these primitives.
 
-import {
-  getWallCurveFrameAt,
-  getWallCurveLength,
-  isCurvedWall,
-  type WallNode,
-} from '@aedifex/core'
+import { getWallCurveFrameAt, getWallCurveLength, isCurvedWall, type WallNode } from '@aedifex/core'
 
 export type WallPlanPoint = [number, number]
 

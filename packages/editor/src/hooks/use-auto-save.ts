@@ -341,7 +341,9 @@ export function useAutoSave({
               if (editRevisionRef.current === revision) hasDirtyChangesRef.current = false
               if (exitSaveRevision === revision) exitSaveRevision = null
             },
-            () => { if (exitSaveRevision === revision) exitSaveRevision = null },
+            () => {
+              if (exitSaveRevision === revision) exitSaveRevision = null
+            },
           )
         } catch {
           exitSaveRevision = null

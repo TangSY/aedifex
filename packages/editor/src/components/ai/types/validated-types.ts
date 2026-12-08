@@ -739,9 +739,10 @@ export type ValidatedOperation =
   | ValidatedAddLineset
   | ValidatedAddLiquidLine
   | ValidatedAlignOpeningToNearest
+
+import type { CompiledGeometryScript } from '@aedifex/core'
 import type { AgentOperationOutcome } from '@aedifex/core/agent-operations'
 import type { SharedAgentToolName } from '../contracts/shared-agent-tools'
-import type { CompiledGeometryScript } from '@aedifex/core'
 
 export interface ValidatedSharedAgentOperation {
   type: 'shared_agent'

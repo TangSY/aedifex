@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type AnyNode,
-  PipeFittingNode,
-  PipeSegmentNode,
-  type PortConnection,
-} from '@aedifex/core'
+import { type AnyNode, PipeFittingNode, PipeSegmentNode, type PortConnection } from '@aedifex/core'
 import type { ScenePort } from '@aedifex/editor/distribution'
 import { getPipeFittingPorts } from '../pipe-fitting/ports'
 import { planPipeElbowAtPort } from './auto-fitting'

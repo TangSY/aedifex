@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { Group, Mesh } from 'three'
-import { isDirectR3FPointerTarget, isR3FPointerTarget } from './pointer-filter'
 import { useXRPlayerMode } from './mode-switching/store/player-mode'
+import { isDirectR3FPointerTarget, isR3FPointerTarget } from './pointer-filter'
 
 function markInteractive(object: Group | Mesh) {
   ;(object as unknown as { __r3f: unknown }).__r3f = { eventCount: 6 }
@@ -76,7 +76,6 @@ describe('isDirectR3FPointerTarget', () => {
     expect(isR3FPointerTarget(button)).toBe(false)
   })
 })
-
 
 describe('opening selection proxies', () => {
   test('accepts an invisible opening proxy under its interactive door or window', () => {

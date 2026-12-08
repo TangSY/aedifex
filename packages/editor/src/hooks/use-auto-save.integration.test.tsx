@@ -200,7 +200,9 @@ test('a failed exit save retains the dirty scene for a later retry', async () =>
 test('an older exit save cannot clear a newer edit', async () => {
   const first = Promise.withResolvers<void>()
   let attempts = 0
-  const { writes } = await mount(12, false, () => ++attempts === 1 ? first.promise : Promise.resolve())
+  const { writes } = await mount(12, false, () =>
+    ++attempts === 1 ? first.promise : Promise.resolve(),
+  )
   agentAddsColumn()
   window.dispatchEvent(new Event('pagehide'))
   useScene.setState(graph(14))

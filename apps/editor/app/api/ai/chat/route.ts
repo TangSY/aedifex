@@ -1,16 +1,11 @@
-import { type NextRequest, NextResponse } from 'next/server'
-import { buildSystemPrompt, OPENAI_TOOLS } from '@aedifex/editor/ai/prompt'
 import {
-  validateChatRequest,
   describeChatRequestError,
   extractChatMessageText,
+  validateChatRequest,
 } from '@aedifex/editor/ai/contracts'
-import {
-  AI_API_KEY,
-  AI_CHAT_MAX_TOKENS,
-  AI_CHAT_MODEL,
-  createAIClient,
-} from '../config'
+import { buildSystemPrompt, OPENAI_TOOLS } from '@aedifex/editor/ai/prompt'
+import { type NextRequest, NextResponse } from 'next/server'
+import { AI_API_KEY, AI_CHAT_MAX_TOKENS, AI_CHAT_MODEL, createAIClient } from '../config'
 
 // ============================================================================
 // API Route Handler
@@ -79,9 +74,7 @@ export async function POST(request: NextRequest) {
       async start(controller) {
         try {
           for await (const chunk of stream) {
-            controller.enqueue(
-              encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`),
-            )
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`))
           }
         } catch (err) {
           // AbortError is the normal path when the client cancels mid-stream;
@@ -124,9 +117,6 @@ export async function POST(request: NextRequest) {
     }
 
     console.error('AI API error:', error.message)
-    return NextResponse.json(
-      { error: 'AI service error. Please try again.' },
-      { status: 502 },
-    )
+    return NextResponse.json({ error: 'AI service error. Please try again.' }, { status: 502 })
   }
 }

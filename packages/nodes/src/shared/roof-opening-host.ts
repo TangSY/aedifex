@@ -1,10 +1,4 @@
-import type {
-  AnyNode,
-  AnyNodeId,
-  RoofNode,
-  RoofSegmentNode,
-  RoofWallFaceId,
-} from '@aedifex/core'
+import type { AnyNode, AnyNodeId, RoofNode, RoofSegmentNode, RoofWallFaceId } from '@aedifex/core'
 import {
   getMaxRoofRectHeightFromAnchor,
   getMaxRoofRectWidthFromAnchor,

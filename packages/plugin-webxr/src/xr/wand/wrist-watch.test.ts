@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { Matrix4, Quaternion, Vector3 } from 'three'
 import { metaQuestTouchPlus } from 'iwer'
+import { Matrix4, Quaternion, Vector3 } from 'three'
 import {
-  createWristWatchPose,
   createControllerWatchPose,
+  createWristWatchPose,
   watchFaceVisible,
   watchPointerAllowed,
   wristModeAction,
@@ -12,9 +12,7 @@ import {
 describe('inner-wrist watch', () => {
   test('Quest 3 neutral controller places cuff behind and below grip, along the handle', () => {
     // Real emulator profile: aim-space +Y is up; +Z is back toward the wearer.
-    const gripMatrix = new Matrix4().fromArray(
-      metaQuestTouchPlus.layout.left!.gripOffsetMatrix!,
-    )
+    const gripMatrix = new Matrix4().fromArray(metaQuestTouchPlus.layout.left!.gripOffsetMatrix!)
     const position = new Vector3()
     const orientation = new Quaternion()
     gripMatrix.decompose(position, orientation, new Vector3())
@@ -34,34 +32,22 @@ describe('inner-wrist watch', () => {
     )
     expect(pose.position.z).toBeCloseTo(0.09)
     expect(new Vector3(0, 0, 1).applyQuaternion(pose.rotation).x).toBeCloseTo(1)
-    expect(new Vector3(0, 1, 0).applyQuaternion(pose.rotation).z).toBeCloseTo(
-      -1,
-    )
+    expect(new Vector3(0, 1, 0).applyQuaternion(pose.rotation).z).toBeCloseTo(-1)
     expect(watchFaceVisible(false, view)).toBe(true)
   })
 
   test('controller wrist offset rotates with the grip and hides when facing away', () => {
     const pose = createControllerWatchPose()
-    const orientation = new Quaternion().setFromAxisAngle(
-      new Vector3(0, 1, 0),
-      Math.PI,
-    )
+    const orientation = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI)
     const view = pose.update(
       { position: new Vector3(0, 1, 0), orientation },
       new Vector3(0.4, 1, -0.09),
     )
     expect(pose.position.y).toBeCloseTo(1)
     expect(pose.position.z).toBeCloseTo(-0.09)
-    expect(new Vector3(0, 0, 1).applyQuaternion(pose.rotation).x).toBeCloseTo(
-      -1,
-    )
+    expect(new Vector3(0, 0, 1).applyQuaternion(pose.rotation).x).toBeCloseTo(-1)
     expect(watchFaceVisible(true, view)).toBe(false)
-    expect(
-      pose.update(
-        { position: new Vector3(NaN, 0, 0), orientation },
-        new Vector3(),
-      ),
-    ).toBeNull()
+    expect(pose.update({ position: new Vector3(NaN, 0, 0), orientation }, new Vector3())).toBeNull()
   })
 
   test('offers an explicit destination in both modes', () => {
@@ -94,9 +80,7 @@ describe('inner-wrist watch', () => {
       new Vector3(0.02, 0, 0.06),
       new Vector3(0, 0.4, 0),
     )
-    expect(new Vector3(0, 0, 1).applyQuaternion(pose.rotation).y).toBeCloseTo(
-      -1,
-    )
+    expect(new Vector3(0, 0, 1).applyQuaternion(pose.rotation).y).toBeCloseTo(-1)
     expect(watchFaceVisible(false, result)).toBe(false)
   })
 
@@ -107,21 +91,13 @@ describe('inner-wrist watch', () => {
     expect(watchFaceVisible(true, { distance: 1.2, facing: 1 })).toBe(false)
     expect(watchFaceVisible(true, null)).toBe(false)
     const pose = createWristWatchPose()
-    expect(
-      pose.update(new Vector3(), new Vector3(), new Vector3(), new Vector3()),
-    ).toBeNull()
+    expect(pose.update(new Vector3(), new Vector3(), new Vector3(), new Vector3())).toBeNull()
   })
 
   test('only the opposite input can select; grip gestures do not activate the watch', () => {
-    expect(
-      watchPointerAllowed(1, 'ray', { inputSource: { handedness: 'right' } }),
-    ).toBe(true)
-    expect(
-      watchPointerAllowed(1, 'ray', { inputSource: { handedness: 'left' } }),
-    ).toBe(false)
-    expect(
-      watchPointerAllowed(1, 'grab', { inputSource: { handedness: 'right' } }),
-    ).toBe(false)
+    expect(watchPointerAllowed(1, 'ray', { inputSource: { handedness: 'right' } })).toBe(true)
+    expect(watchPointerAllowed(1, 'ray', { inputSource: { handedness: 'left' } })).toBe(false)
+    expect(watchPointerAllowed(1, 'grab', { inputSource: { handedness: 'right' } })).toBe(false)
     expect(watchPointerAllowed(1, 'ray', undefined)).toBe(false)
   })
 })

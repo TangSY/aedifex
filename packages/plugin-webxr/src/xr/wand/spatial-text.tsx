@@ -1,11 +1,11 @@
 'use client'
 
-import { SpatialMaterial } from './spatial-material'
-import { XR_PANEL_RENDER_ORDER } from './theme'
-
-import { useWebXRSceneLayers } from '../layers'
 import { Children, type ReactNode, useEffect, useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
+
+import { useWebXRSceneLayers } from '../layers'
+import { SpatialMaterial } from './spatial-material'
+import { XR_PANEL_RENDER_ORDER } from './theme'
 
 const PIXELS_PER_METER = 2048
 const FONT_FAMILY = 'Inter, ui-sans-serif, system-ui, sans-serif'

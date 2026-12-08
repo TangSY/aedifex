@@ -1,14 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  BoxGeometry,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  PlaneGeometry,
-  Vector3,
-} from 'three'
-import { collectStandingScene } from './standing-scene'
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three'
 import { findStandingDestination } from '../../xr/mode-switching/lib/standing-destination'
+import { collectStandingScene } from './standing-scene'
 
 describe('editor standing scene adapter', () => {
   test('bare editor site ground is a valid entry floor without adding a slab', () => {
@@ -19,11 +12,7 @@ describe('editor standing scene adapter', () => {
     ground.position.y = -0.05
     site.add(ground)
     root.add(site)
-    const scene = collectStandingScene(
-      root,
-      { site: { type: 'site' } },
-      new Map([['site', site]]),
-    )
+    const scene = collectStandingScene(root, { site: { type: 'site' } }, new Map([['site', site]]))
     expect(
       findStandingDestination({
         ...scene,
@@ -33,11 +22,7 @@ describe('editor standing scene adapter', () => {
     ).not.toBeNull()
     ground.userData.aedifexExport = 'strip'
     expect(
-      collectStandingScene(
-        root,
-        { site: { type: 'site' } },
-        new Map([['site', site]]),
-      ).floors,
+      collectStandingScene(root, { site: { type: 'site' } }, new Map([['site', site]])).floors,
     ).toHaveLength(0)
   })
   test('queries floors at life size without changing the God transform', () => {
@@ -52,11 +37,7 @@ describe('editor standing scene adapter', () => {
     mesh.layers.set(5)
     slab.add(mesh)
     root.add(slab)
-    const scene = collectStandingScene(
-      root,
-      { slab: { type: 'slab' } },
-      new Map([['slab', slab]]),
-    )
+    const scene = collectStandingScene(root, { slab: { type: 'slab' } }, new Map([['slab', slab]]))
     const result = findStandingDestination({
       ...scene,
       aimOrigin: new Vector3(0, 8, 0),
@@ -102,12 +83,8 @@ describe('editor standing scene adapter', () => {
       ['level', level],
       ['spawn', spawn],
     ])
-    expect(
-      collectStandingScene(root, nodes, registry).fallbacks[0]!.toArray(),
-    ).toEqual([2, 4, -3])
+    expect(collectStandingScene(root, nodes, registry).fallbacks[0]!.toArray()).toEqual([2, 4, -3])
     level.visible = false
-    expect(collectStandingScene(root, nodes, registry).fallbacks).toHaveLength(
-      0,
-    )
+    expect(collectStandingScene(root, nodes, registry).fallbacks).toHaveLength(0)
   })
 })

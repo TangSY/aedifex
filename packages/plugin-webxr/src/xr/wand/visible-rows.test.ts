@@ -1,7 +1,7 @@
 import { describe, test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { visibleRows } from './visible-rows'
 import { ScrollDrag } from './scroll-drag'
+import { visibleRows } from './visible-rows'
 
 describe('virtual item rows', () => {
   test('empty and short lists only mount their existing rows', () => {

@@ -24,9 +24,7 @@ export function WebXRSceneLayersProvider({
   layers: WebXRSceneLayers
 }) {
   return (
-    <WebXRSceneLayersContext.Provider value={layers}>
-      {children}
-    </WebXRSceneLayersContext.Provider>
+    <WebXRSceneLayersContext.Provider value={layers}>{children}</WebXRSceneLayersContext.Provider>
   )
 }
 

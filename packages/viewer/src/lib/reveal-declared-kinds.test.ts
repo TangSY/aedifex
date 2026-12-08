@@ -19,7 +19,12 @@ import { commitDeleteCandidates, commitRevealCandidates } from './reveal-candida
 // never names a kind: a plugin kind that declares what a built-in declares is staged exactly as the
 // built-in is. Each case builds the same scene with the built-in and with the plugin's kinds.
 
-const kind = (type: string, schema: unknown, category: string, capabilities: Partial<Capabilities> = {}) =>
+const kind = (
+  type: string,
+  schema: unknown,
+  category: string,
+  capabilities: Partial<Capabilities> = {},
+) =>
   ({
     kind: type,
     schemaVersion: 1,

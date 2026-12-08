@@ -20,7 +20,10 @@ import {
   PlaneGeometry,
   type WebGLRenderer,
 } from 'three'
-import { DRAFTING_EXTENSION_KEY, DRAFTING_SURFACE_EXTENSION_KEY } from '../lib/interaction/registered-drafting'
+import {
+  DRAFTING_EXTENSION_KEY,
+  DRAFTING_SURFACE_EXTENSION_KEY,
+} from '../lib/interaction/registered-drafting'
 import useInteractionScope from '../store/use-interaction-scope'
 import { useGridEvents } from './use-grid-events'
 

@@ -1,8 +1,8 @@
 import type { AnyNode, AnyNodeId, Collection, SceneMaterial, SceneMaterialId } from '@aedifex/core'
 import type { ChatContent, ChatContentPart } from '../contracts/chat-request'
+import type { SceneContext } from './scene-types'
 import type { AIToolCall } from './tool-call-types'
 import type { ValidatedOperation } from './validated-types'
-import type { SceneContext } from './scene-types'
 
 // ============================================================================
 // Chat Message Types

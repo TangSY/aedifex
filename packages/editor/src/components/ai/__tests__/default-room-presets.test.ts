@@ -45,8 +45,6 @@ describe('formatRoomPresetSummary', () => {
       { id: 'p1', name: '日式书房', nodeCount: 12 },
       { id: 'p2', name: '主卧带衣帽间', nodeCount: 23 },
     ])
-    expect(summary).toBe(
-      "User's saved room presets: 日式书房 (12 nodes), 主卧带衣帽间 (23 nodes)",
-    )
+    expect(summary).toBe("User's saved room presets: 日式书房 (12 nodes), 主卧带衣帽间 (23 nodes)")
   })
 })

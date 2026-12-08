@@ -51,7 +51,10 @@ export const ductSegmentDefinition: NodeDefinition<typeof DuctSegmentNode> = {
   category: 'utility',
   distributionRole: 'run',
   extensions: {
-    [DRAFTING_EXTENSION_KEY]: { surfaceQuery: true, cancelOnHistoryJump: true } satisfies RegisteredDraftingConfig,
+    [DRAFTING_EXTENSION_KEY]: {
+      surfaceQuery: true,
+      cancelOnHistoryJump: true,
+    } satisfies RegisteredDraftingConfig,
   },
   // Directional run: like a wall, drafting sets a direction, so it takes the
   // structural snapping context (grid / lines / angles / off) with a 45° angle

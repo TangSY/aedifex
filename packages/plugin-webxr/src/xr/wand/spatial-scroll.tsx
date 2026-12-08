@@ -1,6 +1,6 @@
 'use client'
 
-import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { type ThreeEvent, useFrame } from '@react-three/fiber'
 import { useXR } from '@react-three/xr'
 import {
   createContext,
@@ -12,14 +12,14 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Group, Mesh, Plane, Vector3, Vector4, type Intersection, type Raycaster } from 'three'
-import type { Node } from 'three/webgpu'
+import { Group, type Intersection, Mesh, Plane, type Raycaster, Vector3, Vector4 } from 'three'
 import { positionWorld, uniform } from 'three/tsl'
+import type { Node } from 'three/webgpu'
 import { useWebXRSceneLayers } from '../layers'
-import { clampScroll, ScrollDrag } from './scroll-drag'
-import { visibleRows, type VisibleRows } from './visible-rows'
-import { XR_PANEL_RENDER_ORDER, XR_WAND_THEME } from './theme'
 import { useXRPlayerMode } from '../mode-switching/store/player-mode'
+import { clampScroll, ScrollDrag } from './scroll-drag'
+import { XR_PANEL_RENDER_ORDER, XR_WAND_THEME } from './theme'
+import { type VisibleRows, visibleRows } from './visible-rows'
 
 type PointerEvent3D = ThreeEvent<PointerEvent>
 type ScrollInput = {
@@ -58,13 +58,17 @@ export function SpatialScroll({
   const drag = useRef(new ScrollDrag())
   const activation = useRef<{ action?: () => void; name?: string }>({})
   const offsetRef = useRef(0)
-  const getRows = (offset: number) => virtualRows
-    ? visibleRows(offset, height, virtualRows.height, virtualRows.count)
-    : { start: 0, end: 0 }
+  const getRows = (offset: number) =>
+    virtualRows
+      ? visibleRows(offset, height, virtualRows.height, virtualRows.count)
+      : { start: 0, end: 0 }
   const [rows, setRows] = useState(() => getRows(0))
   const rowsRef = useRef(rows)
   const limit = Math.max(0, contentHeight - height)
-  const thumbHeight = Math.min(height, Math.max(0.055, height * Math.min(1, height / (contentHeight || height))))
+  const thumbHeight = Math.min(
+    height,
+    Math.max(0.055, height * Math.min(1, height / (contentHeight || height))),
+  )
   const travel = height - thumbHeight
   const planes = useMemo(() => Array.from({ length: 4 }, () => new Plane()), [])
   const clipping = useMemo(() => {
@@ -81,7 +85,8 @@ export function SpatialScroll({
   const updateOffset = (next: number) => {
     offsetRef.current = clampScroll(next, contentHeight, height)
     if (content.current) content.current.position.y = offsetRef.current
-    if (thumb.current) thumb.current.position.y = limit > 0 ? travel / 2 - (offsetRef.current / limit) * travel : 0
+    if (thumb.current)
+      thumb.current.position.y = limit > 0 ? travel / 2 - (offsetRef.current / limit) * travel : 0
     const nextRows = getRows(offsetRef.current)
     if (nextRows.start !== rowsRef.current.start || nextRows.end !== rowsRef.current.end) {
       rowsRef.current = nextRows
@@ -140,7 +145,10 @@ export function SpatialScroll({
     begin: (event, activate, targetName, scale = 1) => {
       event.stopPropagation()
       if (useXRPlayerMode.getState().inputLocked) return false
-      if (!root.current || !drag.current.begin(event.pointerId, localY(event), offsetRef.current, scale))
+      if (
+        !root.current ||
+        !drag.current.begin(event.pointerId, localY(event), offsetRef.current, scale)
+      )
         return false
       activation.current = { action: activate, name: targetName }
       capture.current?.setPointerCapture?.(event.pointerId)
@@ -167,7 +175,10 @@ export function SpatialScroll({
   }
   const release = (event: PointerEvent3D) => {
     event.stopPropagation()
-    if (useXRPlayerMode.getState().inputLocked) { cancel(); return }
+    if (useXRPlayerMode.getState().inputLocked) {
+      cancel()
+      return
+    }
     if (drag.current.pointerId !== event.pointerId) return
     move(event)
     const click = drag.current.end(event.pointerId)

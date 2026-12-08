@@ -1,6 +1,5 @@
 'use client'
 
-
 import {
   type AnyNode,
   type AnyNodeId,
@@ -20,29 +19,30 @@ import {
   useScene,
 } from '@aedifex/core'
 import {
-  commitParametricNodeFields,
-  getNodePanelModel,
   applyMultiHeightMode,
   commitMultiNodeFields,
-  fieldVisibleForAll,
-  reduceFieldValue,
-  reduceHeightBoundMode,
-  resolveUniqueSelectionIds,
-  resolveHomogeneousSelection,
+  commitParametricNodeFields,
   cycleSnappingModeIn,
   emitDeleteSFX,
+  fieldVisibleForAll,
   getHistoryCommandState,
+  getNodePanelModel,
   getSnappingModeLabel,
+  PALETTE_COLORS,
+  reduceFieldValue,
+  reduceHeightBoundMode,
+  resolveHomogeneousSelection,
+  resolveUniqueSelectionIds,
   runRedo,
   runUndo,
   subscribeHistoryCommandState,
   useEditor,
   useInteractionScope,
   usePanelToolHints,
-  PALETTE_COLORS,
 } from '@aedifex/editor'
 import { useViewer } from '@aedifex/viewer'
 import { useXR } from '@react-three/xr'
+import { useMemo, useSyncExternalStore } from 'react'
 import { requestGodScaleReset } from '../../../../xr/god-mode'
 import { toggleXRPlayerMode, useXRPlayerMode, XR_PLAYER_MODES } from '../../../../xr/mode-switching'
 import {
@@ -54,7 +54,11 @@ import {
   type XRWandSettingRow,
   type XRWandSettingsModel,
 } from '../../../../xr/wand'
-import { useMemo, useSyncExternalStore } from 'react'
+import type { XRWandSettingsOptions } from '../../../../xr/wand/adapter'
+import type { AedifexXRWandBindings } from '../bindings'
+import { linkedSettingsRows } from './linked-settings'
+
+import { nestedSettingsRows } from './nested-settings'
 import {
   collectXRSettingRows,
   createXRSettingPatch,
@@ -64,13 +68,8 @@ import {
   type XRSettingRow,
   type XRSettingsContext,
 } from './settings-descriptors'
-import type { AedifexXRWandBindings } from '../bindings'
-import { useAedifexXRWandTerrainModel } from './terrain-model'
-
-import { nestedSettingsRows } from './nested-settings'
-import { linkedSettingsRows } from './linked-settings'
 import { resolveSettingsHierarchy } from './settings-hierarchy'
-import type { XRWandSettingsOptions } from '../../../../xr/wand/adapter'
+import { useAedifexXRWandTerrainModel } from './terrain-model'
 
 const ROWS_PER_PAGE = 5
 const DEFAULT_SETTINGS_CONTEXT_KEY = 'default-settings'
@@ -170,7 +169,7 @@ function fieldModel({
     options = [null, ...materials.map((material) => material.id)]
     const selectedId = getLibraryMaterialIdFromRef(value as never)
     displayValue = materials.find((material) => material.id === selectedId)?.label ?? 'Default'
-    mapValue = (next) => next === null ? undefined : toLibraryMaterialRef(String(next))
+    mapValue = (next) => (next === null ? undefined : toLibraryMaterialRef(String(next)))
     value = selectedId
   }
   if (row.field.kind === 'ref') {
@@ -304,22 +303,25 @@ export function useAedifexXRWandSettingsModel(
   )
   const visibleToolHints = usePanelToolHints(context?.source === 'tool' ? context.tool : null)
   const toolOptions = bindings.useToolOptions()
-  const toolRows: XRWandSettingRow[] = (context?.source === 'tool' ? toolOptions : []).map((option) => {
-    const change = (direction: -1 | 1) => {
-      const choices = option.choices.map((choice) => choice.value)
-      const value = cycleOption(choices, option.value, direction)
-      if (typeof value === 'string') option.set(value)
-    }
-    return {
-      id: `tool-option-${option.id}`,
-      section: 'Placement',
-      kind: 'cycle',
-      label: option.label,
-      value: option.choices.find((choice) => choice.value === option.value)?.label ?? option.value,
-      previous: () => change(-1),
-      next: () => change(1),
-    }
-  })
+  const toolRows: XRWandSettingRow[] = (context?.source === 'tool' ? toolOptions : []).map(
+    (option) => {
+      const change = (direction: -1 | 1) => {
+        const choices = option.choices.map((choice) => choice.value)
+        const value = cycleOption(choices, option.value, direction)
+        if (typeof value === 'string') option.set(value)
+      }
+      return {
+        id: `tool-option-${option.id}`,
+        section: 'Placement',
+        kind: 'cycle',
+        label: option.label,
+        value:
+          option.choices.find((choice) => choice.value === option.value)?.label ?? option.value,
+        previous: () => change(-1),
+        next: () => change(1),
+      }
+    },
+  )
 
   const resolvedBuildingId =
     selection.buildingId && nodes[selection.buildingId]?.type === 'building'
@@ -347,7 +349,17 @@ export function useAedifexXRWandSettingsModel(
     if (selectedNode.type === 'downspout') {
       const gutter = useScene.getState().nodes[selectedNode.gutterId as AnyNodeId]
       if (gutter?.type === 'gutter') {
-        useScene.getState().applyNodeChanges({ update: [{ id: gutter.id, data: { outlets: gutter.outlets.filter(outlet => outlet.id !== selectedNode.outletId) } }], delete: [selectedNode.id] })
+        useScene.getState().applyNodeChanges({
+          update: [
+            {
+              id: gutter.id,
+              data: {
+                outlets: gutter.outlets.filter((outlet) => outlet.id !== selectedNode.outletId),
+              },
+            },
+          ],
+          delete: [selectedNode.id],
+        })
         return
       }
     }
@@ -367,20 +379,36 @@ export function useAedifexXRWandSettingsModel(
     if (context?.source !== 'node') return rows
     const hierarchy = resolveSettingsHierarchy(context.node, nodes)
     const selectNode = (id: string) => {
-      if (useScene.getState().nodes[id as AnyNodeId]) setSelection({ selectedIds: [id as AnyNodeId] })
+      if (useScene.getState().nodes[id as AnyNodeId])
+        setSelection({ selectedIds: [id as AnyNodeId] })
     }
-    const labelFor = (node: AnyNode) => node.name || nodeRegistry.get(node.type)?.presentation?.label || node.type
+    const labelFor = (node: AnyNode) =>
+      node.name || nodeRegistry.get(node.type)?.presentation?.label || node.type
     const existing = new Set(rows.map((row) => row.id))
-    const navigation: XRWandSettingRow[] = hierarchy.parent ? [{
-      id: 'inspector-parent', kind: 'action', section: 'Navigation',
-      label: `Back to ${labelFor(hierarchy.parent)}`,
-      onSelect: () => selectNode(hierarchy.parent!.id),
-    }] : []
+    const navigation: XRWandSettingRow[] = hierarchy.parent
+      ? [
+          {
+            id: 'inspector-parent',
+            kind: 'action',
+            section: 'Navigation',
+            label: `Back to ${labelFor(hierarchy.parent)}`,
+            onSelect: () => selectNode(hierarchy.parent!.id),
+          },
+        ]
+      : []
     const children: XRWandSettingRow[] = hierarchy.children
       .filter((child) => !existing.has(child.id))
       .map((child) => ({
-        id: child.id, kind: 'action',
-        section: child.type === 'roof-segment' || child.type === 'stair-segment' ? 'Segments' : child.type === 'downspout' ? 'Downspouts' : child.type === 'window' && context.node.type === 'dormer' ? 'Windows' : 'Hosted items',
+        id: child.id,
+        kind: 'action',
+        section:
+          child.type === 'roof-segment' || child.type === 'stair-segment'
+            ? 'Segments'
+            : child.type === 'downspout'
+              ? 'Downspouts'
+              : child.type === 'window' && context.node.type === 'dormer'
+                ? 'Windows'
+                : 'Hosted items',
         label: labelFor(child),
         onSelect: () => selectNode(child.id),
       }))
@@ -391,17 +419,31 @@ export function useAedifexXRWandSettingsModel(
         if (!current) return
         commitParametricNodeFields(context.node.id, patch)
         if (current.type === 'cabinet-module' && 'stack' in patch) {
-          let parent = current.parentId ? useScene.getState().nodes[current.parentId as AnyNodeId] : undefined
+          let parent = current.parentId
+            ? useScene.getState().nodes[current.parentId as AnyNodeId]
+            : undefined
           const visited = new Set<string>()
           while (parent && !visited.has(parent.id)) {
             visited.add(parent.id)
             if (parent.type === 'cabinet') {
-              const metadata = parent.metadata && typeof parent.metadata === 'object' && !Array.isArray(parent.metadata) ? parent.metadata : {}
-              const revision = typeof metadata.cabinetLayoutRevision === 'number' ? metadata.cabinetLayoutRevision : 0
-              useScene.getState().updateNode(parent.id, { metadata: { ...metadata, cabinetLayoutRevision: revision + 1 } })
+              const metadata =
+                parent.metadata &&
+                typeof parent.metadata === 'object' &&
+                !Array.isArray(parent.metadata)
+                  ? parent.metadata
+                  : {}
+              const revision =
+                typeof metadata.cabinetLayoutRevision === 'number'
+                  ? metadata.cabinetLayoutRevision
+                  : 0
+              useScene.getState().updateNode(parent.id, {
+                metadata: { ...metadata, cabinetLayoutRevision: revision + 1 },
+              })
               break
             }
-            parent = parent.parentId ? useScene.getState().nodes[parent.parentId as AnyNodeId] : undefined
+            parent = parent.parentId
+              ? useScene.getState().nodes[parent.parentId as AnyNodeId]
+              : undefined
           }
         }
       },
@@ -409,46 +451,100 @@ export function useAedifexXRWandSettingsModel(
       create: (type: string, values: Record<string, unknown>, parentId: string) => {
         const definition = nodeRegistry.get(type)
         if (!definition || !useScene.getState().nodes[parentId as AnyNodeId]) return
-        const child = definition.schema.parse({ ...definition.defaults(), ...values, type }) as AnyNode
+        const child = definition.schema.parse({
+          ...definition.defaults(),
+          ...values,
+          type,
+        }) as AnyNode
         useScene.getState().createNode(child, parentId as AnyNodeId)
         selectNode(child.id)
       },
       remove: (id: string) => useScene.getState().deleteNode(id as AnyNodeId),
-      nodes, materials,
+      nodes,
+      materials,
     }
-    return [...navigation, ...children, ...nestedSettingsRows(context.node, api), ...linkedSettingsRows(context.node, api), ...rows]
+    return [
+      ...navigation,
+      ...children,
+      ...nestedSettingsRows(context.node, api),
+      ...linkedSettingsRows(context.node, api),
+      ...rows,
+    ]
   }
 
   if (options?.scope !== 'workspace' && multiIds.length > 1) {
     const type = resolveHomogeneousSelection(multiIds, nodes)
     const first = nodes[multiIds[0]!]
-    const multiContext = type && first ? resolveXRSettingsContext({ mode: 'select', tool: null, selectedNode: first }) : null
+    const multiContext =
+      type && first
+        ? resolveXRSettingsContext({ mode: 'select', tool: null, selectedNode: first })
+        : null
     const rows: XRWandSettingRow[] = []
     if (multiContext?.definition.parametrics) {
       const parametrics = multiNodeHooks(multiContext.definition.parametrics)
       const heightMode = reduceHeightBoundMode(multiIds, nodes)
       for (const row of collectXRSettingRows(multiContext)) {
-        if (row.kind !== 'field' || row.field.kind === 'custom' || !fieldVisibleForAll(multiIds, row.field.visibleIf, nodes)) continue
+        if (
+          row.kind !== 'field' ||
+          row.field.kind === 'custom' ||
+          !fieldVisibleForAll(multiIds, row.field.visibleIf, nodes)
+        )
+          continue
         if (String(row.field.key) === 'height' && (type === 'wall' || type === 'ceiling')) {
-          rows.push({ id: 'height-mode', section: row.group, kind: 'choice', label: 'Top',
-            value: heightMode.kind === 'mixed' ? 'Mixed' : heightMode.value === 'storey' ? 'Follows level' : 'Custom height',
-            onSelect: () => applyMultiHeightMode(multiIds, heightMode.kind === 'same' && heightMode.value === 'custom' ? 'storey' : 'custom', parametrics),
+          rows.push({
+            id: 'height-mode',
+            section: row.group,
+            kind: 'choice',
+            label: 'Top',
+            value:
+              heightMode.kind === 'mixed'
+                ? 'Mixed'
+                : heightMode.value === 'storey'
+                  ? 'Follows level'
+                  : 'Custom height',
+            onSelect: () =>
+              applyMultiHeightMode(
+                multiIds,
+                heightMode.kind === 'same' && heightMode.value === 'custom' ? 'storey' : 'custom',
+                parametrics,
+              ),
           })
           if (heightMode.kind !== 'same' || heightMode.value !== 'custom') continue
         }
         const reduced = reduceFieldValue(multiIds, String(row.field.key), nodes)
-        const control = fieldModel({ context: multiContext, row, materials, referenceNodes,
-          onChange: (field, value) => commitMultiNodeFields(multiIds, (node) => createXRSettingPatch({ ...multiContext, node }, field, value), parametrics),
+        const control = fieldModel({
+          context: multiContext,
+          row,
+          materials,
+          referenceNodes,
+          onChange: (field, value) =>
+            commitMultiNodeFields(
+              multiIds,
+              (node) => createXRSettingPatch({ ...multiContext, node }, field, value),
+              parametrics,
+            ),
         })
         rows.push({ ...control, section: row.group, mixed: reduced.kind === 'mixed' })
       }
     }
-    return { contextual: true, contextKey: `selection:${multiIds.join(',')}`, title: `${multiIds.length} selected`,
-      mark: type ?? 'Mixed types', rows, page: 0, pageCount: 1,
+    return {
+      contextual: true,
+      contextKey: `selection:${multiIds.join(',')}`,
+      title: `${multiIds.length} selected`,
+      mark: type ?? 'Mixed types',
+      rows,
+      page: 0,
+      pageCount: 1,
       onClearSelection: () => setSelection({ selectedIds: [] }),
       emptyMessage: 'This selection has no shared editable properties.',
-      onDelete: multiIds.every((id) => nodeRegistry.get(nodes[id]!.type)?.capabilities.deletable !== false)
-        ? () => { useScene.getState().deleteNodes(multiIds); setSelection({ selectedIds: [] }) } : undefined,
+      onDelete: multiIds.every(
+        (id) => nodeRegistry.get(nodes[id]!.type)?.capabilities.deletable !== false,
+      )
+        ? () => {
+            useScene.getState().deleteNodes(multiIds)
+            setSelection({ selectedIds: [] })
+          }
+        : undefined,
     }
   }
 
@@ -457,10 +553,13 @@ export function useAedifexXRWandSettingsModel(
     context?.source === 'node' &&
     getNodePanelModel(context.definition)
   ) {
-    const rows = withHierarchy(getNodePanelModel(context.definition)!.rows({
-      node: context.node, nodes,
-      update: (patch) => commitParametricNodeFields(context.node.id, patch),
-    }))
+    const rows = withHierarchy(
+      getNodePanelModel(context.definition)!.rows({
+        node: context.node,
+        nodes,
+        update: (patch) => commitParametricNodeFields(context.node.id, patch),
+      }),
+    )
     const current = options?.unpaged
       ? { currentPage: 0, pageCount: 1, items: rows }
       : getPage(rows, paginationKey === context.key ? paginationPage : 0, pageSize)
@@ -478,10 +577,16 @@ export function useAedifexXRWandSettingsModel(
     }
   }
 
-
   if (options?.scope !== 'workspace' && context) {
     const sourceRows = [
-      ...collectXRSettingRows(context, visibleToolHints).filter(row => !(context.node.type === 'downspout' && row.kind === 'field' && row.field.kind === 'custom')),
+      ...collectXRSettingRows(context, visibleToolHints).filter(
+        (row) =>
+          !(
+            context.node.type === 'downspout' &&
+            row.kind === 'field' &&
+            row.field.kind === 'custom'
+          ),
+      ),
     ]
     const key = context.key
     const page = paginationKey === key ? paginationPage : 0
@@ -618,7 +723,8 @@ export function useAedifexXRWandSettingsModel(
       id: 'polygon-snap',
       kind: 'choice',
       label: 'Move / surface snap',
-      onSelect: () => setSnappingMode('polygon', cycleSnappingModeIn('polygon', polygonSnappingMode)),
+      onSelect: () =>
+        setSnappingMode('polygon', cycleSnappingModeIn('polygon', polygonSnappingMode)),
       value: getSnappingModeLabel(polygonSnappingMode),
     },
     {

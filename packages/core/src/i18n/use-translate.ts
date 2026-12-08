@@ -8,7 +8,7 @@ import {
   useEffect,
   useSyncExternalStore,
 } from 'react'
-import { defaultI18n, type AedifexI18n } from './registry'
+import { type AedifexI18n, defaultI18n } from './registry'
 
 const AedifexI18nContext = createContext(defaultI18n)
 
@@ -17,7 +17,13 @@ const AedifexI18nContext = createContext(defaultI18n)
  *
  * @experimental Unreleased API; signatures may change before the first i18n release.
  */
-export function AedifexI18nProvider({ children, i18n }: { children: ReactNode; i18n: AedifexI18n }) {
+export function AedifexI18nProvider({
+  children,
+  i18n,
+}: {
+  children: ReactNode
+  i18n: AedifexI18n
+}) {
   useEffect(() => i18n.retain(), [i18n])
   return createElement(AedifexI18nContext.Provider, { value: i18n }, children)
 }

@@ -2,14 +2,23 @@ import type { XREmulatorTestHarness } from './emulator-test-harness'
 
 /** Opt-in DOM controls let browser QA drive XR events without evaluating page scripts. */
 export function mountEmulatorTestControls(harness: XREmulatorTestHarness) {
-  if (process.env.NODE_ENV !== 'development' || new URLSearchParams(location.search).get('xrTest') !== '1') {
+  if (
+    process.env.NODE_ENV !== 'development' ||
+    new URLSearchParams(location.search).get('xrTest') !== '1'
+  ) {
     return () => undefined
   }
   const form = document.createElement('form')
   form.setAttribute('aria-label', 'XR emulator test controls')
   Object.assign(form.style, {
-    position: 'fixed', top: '60px', left: '8px', zIndex: '10000',
-    background: '#fff', color: '#111', padding: '8px', maxWidth: '420px',
+    position: 'fixed',
+    top: '60px',
+    left: '8px',
+    zIndex: '10000',
+    background: '#fff',
+    color: '#111',
+    padding: '8px',
+    maxWidth: '420px',
   })
   const input = document.createElement('textarea')
   input.setAttribute('aria-label', 'XR test command')
@@ -27,7 +36,8 @@ export function mountEmulatorTestControls(harness: XREmulatorTestHarness) {
     output.textContent = 'Running'
     try {
       const { method, args = [] } = JSON.parse(input.value)
-      if (!Object.hasOwn(harness, method) || !Array.isArray(args)) throw new Error('Invalid command')
+      if (!Object.hasOwn(harness, method) || !Array.isArray(args))
+        throw new Error('Invalid command')
       const action = harness[method as keyof XREmulatorTestHarness]
       if (typeof action !== 'function') throw new Error('Unknown test method')
       const result = await (action as (...args: unknown[]) => unknown)(...args)

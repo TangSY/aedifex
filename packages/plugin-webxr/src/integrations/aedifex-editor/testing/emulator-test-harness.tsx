@@ -7,8 +7,8 @@ import {
   type GridEvent,
   type NodeEvent,
   sceneRegistry,
-  useScene,
   useLiveNodeOverrides,
+  useScene,
 } from '@aedifex/core'
 import { getHistoryCommandState, useEditor, useInteractionScope } from '@aedifex/editor'
 import { useViewer } from '@aedifex/viewer'
@@ -17,9 +17,9 @@ import { useXR } from '@react-three/xr'
 import { useEffect } from 'react'
 import { Box3, Object3D, Quaternion, Raycaster, Vector3 } from 'three'
 import { getEmulatedXRDevice } from '../../../runtime'
-import { useXRWorkspace } from '../../../xr/wand/workspace-store'
 import { useXRPlayerMode } from '../../../xr/mode-switching/store/player-mode'
 import { useXRWandPanelSettings } from '../../../xr/wand'
+import { useXRWorkspace } from '../../../xr/wand/workspace-store'
 import { resolveEmulatedInputPose } from './emulator-ray'
 import { mountEmulatorTestControls } from './emulator-test-controls'
 
@@ -31,7 +31,11 @@ const XR_FRAME_TIMEOUT_MS = 100
 export type XREmulatorTestHarness = {
   readWristWatch: () => Record<string, unknown>
   readGrid: () => Record<string, unknown>
-  setTestSceneTransform: (scale: number, position: [number, number, number], yaw: number) => Promise<boolean>
+  setTestSceneTransform: (
+    scale: number,
+    position: [number, number, number],
+    yaw: number,
+  ) => Promise<boolean>
   clickNodeOnce: (nodeId: string) => Promise<Record<string, unknown>>
   snapTurn: () => Promise<boolean>
   moveViewer: (delta: [number, number, number], yaw?: number) => Promise<boolean>
@@ -42,9 +46,16 @@ export type XREmulatorTestHarness = {
   clickLevelPoint: (point: [number, number], inputKind?: InputKind) => Promise<boolean>
   clickFloorFromViewer: (point: [number, number], inputKind?: InputKind) => Promise<boolean>
   clickPanelOnce: (name: string, inputKind?: InputKind) => Promise<Record<string, unknown>>
-  pressPanelReleaseOnNode: (name: string, nodeId: string, inputKind?: InputKind) => Promise<Record<string, unknown>>
+  pressPanelReleaseOnNode: (
+    name: string,
+    nodeId: string,
+    inputKind?: InputKind,
+  ) => Promise<Record<string, unknown>>
   readDragTrace: () => unknown[]
-  setSnappingMode: (context: 'wall' | 'item' | 'polygon', mode: 'off' | 'grid' | 'lines' | 'angles') => void
+  setSnappingMode: (
+    context: 'wall' | 'item' | 'polygon',
+    mode: 'off' | 'grid' | 'lines' | 'angles',
+  ) => void
   clickNode: (nodeId: string, inputKind?: InputKind) => Promise<boolean>
   clickNodeSurface: (nodeId: string, inputKind?: InputKind) => Promise<boolean>
   drag: (names: string[], inputKind?: InputKind) => Promise<boolean>
@@ -144,7 +155,11 @@ export type XREmulatorTestHarness = {
     toolDefaults: Record<string, unknown>
   }
   scrollViews: () => { name: string; offset: number }[]
-  dragSpatial: (name: string, delta: [number, number, number], inputKind?: InputKind) => Promise<boolean>
+  dragSpatial: (
+    name: string,
+    delta: [number, number, number],
+    inputKind?: InputKind,
+  ) => Promise<boolean>
   listHandles: () => { id: string; position: number[] }[]
   dragHandle: (
     id: string,
@@ -456,7 +471,9 @@ export function XREmulatorTestHarnessBridge() {
       target.updateMatrixWorld(true)
       let distance = 1.25
       if (fromViewer) {
-        const controllerPosition = camera.getWorldPosition(new Vector3()).add(new Vector3(0.2, -0.35, -0.15))
+        const controllerPosition = camera
+          .getWorldPosition(new Vector3())
+          .add(new Vector3(0.2, -0.35, -0.15))
         const direction = controllerPosition.sub(target.position)
         distance = direction.length()
         target.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), direction.normalize())
@@ -748,7 +765,9 @@ export function XREmulatorTestHarnessBridge() {
           worldPosition: grid?.getWorldPosition(new Vector3()).toArray(),
           gridMask: grid?.layers.mask,
           cameraMask: camera.layers.mask,
-          eyeMasks: (camera as typeof camera & { cameras?: typeof camera[] }).cameras?.map(eye => eye.layers.mask),
+          eyeMasks: (camera as typeof camera & { cameras?: (typeof camera)[] }).cameras?.map(
+            (eye) => eye.layers.mask,
+          ),
         }
       },
       setTestSceneTransform: async (scale, position, yaw) => {
@@ -800,9 +819,11 @@ export function XREmulatorTestHarnessBridge() {
       },
       clickNodeOnce: async (nodeId) => {
         const events: unknown[] = []
-        const selected = (node: AnyNode) => events.push({ intent: node.id, selected: useViewer.getState().selection.selectedIds })
+        const selected = (node: AnyNode) =>
+          events.push({ intent: node.id, selected: useViewer.getState().selection.selectedIds })
         const unsubscribe = useViewer.subscribe((state, previous) => {
-          if (state.selection.selectedIds !== previous.selection.selectedIds) events.push({ selected: state.selection.selectedIds })
+          if (state.selection.selectedIds !== previous.selection.selectedIds)
+            events.push({ selected: state.selection.selectedIds })
         })
         emitter.on('selection:canvas-node-click', selected)
         try {
@@ -821,12 +842,14 @@ export function XREmulatorTestHarnessBridge() {
         if (!device || !(await prepareInput('controller'))) return false
         try {
           await device.remote.dispatch('set_gamepad_state', {
-            device: 'controller-right', axes: [{ index: 0, value: 1 }],
+            device: 'controller-right',
+            axes: [{ index: 0, value: 1 }],
           })
           await waitForXRFrames(3)
         } finally {
           await device.remote.dispatch('set_gamepad_state', {
-            device: 'controller-right', axes: [{ index: 0, value: 0 }],
+            device: 'controller-right',
+            axes: [{ index: 0, value: 0 }],
           })
           await waitForXRFrames(2)
         }
@@ -835,16 +858,28 @@ export function XREmulatorTestHarnessBridge() {
       moveViewer: async (delta, yaw) => {
         const device = getEmulatedXRDevice()
         if (!device) return false
-        const transform = await device.remote.dispatch('get_transform', { device: 'headset' }) as {
+        const transform = (await device.remote.dispatch('get_transform', {
+          device: 'headset',
+        })) as {
           position: { x: number; y: number; z: number }
           orientation: { x: number; y: number; z: number; w: number }
         }
-        const rotation = yaw === undefined ? transform.orientation : {
-          x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2),
-        }
+        const rotation =
+          yaw === undefined
+            ? transform.orientation
+            : {
+                x: 0,
+                y: Math.sin(yaw / 2),
+                z: 0,
+                w: Math.cos(yaw / 2),
+              }
         await device.remote.dispatch('set_transform', {
           device: 'headset',
-          position: { x: transform.position.x + delta[0], y: transform.position.y + delta[1], z: transform.position.z + delta[2] },
+          position: {
+            x: transform.position.x + delta[0],
+            y: transform.position.y + delta[1],
+            z: transform.position.z + delta[2],
+          },
           orientation: rotation,
         })
         await waitForXRFrames(3)
@@ -858,7 +893,8 @@ export function XREmulatorTestHarnessBridge() {
       scrollViews: () => {
         const views: { name: string; offset: number }[] = []
         scene.traverseVisible((object) => {
-          if (object.name.endsWith('-scroll')) views.push({ name: object.name, offset: object.userData.scrollOffset ?? 0 })
+          if (object.name.endsWith('-scroll'))
+            views.push({ name: object.name, offset: object.userData.scrollOffset ?? 0 })
         })
         return views
       },
@@ -902,7 +938,9 @@ export function XREmulatorTestHarnessBridge() {
         handle.getWorldPosition(target.position)
         // Curved-arrow hit areas are torus arcs; their origin is in the empty
         // centre, so aim at the middle of the arc rather than the pivot.
-        const geometry = (handle as Object3D & { geometry?: { type: string; parameters?: { radius?: number } } }).geometry
+        const geometry = (
+          handle as Object3D & { geometry?: { type: string; parameters?: { radius?: number } } }
+        ).geometry
         if (geometry?.type === 'TorusGeometry' && geometry.parameters?.radius) {
           target.position.copy(handle.localToWorld(new Vector3(geometry.parameters.radius, 0, 0)))
         }
@@ -913,11 +951,15 @@ export function XREmulatorTestHarnessBridge() {
         dragTrace = []
         const sample = () => {
           if (!selectedId) return
-          dragTrace.push(JSON.parse(JSON.stringify({
-            node: useScene.getState().nodes[selectedId as AnyNodeId],
-            override: useLiveNodeOverrides.getState().get(selectedId),
-            scope: useInteractionScope.getState().scope.kind,
-          })))
+          dragTrace.push(
+            JSON.parse(
+              JSON.stringify({
+                node: useScene.getState().nodes[selectedId as AnyNodeId],
+                override: useLiveNodeOverrides.getState().get(selectedId),
+                scope: useInteractionScope.getState().scope.kind,
+              }),
+            ),
+          )
         }
         await setInputPose(target, inputKind, 0.5)
         await waitForXRFrames(2)
@@ -1098,7 +1140,9 @@ export function XREmulatorTestHarnessBridge() {
       version: 1,
     }
     globalThis.__aedifexXRTestHarness = harness
-    const removeControls = getEmulatedXRDevice() ? mountEmulatorTestControls(harness) : () => undefined
+    const removeControls = getEmulatedXRDevice()
+      ? mountEmulatorTestControls(harness)
+      : () => undefined
     return () => {
       removeControls()
       emitter.off('node:click', recordNodeClick)

@@ -15,7 +15,7 @@ import {
   type WindowNode,
   type ZoneNode,
 } from '@aedifex/core'
-import { convertIfcToAedifex, type AedifexSceneGraph } from '../src'
+import { type AedifexSceneGraph, convertIfcToAedifex } from '../src'
 import { loadScene } from './load-scene'
 
 // Converts the reference IFC files and loads them the way the editor and the

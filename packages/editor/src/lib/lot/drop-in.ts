@@ -308,7 +308,10 @@ export async function dropInLot(
   const contours = dossier && dossierOrigin ? contourLinesFromDossier(dossier, dossierOrigin) : null
   const patch: Partial<SiteNode> = { ...computed.patch, terrainContours: contours ?? undefined }
   if (terrainRead) {
-    const { terrainSample: _previous, ...metadata } = computed.patch.metadata as Record<string, unknown>
+    const { terrainSample: _previous, ...metadata } = computed.patch.metadata as Record<
+      string,
+      unknown
+    >
     patch.terrain = terrainRead.ok ? terrainRead.terrain : undefined
     patch.metadata = terrain ? { ...metadata, terrainSample: terrain } : metadata
   }

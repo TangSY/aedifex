@@ -6,8 +6,7 @@ export const XR_PLAYER_MODES = {
   HUMAN: 'human',
 } as const
 
-export type XRPlayerMode =
-  (typeof XR_PLAYER_MODES)[keyof typeof XR_PLAYER_MODES]
+export type XRPlayerMode = (typeof XR_PLAYER_MODES)[keyof typeof XR_PLAYER_MODES]
 
 type XRPlayerModeState = {
   mode: XRPlayerMode
@@ -44,8 +43,7 @@ export const useXRPlayerMode = create<XRPlayerModeState>((set, get) => ({
       ...(transitionPhase === 'idle' ? { transitionTarget: null } : {}),
     }),
   completeReturn: () => {
-    if (get().transitionTarget === 'god' && get().transitionPhase === 'black')
-      set({ mode: 'god' })
+    if (get().transitionTarget === 'god' && get().transitionPhase === 'black') set({ mode: 'god' })
   },
   reset: () =>
     set({
@@ -101,8 +99,7 @@ export const useXRPlayerMode = create<XRPlayerModeState>((set, get) => ({
     else if (get().mode !== XR_PLAYER_MODES.HUMAN)
       set({
         entryRequested: true,
-        entryTargetRevision:
-          get().entryTargetRevision + (get().entryRequested ? 0 : 1),
+        entryTargetRevision: get().entryTargetRevision + (get().entryRequested ? 0 : 1),
         entryConfirmed: get().entryRequested && get().entryPlaced,
         ...(get().entryRequested && get().entryPlaced
           ? ({
@@ -143,11 +140,7 @@ export const useXRPlayerMode = create<XRPlayerModeState>((set, get) => ({
   setEntryMessage: (entryMessage) => set({ entryMessage }),
   rejectEntry: (entryMessage) => set({ entryMessage, entryConfirmed: false }),
   toggle: () =>
-    get().setMode(
-      get().mode === XR_PLAYER_MODES.GOD
-        ? XR_PLAYER_MODES.HUMAN
-        : XR_PLAYER_MODES.GOD,
-    ),
+    get().setMode(get().mode === XR_PLAYER_MODES.GOD ? XR_PLAYER_MODES.HUMAN : XR_PLAYER_MODES.GOD),
 }))
 
 export function toggleXRPlayerMode() {

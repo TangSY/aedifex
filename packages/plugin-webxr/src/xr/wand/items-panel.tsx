@@ -23,17 +23,32 @@ export function XRWandItemsPanel({ useItemsModel }: { useItemsModel: () => XRWan
             selected={category.active}
             onClick={category.onSelect}
           >
-            <PanelIcon muted={!category.active} src={category.icon?.src} size={0.067} positionY={0.018} />
-            <SpatialText color={category.active ? XR_WAND_THEME.text : XR_WAND_THEME.muted}
-              fontSize={0.022} maxWidth={0.21} position={[0, -0.042, 0.012]}>
+            <PanelIcon
+              muted={!category.active}
+              src={category.icon?.src}
+              size={0.067}
+              positionY={0.018}
+            />
+            <SpatialText
+              color={category.active ? XR_WAND_THEME.text : XR_WAND_THEME.muted}
+              fontSize={0.022}
+              maxWidth={0.21}
+              position={[0, -0.042, 0.012]}
+            >
               {category.label}
             </SpatialText>
           </SpatialButton>
         ))}
       </group>
-      <SpatialScroll key={categoryId} name="xr-items-scroll" width={1.3} height={0.54}
+      <SpatialScroll
+        key={categoryId}
+        name="xr-items-scroll"
+        width={1.3}
+        height={0.54}
         virtualRows={{ count: Math.ceil(items.length / 4), height: 0.235 }}
-        contentHeight={Math.ceil(items.length / 4) * 0.235} position={[0, -0.09, 0]}>
+        contentHeight={Math.ceil(items.length / 4) * 0.235}
+        position={[0, -0.09, 0]}
+      >
         {({ start, end }) => (
           <group position={[0, -0.095, 0]}>
             {items.slice(start * 4, end * 4).map((item, index) => (
@@ -43,7 +58,9 @@ export function XRWandItemsPanel({ useItemsModel }: { useItemsModel: () => XRWan
         )}
       </SpatialScroll>
       <PanelHint position={[0, -0.44, 0.012]}>
-        {items.length ? 'Drag to browse · Choose an item, then point at the scene to place it' : 'No items in this category'}
+        {items.length
+          ? 'Drag to browse · Choose an item, then point at the scene to place it'
+          : 'No items in this category'}
       </PanelHint>
     </group>
   )

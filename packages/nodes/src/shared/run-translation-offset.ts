@@ -1,9 +1,4 @@
-import {
-  type AnyNode,
-  type AnyNodeId,
-  DuctSegmentNode,
-  type PortConnection,
-} from '@aedifex/core'
+import { type AnyNode, type AnyNodeId, DuctSegmentNode, type PortConnection } from '@aedifex/core'
 import type { ScenePort } from '@aedifex/editor/distribution'
 import { fittingLegLength } from '../duct-fitting/ports'
 import type { DuctFittingNode } from '../duct-fitting/schema'

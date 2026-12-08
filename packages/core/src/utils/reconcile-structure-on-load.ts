@@ -1,4 +1,3 @@
-import { metadataRecord } from './metadata-record'
 import { automaticFloorHeight, floorPlateHoldsUnderside } from '../lib/floor-foundation-datum'
 import { upperStoreyFootprints } from '../lib/floor-foundation-stack'
 import { area, intersection } from '../lib/polygon-boolean'
@@ -13,6 +12,7 @@ import { migrateFootprintFollowing } from './floor-follow-migration'
 import { migrateFloorOpeningNodes } from './floor-opening-migration'
 import { preserveLegacyWallDatums } from './legacy-wall-datums'
 import { loadMigration, loadNodeView } from './load-migration'
+import { metadataRecord } from './metadata-record'
 import {
   materializeLegacyAutoOpenings,
   migrateOwnedFloorOpenings,
@@ -290,7 +290,8 @@ function reconcileStructureOnView(
   nodes = ensureSceneOpenings(nodes).nodes
   nodes = preserveLegacyWallDatums(legacyNodes as Record<string, AnyNode>, nodes)
   for (const level of Object.values(nodes)) {
-    if (level.type !== 'level' || !metadataRecord(level.metadata).legacyRoomMigrationPending) continue
+    if (level.type !== 'level' || !metadataRecord(level.metadata).legacyRoomMigrationPending)
+      continue
     const { legacyRoomMigrationPending: _pending, ...metadata } = metadataRecord(level.metadata)
     nodes = { ...nodes, [level.id]: { ...level, metadata } }
   }

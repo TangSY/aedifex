@@ -88,10 +88,7 @@ export function optimizeLayout(operations: ValidatedOperation[]): ValidatedOpera
 // Per-Item Optimization
 // ============================================================================
 
-function optimizeAddItem(
-  op: ValidatedAddItem,
-  allOps: ValidatedOperation[],
-): ValidatedAddItem {
+function optimizeAddItem(op: ValidatedAddItem, allOps: ValidatedOperation[]): ValidatedAddItem {
   if (op.status === 'invalid' || !op.asset) return op
 
   let position = [...op.position] as [number, number, number]
@@ -150,10 +147,7 @@ function optimizeAddItem(
   }
 }
 
-function optimizeMoveItem(
-  op: ValidatedMoveItem,
-  _allOps: ValidatedOperation[],
-): ValidatedMoveItem {
+function optimizeMoveItem(op: ValidatedMoveItem, _allOps: ValidatedOperation[]): ValidatedMoveItem {
   if (op.status === 'invalid') return op
 
   // move_item optimization is conservative — wall snapping only
@@ -170,7 +164,9 @@ function optimizeMoveItem(
   // enforcement must not silently revert it, or the move reports success
   // while the item visibly never turns.
   const currentRotY = node.rotation?.[1] ?? 0
-  const rotationDelta = Math.abs(Math.atan2(Math.sin(rotation[1] - currentRotY), Math.cos(rotation[1] - currentRotY)))
+  const rotationDelta = Math.abs(
+    Math.atan2(Math.sin(rotation[1] - currentRotY), Math.cos(rotation[1] - currentRotY)),
+  )
   const explicitRotation = rotationDelta > 0.01
 
   const moveMeta = getPlacementMeta(node.asset.id, node.asset.category)
@@ -185,7 +181,12 @@ function optimizeMoveItem(
     }
 
     if (!explicitRotation) {
-      const orientFix = enforceAgainstWallOrientation(position, node.asset.dimensions, rotation, walls)
+      const orientFix = enforceAgainstWallOrientation(
+        position,
+        node.asset.dimensions,
+        rotation,
+        walls,
+      )
       if (orientFix) {
         rotation = orientFix.rotation
         reasons.push('orientation corrected to face room interior')
@@ -265,9 +266,12 @@ function snapToNearestWall(
 
   for (const wall of resolvedWalls) {
     const { closestPoint, distance } = closestPointOnSegment(
-      px, pz,
-      wall.start[0], wall.start[1],
-      wall.end[0], wall.end[1],
+      px,
+      pz,
+      wall.start[0],
+      wall.start[1],
+      wall.end[0],
+      wall.end[1],
     )
 
     if (distance < WALL_SNAP_THRESHOLD) {
@@ -302,7 +306,7 @@ function snapToNearestWall(
     const side = Math.sign(toCenterX * normalX + toCenterZ * normalZ) || 1
     const faceAngle = Math.atan2(side * normalX, side * normalZ)
     const angleDiff = Math.abs(normalizeAngle(faceAngle - wallAngle))
-    const halfWidth = (angleDiff < Math.PI / 4 || angleDiff > (3 * Math.PI) / 4) ? w / 2 : d / 2
+    const halfWidth = angleDiff < Math.PI / 4 || angleDiff > (3 * Math.PI) / 4 ? w / 2 : d / 2
 
     // Check if blocked by a door/window
     if (isBlockedByOpening(candidate.wall, t, halfWidth)) {
@@ -348,9 +352,7 @@ function snapToNearestWall(
   // Use final rotation angle (faceAngle) instead of original for dimension projection
   const angleDiff = Math.abs(normalizeAngle(faceAngle - wallAngle))
   // Pick w or d as depth (perpendicular to wall) based on item orientation
-  const halfDepth = (angleDiff < Math.PI / 4 || angleDiff > (3 * Math.PI) / 4)
-    ? d / 2
-    : w / 2
+  const halfDepth = angleDiff < Math.PI / 4 || angleDiff > (3 * Math.PI) / 4 ? d / 2 : w / 2
 
   const thickness = bestWall.thickness ?? 0.2
   const offset = thickness / 2 + halfDepth + WALL_OFFSET
@@ -361,9 +363,7 @@ function snapToNearestWall(
 
   // Clamp item along wall direction so it doesn't overshoot wall endpoints.
   // Item half-width (parallel to wall) must not exceed wall bounds.
-  const halfWidth = (angleDiff < Math.PI / 4 || angleDiff > (3 * Math.PI) / 4)
-    ? w / 2
-    : d / 2
+  const halfWidth = angleDiff < Math.PI / 4 || angleDiff > (3 * Math.PI) / 4 ? w / 2 : d / 2
   const wallDirX = wallDx / wallLen
   const wallDirZ = wallDz / wallLen
   // Project item center onto wall segment; t = position along wall (0=start, wallLen=end)
@@ -415,9 +415,12 @@ function enforceAgainstWallOrientation(
 
   for (const wall of resolvedWalls) {
     const { closestPoint, distance } = closestPointOnSegment(
-      px, pz,
-      wall.start[0], wall.start[1],
-      wall.end[0], wall.end[1],
+      px,
+      pz,
+      wall.start[0],
+      wall.start[1],
+      wall.end[0],
+      wall.end[1],
     )
     if (distance < bestDist) {
       bestDist = distance
@@ -510,9 +513,10 @@ function buildDynamicSpacingRules(): SpacingRule[] {
   for (const [keyword, meta] of Object.entries(PLACEMENT_METADATA)) {
     if (!meta.companionOf) continue
     // Check if this relationship is already covered by a hardcoded rule
-    const alreadyCovered = SPACING_RULES.some((rule) =>
-      rule.companion.some((c) => keyword.includes(c) || c.includes(keyword)) &&
-      rule.primary.some((p) => meta.companionOf!.some((co) => p.includes(co) || co.includes(p)))
+    const alreadyCovered = SPACING_RULES.some(
+      (rule) =>
+        rule.companion.some((c) => keyword.includes(c) || c.includes(keyword)) &&
+        rule.primary.some((p) => meta.companionOf!.some((co) => p.includes(co) || co.includes(p))),
     )
     if (alreadyCovered) continue
     // Generate a rule: this item is a companion of its companionOf targets
@@ -556,7 +560,11 @@ function adjustForGroupSpacing(
       category: op.asset.category.toLowerCase(),
       position: op.position,
       rotation: op.rotation,
-      dimensions: [op.asset.dimensions?.[0] ?? 1, op.asset.dimensions?.[1] ?? 1, op.asset.dimensions?.[2] ?? 1],
+      dimensions: [
+        op.asset.dimensions?.[0] ?? 1,
+        op.asset.dimensions?.[1] ?? 1,
+        op.asset.dimensions?.[2] ?? 1,
+      ],
     })
   }
 
@@ -583,7 +591,9 @@ function adjustForGroupSpacing(
 
     // Find primary item in candidates
     for (const candidate of candidates) {
-      const isPrimary = rule.primary.some((k) => candidate.slug.includes(k) || candidate.category.includes(k))
+      const isPrimary = rule.primary.some(
+        (k) => candidate.slug.includes(k) || candidate.category.includes(k),
+      )
       if (!isPrimary) continue
 
       // Compute along primary item's facing direction (front = +Z after rotation)
@@ -597,10 +607,7 @@ function adjustForGroupSpacing(
       const projectedDist = dx * facingX + dz * facingZ
 
       // Compute half-extents of both items along facing axis
-      const primaryHalf = halfExtentAlongAxis(
-        candidate.dimensions,
-        primaryRotY, facingX, facingZ,
-      )
+      const primaryHalf = halfExtentAlongAxis(candidate.dimensions, primaryRotY, facingX, facingZ)
       const companionRotY = 0
       const companionHalf = halfExtentAlongAxis(dimensions, companionRotY, facingX, facingZ)
 

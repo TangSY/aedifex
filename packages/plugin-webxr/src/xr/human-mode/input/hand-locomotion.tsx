@@ -5,6 +5,7 @@ import { useXR, useXRInputSourceStateContext, XRSpace } from '@react-three/xr'
 import { useEffect, useRef } from 'react'
 import { type Object3D, Vector3 } from 'three'
 import { useXRPlayerMode, XR_PLAYER_MODES } from '../../mode-switching/store/player-mode'
+import { spatialUIInputOwnership } from '../../spatial-ui'
 import {
   getHandLocomotionZoneCenter,
   isInsideHandLocomotionZone,
@@ -28,7 +29,6 @@ import {
   showHandLocomotionJoystick,
 } from '../store/hand-locomotion-joystick'
 import { useLocomotionSettings } from '../store/locomotion-settings'
-import { spatialUIInputOwnership } from '../../spatial-ui'
 
 const LOCOMOTION_HAND = 'left'
 const TURN_HAND = 'right'

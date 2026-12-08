@@ -53,7 +53,8 @@ const TEMPLATES: BuildingTemplate[] = [
     id: 'villa-3-story',
     name: '3-Story Villa',
     nameCN: '三层别墅',
-    description: 'A spacious 3-story villa with living areas on ground floor, bedrooms on upper floors.',
+    description:
+      'A spacious 3-story villa with living areas on ground floor, bedrooms on upper floors.',
     footprint: [12, 10],
     floors: [
       {
@@ -61,11 +62,35 @@ const TEMPLATES: BuildingTemplate[] = [
         label: 'Ground Floor',
         height: 3.0,
         rooms: [
-          { name: 'Living Room', size: [6, 5], furniture: ['sofa', 'coffee-table', 'tv-stand', 'floor-lamp'], doors: 1, windows: 2 },
-          { name: 'Kitchen', size: [4, 4], furniture: ['kitchen-cabinet', 'refrigerator', 'dining-table', 'dining-chair'], doors: 1, windows: 1 },
-          { name: 'Dining Room', size: [4, 5], furniture: ['dining-table', 'dining-chair', 'sideboard'], doors: 0, windows: 1 },
+          {
+            name: 'Living Room',
+            size: [6, 5],
+            furniture: ['sofa', 'coffee-table', 'tv-stand', 'floor-lamp'],
+            doors: 1,
+            windows: 2,
+          },
+          {
+            name: 'Kitchen',
+            size: [4, 4],
+            furniture: ['kitchen-cabinet', 'refrigerator', 'dining-table', 'dining-chair'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Dining Room',
+            size: [4, 5],
+            furniture: ['dining-table', 'dining-chair', 'sideboard'],
+            doors: 0,
+            windows: 1,
+          },
           { name: 'Bathroom', size: [2, 2.5], furniture: ['toilet', 'sink'], doors: 1, windows: 0 },
-          { name: 'Entrance Hall', size: [3, 2], furniture: ['console', 'plant'], doors: 1, windows: 0 },
+          {
+            name: 'Entrance Hall',
+            size: [3, 2],
+            furniture: ['console', 'plant'],
+            doors: 1,
+            windows: 0,
+          },
         ],
       },
       {
@@ -73,10 +98,34 @@ const TEMPLATES: BuildingTemplate[] = [
         label: 'Second Floor',
         height: 3.0,
         rooms: [
-          { name: 'Master Bedroom', size: [5, 5], furniture: ['bed', 'nightstand', 'wardrobe', 'dresser'], doors: 1, windows: 2 },
-          { name: 'Bedroom 2', size: [4, 4], furniture: ['bed', 'nightstand', 'wardrobe', 'desk'], doors: 1, windows: 1 },
-          { name: 'Bedroom 3', size: [4, 4], furniture: ['bed', 'nightstand', 'bookshelf'], doors: 1, windows: 1 },
-          { name: 'Bathroom', size: [3, 2.5], furniture: ['toilet', 'sink', 'bathtub'], doors: 1, windows: 1 },
+          {
+            name: 'Master Bedroom',
+            size: [5, 5],
+            furniture: ['bed', 'nightstand', 'wardrobe', 'dresser'],
+            doors: 1,
+            windows: 2,
+          },
+          {
+            name: 'Bedroom 2',
+            size: [4, 4],
+            furniture: ['bed', 'nightstand', 'wardrobe', 'desk'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Bedroom 3',
+            size: [4, 4],
+            furniture: ['bed', 'nightstand', 'bookshelf'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Bathroom',
+            size: [3, 2.5],
+            furniture: ['toilet', 'sink', 'bathtub'],
+            doors: 1,
+            windows: 1,
+          },
         ],
       },
       {
@@ -84,8 +133,20 @@ const TEMPLATES: BuildingTemplate[] = [
         label: 'Third Floor',
         height: 2.8,
         rooms: [
-          { name: 'Study', size: [5, 4], furniture: ['desk', 'office-chair', 'bookshelf', 'floor-lamp'], doors: 1, windows: 2 },
-          { name: 'Guest Bedroom', size: [4, 4], furniture: ['bed', 'nightstand', 'wardrobe'], doors: 1, windows: 1 },
+          {
+            name: 'Study',
+            size: [5, 4],
+            furniture: ['desk', 'office-chair', 'bookshelf', 'floor-lamp'],
+            doors: 1,
+            windows: 2,
+          },
+          {
+            name: 'Guest Bedroom',
+            size: [4, 4],
+            furniture: ['bed', 'nightstand', 'wardrobe'],
+            doors: 1,
+            windows: 1,
+          },
           { name: 'Storage', size: [3, 3], furniture: ['shelf', 'cabinet'], doors: 1, windows: 0 },
           { name: 'Balcony', size: [4, 2], furniture: ['plant'], doors: 1, windows: 0 },
         ],
@@ -106,8 +167,20 @@ const TEMPLATES: BuildingTemplate[] = [
         label: 'Ground Floor',
         height: 3.0,
         rooms: [
-          { name: 'Living Room', size: [6, 5], furniture: ['sofa', 'coffee-table', 'tv-stand'], doors: 1, windows: 2 },
-          { name: 'Kitchen', size: [4, 4], furniture: ['kitchen-cabinet', 'refrigerator', 'dining-table'], doors: 1, windows: 1 },
+          {
+            name: 'Living Room',
+            size: [6, 5],
+            furniture: ['sofa', 'coffee-table', 'tv-stand'],
+            doors: 1,
+            windows: 2,
+          },
+          {
+            name: 'Kitchen',
+            size: [4, 4],
+            furniture: ['kitchen-cabinet', 'refrigerator', 'dining-table'],
+            doors: 1,
+            windows: 1,
+          },
           { name: 'Bathroom', size: [2, 2.5], furniture: ['toilet', 'sink'], doors: 1, windows: 0 },
         ],
       },
@@ -116,9 +189,27 @@ const TEMPLATES: BuildingTemplate[] = [
         label: 'Second Floor',
         height: 2.8,
         rooms: [
-          { name: 'Master Bedroom', size: [5, 5], furniture: ['bed', 'nightstand', 'wardrobe'], doors: 1, windows: 2 },
-          { name: 'Bedroom 2', size: [4, 4], furniture: ['bed', 'nightstand', 'desk'], doors: 1, windows: 1 },
-          { name: 'Bathroom', size: [2.5, 2.5], furniture: ['toilet', 'sink', 'bathtub'], doors: 1, windows: 1 },
+          {
+            name: 'Master Bedroom',
+            size: [5, 5],
+            furniture: ['bed', 'nightstand', 'wardrobe'],
+            doors: 1,
+            windows: 2,
+          },
+          {
+            name: 'Bedroom 2',
+            size: [4, 4],
+            furniture: ['bed', 'nightstand', 'desk'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Bathroom',
+            size: [2.5, 2.5],
+            furniture: ['toilet', 'sink', 'bathtub'],
+            doors: 1,
+            windows: 1,
+          },
         ],
       },
     ],
@@ -137,9 +228,27 @@ const TEMPLATES: BuildingTemplate[] = [
         label: 'Main Floor',
         height: 2.8,
         rooms: [
-          { name: 'Studio', size: [6, 5], furniture: ['bed', 'desk', 'wardrobe', 'sofa', 'coffee-table', 'bookshelf'], doors: 1, windows: 2 },
-          { name: 'Bathroom', size: [2, 2], furniture: ['toilet', 'sink', 'shower'], doors: 1, windows: 0 },
-          { name: 'Kitchenette', size: [2, 2], furniture: ['kitchen-cabinet', 'refrigerator'], doors: 0, windows: 0 },
+          {
+            name: 'Studio',
+            size: [6, 5],
+            furniture: ['bed', 'desk', 'wardrobe', 'sofa', 'coffee-table', 'bookshelf'],
+            doors: 1,
+            windows: 2,
+          },
+          {
+            name: 'Bathroom',
+            size: [2, 2],
+            furniture: ['toilet', 'sink', 'shower'],
+            doors: 1,
+            windows: 0,
+          },
+          {
+            name: 'Kitchenette',
+            size: [2, 2],
+            furniture: ['kitchen-cabinet', 'refrigerator'],
+            doors: 0,
+            windows: 0,
+          },
         ],
       },
     ],
@@ -158,10 +267,34 @@ const TEMPLATES: BuildingTemplate[] = [
         label: 'Main Floor',
         height: 2.8,
         rooms: [
-          { name: 'Living Room', size: [4, 4], furniture: ['sofa', 'coffee-table', 'tv-stand'], doors: 1, windows: 1 },
-          { name: 'Bedroom', size: [4, 4], furniture: ['bed', 'nightstand', 'wardrobe'], doors: 1, windows: 1 },
-          { name: 'Kitchen', size: [3, 3], furniture: ['kitchen-cabinet', 'refrigerator', 'dining-table'], doors: 1, windows: 1 },
-          { name: 'Bathroom', size: [2, 2.5], furniture: ['toilet', 'sink', 'shower'], doors: 1, windows: 0 },
+          {
+            name: 'Living Room',
+            size: [4, 4],
+            furniture: ['sofa', 'coffee-table', 'tv-stand'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Bedroom',
+            size: [4, 4],
+            furniture: ['bed', 'nightstand', 'wardrobe'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Kitchen',
+            size: [3, 3],
+            furniture: ['kitchen-cabinet', 'refrigerator', 'dining-table'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Bathroom',
+            size: [2, 2.5],
+            furniture: ['toilet', 'sink', 'shower'],
+            doors: 1,
+            windows: 0,
+          },
         ],
       },
     ],
@@ -180,11 +313,41 @@ const TEMPLATES: BuildingTemplate[] = [
         label: 'Main Floor',
         height: 2.8,
         rooms: [
-          { name: 'Living Room', size: [5, 4], furniture: ['sofa', 'coffee-table', 'tv-stand', 'floor-lamp'], doors: 1, windows: 1 },
-          { name: 'Master Bedroom', size: [4, 4], furniture: ['bed', 'nightstand', 'wardrobe', 'dresser'], doors: 1, windows: 1 },
-          { name: 'Bedroom 2', size: [3.5, 3.5], furniture: ['bed', 'nightstand', 'desk'], doors: 1, windows: 1 },
-          { name: 'Kitchen', size: [3.5, 3], furniture: ['kitchen-cabinet', 'refrigerator'], doors: 1, windows: 1 },
-          { name: 'Bathroom', size: [2.5, 2.5], furniture: ['toilet', 'sink', 'bathtub'], doors: 1, windows: 0 },
+          {
+            name: 'Living Room',
+            size: [5, 4],
+            furniture: ['sofa', 'coffee-table', 'tv-stand', 'floor-lamp'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Master Bedroom',
+            size: [4, 4],
+            furniture: ['bed', 'nightstand', 'wardrobe', 'dresser'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Bedroom 2',
+            size: [3.5, 3.5],
+            furniture: ['bed', 'nightstand', 'desk'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Kitchen',
+            size: [3.5, 3],
+            furniture: ['kitchen-cabinet', 'refrigerator'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Bathroom',
+            size: [2.5, 2.5],
+            furniture: ['toilet', 'sink', 'bathtub'],
+            doors: 1,
+            windows: 0,
+          },
         ],
       },
     ],
@@ -203,10 +366,48 @@ const TEMPLATES: BuildingTemplate[] = [
         label: 'Main Floor',
         height: 2.8,
         rooms: [
-          { name: 'Open Office', size: [6, 6], furniture: ['desk', 'office-chair', 'desk', 'office-chair', 'desk', 'office-chair', 'bookshelf'], doors: 1, windows: 3 },
-          { name: 'Meeting Room', size: [4, 4], furniture: ['dining-table', 'dining-chair', 'dining-chair', 'dining-chair', 'dining-chair'], doors: 1, windows: 1 },
-          { name: 'Manager Office', size: [3.5, 3.5], furniture: ['desk', 'office-chair', 'bookshelf', 'cabinet'], doors: 1, windows: 1 },
-          { name: 'Pantry', size: [2.5, 2], furniture: ['kitchen-cabinet', 'refrigerator'], doors: 1, windows: 0 },
+          {
+            name: 'Open Office',
+            size: [6, 6],
+            furniture: [
+              'desk',
+              'office-chair',
+              'desk',
+              'office-chair',
+              'desk',
+              'office-chair',
+              'bookshelf',
+            ],
+            doors: 1,
+            windows: 3,
+          },
+          {
+            name: 'Meeting Room',
+            size: [4, 4],
+            furniture: [
+              'dining-table',
+              'dining-chair',
+              'dining-chair',
+              'dining-chair',
+              'dining-chair',
+            ],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Manager Office',
+            size: [3.5, 3.5],
+            furniture: ['desk', 'office-chair', 'bookshelf', 'cabinet'],
+            doors: 1,
+            windows: 1,
+          },
+          {
+            name: 'Pantry',
+            size: [2.5, 2],
+            furniture: ['kitchen-cabinet', 'refrigerator'],
+            doors: 1,
+            windows: 0,
+          },
         ],
       },
     ],
@@ -224,9 +425,7 @@ const TEMPLATES: BuildingTemplate[] = [
         level: 0,
         label: 'Main Floor',
         height: 2.8,
-        rooms: [
-          { name: 'Room', size: [5, 4], furniture: [], doors: 1, windows: 1 },
-        ],
+        rooms: [{ name: 'Room', size: [5, 4], furniture: [], doors: 1, windows: 1 }],
       },
     ],
   },
@@ -241,7 +440,10 @@ const TEMPLATES: BuildingTemplate[] = [
  * Matches against id, name, nameCN, and description keywords.
  */
 export function findTemplate(userInput: string): BuildingTemplate | null {
-  const input = userInput.trim().toLowerCase().replace(/[‐‑‒–—]/g, '-')
+  const input = userInput
+    .trim()
+    .toLowerCase()
+    .replace(/[‐‑‒–—]/g, '-')
 
   // Direct ID match
   const byId = TEMPLATES.find((t) => t.id === input)
@@ -257,8 +459,14 @@ export function findTemplate(userInput: string): BuildingTemplate | null {
 
   // Specific counts win before generic building words; English matches use word boundaries.
   const patterns: [string, RegExp][] = [
-    ['villa-3-story', /(?:三|3)\s*(?:层|楼)|\b(?:3|three)[\s-]*(?:stor(?:y|ies)|store(?:y|ys)|floors?)\b/],
-    ['villa-2-story', /(?:两|二|2)\s*(?:层|楼)|\b(?:2|two)[\s-]*(?:stor(?:y|ies)|store(?:y|ys)|floors?)\b/],
+    [
+      'villa-3-story',
+      /(?:三|3)\s*(?:层|楼)|\b(?:3|three)[\s-]*(?:stor(?:y|ies)|store(?:y|ys)|floors?)\b/,
+    ],
+    [
+      'villa-2-story',
+      /(?:两|二|2)\s*(?:层|楼)|\b(?:2|two)[\s-]*(?:stor(?:y|ies)|store(?:y|ys)|floors?)\b/,
+    ],
     ['studio-apartment', /开间|单身公寓|小公寓|\bstudio\b/],
     ['one-bedroom-apartment', /(?:一|1)\s*(?:室|房|居)|\b(?:1|one)[\s-]*bed(?:[\s-]*rooms?)?\b/],
     ['two-bedroom-apartment', /(?:两|二|2)\s*(?:室|房|居)|\b(?:2|two)[\s-]*bed(?:[\s-]*rooms?)?\b/],
@@ -273,7 +481,8 @@ export function findTemplate(userInput: string): BuildingTemplate | null {
   }
 
   // Unmatched apartments/bedroom counts need generic planning, not a single-room fallback.
-  if (/公寓|卧室|[三四五六七八九十]\s*(?:室|居)|\b(?:apartments?|bedrooms?|beds?)\b/.test(input)) return null
+  if (/公寓|卧室|[三四五六七八九十]\s*(?:室|居)|\b(?:apartments?|bedrooms?|beds?)\b/.test(input))
+    return null
   if (/单间|房间|\broom\b/.test(input)) return TEMPLATES.find((t) => t.id === 'single-room') ?? null
 
   return null
@@ -305,29 +514,41 @@ export function generatePlanFromTemplate(template: BuildingTemplate, phased = fa
     lines.push(`## ${floor.label} (Level ${floor.level}, height: ${floor.height}m)`)
     for (const room of floor.rooms) {
       const furnitureStr = room.furniture.length > 0 ? room.furniture.join(', ') : 'empty'
-      lines.push(`  - ${room.name}: ${room.size[0]}m x ${room.size[1]}m | Doors: ${room.doors}, Windows: ${room.windows} | Furniture: ${furnitureStr}`)
+      lines.push(
+        `  - ${room.name}: ${room.size[0]}m x ${room.size[1]}m | Doors: ${room.doors}, Windows: ${room.windows} | Furniture: ${furnitureStr}`,
+      )
     }
     lines.push('')
   }
 
   if (phased) {
     const multi = template.floors.length > 1
-    lines.push(`Execution strategy (staged — build the structural shell first, then furnish in small confirmed batches):`)
-    lines.push(`  Stage 1 — Full structural shell${multi ? ` of all ${template.floors.length} floors` : ''} (NO furniture in this stage):`)
+    lines.push(
+      `Execution strategy (staged — build the structural shell first, then furnish in small confirmed batches):`,
+    )
+    lines.push(
+      `  Stage 1 — Full structural shell${multi ? ` of all ${template.floors.length} floors` : ''} (NO furniture in this stage):`,
+    )
     for (let i = 0; i < template.floors.length; i++) {
       const floor = template.floors[i]!
       const createNote = i > 0 ? 'add_level, then ' : ''
-      lines.push(`    • ${floor.label}: ${createNote}build walls (all room partitions), doors, windows, slab, ceiling`)
+      lines.push(
+        `    • ${floor.label}: ${createNote}build walls (all room partitions), doors, windows, slab, ceiling`,
+      )
     }
     if (multi) lines.push(`    • Add stairs between levels and the roof.`)
     const cadence = multi ? 'ONE floor at a time' : 'ONE room group at a time'
-    lines.push(`  Stage 2 — After the shell is complete, furnish ${cadence}, confirming with the user before each.`)
+    lines.push(
+      `  Stage 2 — After the shell is complete, furnish ${cadence}, confirming with the user before each.`,
+    )
   } else {
     lines.push(`Execution steps:`)
     for (let i = 0; i < template.floors.length; i++) {
       const floor = template.floors[i]!
       const stepBase = i * 3 + 1
-      lines.push(`  Step ${stepBase}: Create Level ${floor.level} ${i > 0 ? `(add_level)` : '(already exists)'}`)
+      lines.push(
+        `  Step ${stepBase}: Create Level ${floor.level} ${i > 0 ? `(add_level)` : '(already exists)'}`,
+      )
       lines.push(`  Step ${stepBase + 1}: Build walls, doors, and windows for ${floor.label}`)
       lines.push(`  Step ${stepBase + 2}: Place furniture in each room of ${floor.label}`)
     }
@@ -344,9 +565,21 @@ export function generatePlanFromTemplate(template: BuildingTemplate, phased = fa
 export function detectBuildingRequest(userMessage: string): BuildingTemplate | null {
   // Check for multi-level indicators
   const multiLevelPatterns = [
-    /(\d+)\s*层/, /(\d+)\s*story/i, /(\d+)\s*floor/i, /(\d+)\s*楼/,
-    /别墅/, /villa/i, /公寓/, /apartment/i, /办公/, /office/i,
-    /两室/, /三室/, /一室/, /开间/, /studio/i,
+    /(\d+)\s*层/,
+    /(\d+)\s*story/i,
+    /(\d+)\s*floor/i,
+    /(\d+)\s*楼/,
+    /别墅/,
+    /villa/i,
+    /公寓/,
+    /apartment/i,
+    /办公/,
+    /office/i,
+    /两室/,
+    /三室/,
+    /一室/,
+    /开间/,
+    /studio/i,
   ]
 
   const isComplexRequest = multiLevelPatterns.some((p) => p.test(userMessage))

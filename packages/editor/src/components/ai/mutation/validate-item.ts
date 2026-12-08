@@ -1,8 +1,4 @@
-import {
-  type AnyNodeId,
-  spatialGridManager,
-  useScene,
-} from '@aedifex/core'
+import { type AnyNodeId, spatialGridManager, useScene } from '@aedifex/core'
 import { resolveCatalogSlug } from '../ai-catalog-resolver'
 import type {
   AddItemToolCall,
@@ -17,13 +13,21 @@ import type {
   ValidatedUpdateMaterial,
 } from '../types'
 import { checkWallCollision, checkZoneBoundary, getItemAABB } from './collision-detection'
-import { getCeilingAtPosition, getLevelHeightContext, getWallsForLevel, resolveEffectiveLevelId } from './spatial-queries'
+import {
+  getCeilingAtPosition,
+  getLevelHeightContext,
+  getWallsForLevel,
+  resolveEffectiveLevelId,
+} from './spatial-queries'
 
 // ============================================================================
 // Item Validators
 // ============================================================================
 
-export function validateAddItem(call: AddItemToolCall, _wallCache?: Map<string, import('@aedifex/core').WallNode[]>): ValidatedAddItem {
+export function validateAddItem(
+  call: AddItemToolCall,
+  _wallCache?: Map<string, import('@aedifex/core').WallNode[]>,
+): ValidatedAddItem {
   // Resolve effective level ID: explicit from tool call (validated), fallback to viewer selection.
   // This enables multi-level batch operations where the AI specifies target levels.
   const effectiveLevelId = resolveEffectiveLevelId(call.levelId)
@@ -36,7 +40,8 @@ export function validateAddItem(call: AddItemToolCall, _wallCache?: Map<string, 
       status: 'invalid',
       position: call.position ?? [0, 0, 0],
       rotation: [0, call.rotationY ?? 0, 0],
-      errorReason: 'No level exists in the scene. Use add_level to create a floor before placing items.',
+      errorReason:
+        'No level exists in the scene. Use add_level to create a floor before placing items.',
     }
   }
 
@@ -130,12 +135,7 @@ export function validateAddItem(call: AddItemToolCall, _wallCache?: Map<string, 
 
       if (!canPlace.valid && canPlace.conflictIds.length > 0) {
         // Try to auto-offset the position
-        const adjusted = tryAutoOffset(
-          position,
-          asset.dimensions ?? [1, 1, 1],
-          rotation,
-          levelId,
-        )
+        const adjusted = tryAutoOffset(position, asset.dimensions ?? [1, 1, 1], rotation, levelId)
 
         if (adjusted) {
           position = adjusted
@@ -237,7 +237,12 @@ export function validateAddItem(call: AddItemToolCall, _wallCache?: Map<string, 
 
       // Wall collision check — prevents item from overlapping with wall geometry.
       // Works for both indoor (pushed inward) and outdoor (pushed outward) items.
-      const wallCollision = checkWallCollision(position, asset.dimensions ?? [1, 1, 1], rotation, levelId)
+      const wallCollision = checkWallCollision(
+        position,
+        asset.dimensions ?? [1, 1, 1],
+        rotation,
+        levelId,
+      )
       if (wallCollision === 'no-space') {
         return {
           type: 'add_item',
@@ -284,7 +289,8 @@ export function validateAddItem(call: AddItemToolCall, _wallCache?: Map<string, 
             )
           if (reAdjusted && stillInside) {
             position = reAdjusted
-            adjustmentReason = `${adjustmentReason ?? ''} Position re-adjusted to avoid collision after boundary correction.`.trim()
+            adjustmentReason =
+              `${adjustmentReason ?? ''} Position re-adjusted to avoid collision after boundary correction.`.trim()
           } else {
             return {
               type: 'add_item',
@@ -341,7 +347,10 @@ export function validateRemoveItem(call: RemoveItemToolCall): ValidatedRemoveIte
   }
 }
 
-export function validateMoveItem(call: MoveItemToolCall, _wallCache?: Map<string, import('@aedifex/core').WallNode[]>): ValidatedMoveItem {
+export function validateMoveItem(
+  call: MoveItemToolCall,
+  _wallCache?: Map<string, import('@aedifex/core').WallNode[]>,
+): ValidatedMoveItem {
   // Resolve effective level ID: explicit from tool call (validated), fallback to viewer selection.
   const effectiveMoveLevel = resolveEffectiveLevelId(call.levelId)
   const { nodes } = useScene.getState()
@@ -386,13 +395,9 @@ export function validateMoveItem(call: MoveItemToolCall, _wallCache?: Map<string
       )
 
       if (!canPlace.valid) {
-        const adjusted = tryAutoOffset(
-          position,
-          node.asset.dimensions,
-          rotation,
-          levelId,
-          [node.id],
-        )
+        const adjusted = tryAutoOffset(position, node.asset.dimensions, rotation, levelId, [
+          node.id,
+        ])
 
         if (adjusted) {
           position = adjusted
@@ -483,13 +488,9 @@ export function validateMoveItem(call: MoveItemToolCall, _wallCache?: Map<string
           [node.id],
         )
         if (!postMoveCheck.valid && postMoveCheck.conflictIds.length > 0) {
-          const reAdjusted = tryAutoOffset(
-            position,
-            node.asset.dimensions,
-            rotation,
-            levelId,
-            [node.id],
-          )
+          const reAdjusted = tryAutoOffset(position, node.asset.dimensions, rotation, levelId, [
+            node.id,
+          ])
           const stillInside =
             reAdjusted &&
             !checkZoneBoundary(
@@ -501,7 +502,8 @@ export function validateMoveItem(call: MoveItemToolCall, _wallCache?: Map<string
             )
           if (reAdjusted && stillInside) {
             position = reAdjusted
-            adjustmentReason = `${adjustmentReason ?? ''} Position re-adjusted to avoid collision after boundary correction.`.trim()
+            adjustmentReason =
+              `${adjustmentReason ?? ''} Position re-adjusted to avoid collision after boundary correction.`.trim()
           } else {
             return {
               type: 'move_item',
@@ -536,10 +538,28 @@ export function validateMoveItem(call: MoveItemToolCall, _wallCache?: Map<string
  * ignores, so those calls must be rejected rather than falsely confirmed.
  */
 const MATERIAL_CAPABLE_NODE_TYPES = new Set([
-  'wall', 'ceiling', 'slab', 'roof', 'roof-segment', 'stair', 'stair-segment',
-  'fence', 'column', 'elevator', 'shelf', 'gutter', 'downspout', 'chimney',
-  'dormer', 'skylight', 'cupola', 'solar-panel', 'box-vent', 'ridge-vent',
-  'eyebrow-vent', 'turbine-vent',
+  'wall',
+  'ceiling',
+  'slab',
+  'roof',
+  'roof-segment',
+  'stair',
+  'stair-segment',
+  'fence',
+  'column',
+  'elevator',
+  'shelf',
+  'gutter',
+  'downspout',
+  'chimney',
+  'dormer',
+  'skylight',
+  'cupola',
+  'solar-panel',
+  'box-vent',
+  'ridge-vent',
+  'eyebrow-vent',
+  'turbine-vent',
 ])
 
 export function validateUpdateMaterial(call: UpdateMaterialToolCall): ValidatedUpdateMaterial {
@@ -557,9 +577,10 @@ export function validateUpdateMaterial(call: UpdateMaterialToolCall): ValidatedU
   }
 
   if (!MATERIAL_CAPABLE_NODE_TYPES.has(node.type)) {
-    const hint = node.type === 'item'
-      ? 'Furniture items use fixed 3D-model materials and cannot be recolored. Tell the user that changing furniture colors is not supported.'
-      : `Nodes of type "${node.type}" have no material slot.`
+    const hint =
+      node.type === 'item'
+        ? 'Furniture items use fixed 3D-model materials and cannot be recolored. Tell the user that changing furniture colors is not supported.'
+        : `Nodes of type "${node.type}" have no material slot.`
     return {
       type: 'update_material',
       status: 'invalid',
@@ -593,14 +614,29 @@ export function validateUpdateItem(call: UpdateItemToolCall): ValidatedUpdateIte
   const node = nodes[call.nodeId as AnyNodeId]
 
   if (!node) {
-    return { type: 'update_item', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Item "${call.nodeId}" not found.` }
+    return {
+      type: 'update_item',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Item "${call.nodeId}" not found.`,
+    }
   }
   if (node.type !== 'item') {
-    return { type: 'update_item', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Node "${call.nodeId}" is a ${node.type}, not an item.` }
+    return {
+      type: 'update_item',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Node "${call.nodeId}" is a ${node.type}, not an item.`,
+    }
   }
 
   if (!call.scale) {
-    return { type: 'update_item', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: 'No properties to update. Provide scale.' }
+    return {
+      type: 'update_item',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: 'No properties to update. Provide scale.',
+    }
   }
 
   return {
@@ -633,8 +669,14 @@ export function findAlternativePositions(
 ): [number, number, number][] {
   // 8 directions: cardinal + diagonal (normalized diagonal distance)
   const directions: [number, number][] = [
-    [1, 0], [-1, 0], [0, 1], [0, -1],
-    [0.707, 0.707], [-0.707, 0.707], [0.707, -0.707], [-0.707, -0.707],
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+    [0.707, 0.707],
+    [-0.707, 0.707],
+    [0.707, -0.707],
+    [-0.707, -0.707],
   ]
   // Step sizes in meters — small increments first for closest valid spot
   const stepSizes = [0.5, 1.0, 1.5, 2.0, 3.0]
@@ -650,7 +692,10 @@ export function findAlternativePositions(
 
       // Check floor collision
       const floorCheck = spatialGridManager.canPlaceOnFloor(
-        levelId, candidate, dimensions, rotation,
+        levelId,
+        candidate,
+        dimensions,
+        rotation,
       )
       if (!floorCheck.valid) continue
 
@@ -684,7 +729,13 @@ export function tryAutoOffset(
   levelId: string,
   ignoreIds?: string[],
 ): [number, number, number] | null {
-  const result = spatialGridManager.canPlaceOnFloor(levelId, position, dimensions, rotation, ignoreIds)
+  const result = spatialGridManager.canPlaceOnFloor(
+    levelId,
+    position,
+    dimensions,
+    rotation,
+    ignoreIds,
+  )
   if (result.valid) return null // No collision
 
   const { nodes } = useScene.getState()
@@ -728,7 +779,13 @@ export function tryAutoOffset(
   ]
 
   // Verify the pushed position is valid
-  const verify = spatialGridManager.canPlaceOnFloor(levelId, candidate, dimensions, rotation, ignoreIds)
+  const verify = spatialGridManager.canPlaceOnFloor(
+    levelId,
+    candidate,
+    dimensions,
+    rotation,
+    ignoreIds,
+  )
   if (verify.valid) return candidate
 
   // Push didn't fully resolve — return null to indicate failure.
@@ -756,7 +813,12 @@ export function guessToolType(op: Record<string, unknown>): string {
   }
 
   // add_item: requires catalogSlug (string) and position (array)
-  if ('catalogSlug' in op && typeof op.catalogSlug === 'string' && 'position' in op && Array.isArray(op.position)) {
+  if (
+    'catalogSlug' in op &&
+    typeof op.catalogSlug === 'string' &&
+    'position' in op &&
+    Array.isArray(op.position)
+  ) {
     return 'add_item'
   }
 
@@ -767,23 +829,42 @@ export function guessToolType(op: Record<string, unknown>): string {
       return 'update_wall_material'
     }
     if ('role' in op && typeof op.role === 'string') {
-      if (op.role === 'top' || op.role === 'edge' || op.role === 'wall') return 'update_roof_material'
-      if (op.role === 'railing' || op.role === 'tread' || op.role === 'side') return 'update_stair_material'
+      if (op.role === 'top' || op.role === 'edge' || op.role === 'wall')
+        return 'update_roof_material'
+      if (op.role === 'railing' || op.role === 'tread' || op.role === 'side')
+        return 'update_stair_material'
     }
   }
 
   // update_material: requires nodeId + material (string or object)
-  if ('nodeId' in op && 'material' in op && typeof op.nodeId === 'string' && (typeof op.material === 'string' || typeof op.material === 'object')) {
+  if (
+    'nodeId' in op &&
+    'material' in op &&
+    typeof op.nodeId === 'string' &&
+    (typeof op.material === 'string' || typeof op.material === 'object')
+  ) {
     return 'update_material'
   }
 
   // move_item: requires nodeId + position + no material (to avoid confusion with update_material)
-  if ('nodeId' in op && 'position' in op && Array.isArray(op.position) && !('material' in op) && typeof op.nodeId === 'string') {
+  if (
+    'nodeId' in op &&
+    'position' in op &&
+    Array.isArray(op.position) &&
+    !('material' in op) &&
+    typeof op.nodeId === 'string'
+  ) {
     return 'move_item'
   }
 
   // remove_item / remove_node: requires nodeId only (no position, no material, no other fields)
-  if ('nodeId' in op && typeof op.nodeId === 'string' && !('position' in op) && !('material' in op) && !('catalogSlug' in op)) {
+  if (
+    'nodeId' in op &&
+    typeof op.nodeId === 'string' &&
+    !('position' in op) &&
+    !('material' in op) &&
+    !('catalogSlug' in op)
+  ) {
     return 'remove_item'
   }
 

@@ -25,25 +25,21 @@ import {
 } from '@aedifex/core'
 import {
   canDirectMoveNode,
-  preloadRegistryToolModules,
-  getSpatialPointerId,
-  spatialPointerInput,
   clipTerrainPatchToSite,
   commitStroke,
   createEditorApi,
   EDITOR_GRID_INPUT_NAME,
   getPlacementSurface,
+  getSpatialPointerId,
+  preloadRegistryToolModules,
   resolveFlattenTarget,
   sculptFieldForSite,
+  spatialPointerInput,
   terrainPointInsideSite,
   useEditor,
   useInteractionScope,
 } from '@aedifex/editor'
 import { useViewer } from '@aedifex/viewer'
-import { useXRWorkspace } from '../../../xr/wand/workspace-store'
-import { useXRPlayerMode } from '../../../xr/mode-switching/store/player-mode'
-import { shouldRecallWorkspaceForSelection } from './workspace-selection'
-import { rayHitsSpatialUI } from '../../../xr/spatial-ui'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useXR } from '@react-three/xr'
 import { type MutableRefObject, useCallback, useEffect, useMemo, useRef } from 'react'
@@ -53,12 +49,15 @@ import {
   Line,
   LineBasicMaterial,
   type Object3D,
-  type Ray,
   Plane,
   Quaternion,
+  type Ray,
   Raycaster,
   Vector3,
 } from 'three'
+import { useXRPlayerMode } from '../../../xr/mode-switching/store/player-mode'
+import { rayHitsSpatialUI } from '../../../xr/spatial-ui'
+import { useXRWorkspace } from '../../../xr/wand/workspace-store'
 import {
   didXRButtonPressStart,
   isXRCancelPressed,
@@ -70,8 +69,9 @@ import {
   shouldRouteXRMove,
   XRSelectReleaseGuard,
 } from './editor-input'
-import { xrPlacementSurfaceHit } from './roof-placement-hit'
 import { applyXRReferenceSpaceRayToWorld, setObjectFloorPlane } from './reference-space-ray'
+import { xrPlacementSurfaceHit } from './roof-placement-hit'
+import { shouldRecallWorkspaceForSelection } from './workspace-selection'
 
 type XRGridNativeEvent = {
   altKey: false
@@ -418,7 +418,10 @@ export function XREditorInputBridge() {
   const emitGridEvent = useCallback(
     (suffix: EventSuffix, frame: XRFrame, source: XRInputSource, buttons: number): boolean => {
       const editor = useEditor.getState()
-      const roofPlacement = suffix === 'move' && editor.mode === 'build' && !!editor.tool &&
+      const roofPlacement =
+        suffix === 'move' &&
+        editor.mode === 'build' &&
+        !!editor.tool &&
         !!nodeRegistry.get(editor.tool)?.capabilities?.roofAccessory
       const payload = createGridEvent(frame, source, buttons, roofPlacement)
       if (!payload) return false
@@ -445,7 +448,8 @@ export function XREditorInputBridge() {
           }
           // The independent XR grid event would clear the valid roof ghost and
           // replace it with a red preview at the floor-plane intersection.
-          if (surface.node.type === 'roof') emitter.emit('roof:move', { ...event, node: surface.node })
+          if (surface.node.type === 'roof')
+            emitter.emit('roof:move', { ...event, node: surface.node })
           else emitter.emit('gutter:move', { ...event, node: surface.node })
           return true
         }
@@ -542,7 +546,8 @@ export function XREditorInputBridge() {
     let active = true
     const onNodePointerDown = (event: NodeEvent) => {
       if (!isXRNodePointer(event)) return
-      if (useXRPlayerMode.getState().entryRequested || useXRPlayerMode.getState().inputLocked) return
+      if (useXRPlayerMode.getState().entryRequested || useXRPlayerMode.getState().inputLocked)
+        return
       if (useEditor.getState().mode !== 'select') return
       if (useInteractionScope.getState().scope.kind !== 'idle') return
 
@@ -566,12 +571,16 @@ export function XREditorInputBridge() {
       // The resolved selection intent excludes UI/property edits and handles
       // selection proxies (for example, a clicked child selecting its parent).
       queueMicrotask(() => {
-        if (!active || !shouldRecallWorkspaceForSelection(
-          node.id,
-          useViewer.getState().selection.selectedIds,
-          useEditor.getState().mode,
-          useInteractionScope.getState().scope.kind,
-        )) return
+        if (
+          !active ||
+          !shouldRecallWorkspaceForSelection(
+            node.id,
+            useViewer.getState().selection.selectedIds,
+            useEditor.getState().mode,
+            useInteractionScope.getState().scope.kind,
+          )
+        )
+          return
         useXRWorkspace.getState().recall('selection')
       })
     }

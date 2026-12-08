@@ -369,13 +369,17 @@ The user can save a finished room (zone) as a personal preset and insert it agai
  * - Bare "---" horizontal rules used to delimit new prompt blocks
  */
 export function sanitizePromptInjection(text: string): string {
-  return text
-    // Strip leading ## / ### headings (would create fake prompt sections)
-    .replace(/^#{1,6}\s+/gm, '')
-    // Strip SYSTEM: / INSTRUCTIONS: / ASSISTANT: / USER: at line start (case-insensitive)
-    .replace(/^(SYSTEM|INSTRUCTIONS|ASSISTANT|USER)\s*:/gim, (match) => match.replace(':', '(colon)'))
-    // Strip bare horizontal rules used as section delimiters
-    .replace(/^---+\s*$/gm, '')
+  return (
+    text
+      // Strip leading ## / ### headings (would create fake prompt sections)
+      .replace(/^#{1,6}\s+/gm, '')
+      // Strip SYSTEM: / INSTRUCTIONS: / ASSISTANT: / USER: at line start (case-insensitive)
+      .replace(/^(SYSTEM|INSTRUCTIONS|ASSISTANT|USER)\s*:/gim, (match) =>
+        match.replace(':', '(colon)'),
+      )
+      // Strip bare horizontal rules used as section delimiters
+      .replace(/^---+\s*$/gm, '')
+  )
 }
 
 export function buildSystemPrompt(

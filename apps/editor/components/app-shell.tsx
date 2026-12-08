@@ -35,13 +35,7 @@ export function AedifexLogo({ className }: { className?: string }) {
 
 export function AedifexMark({ className }: { className?: string }) {
   return (
-    <Image
-      alt=""
-      className={cn('h-5 w-5', className)}
-      height={20}
-      src="/logo-200.png"
-      width={20}
-    />
+    <Image alt="" className={cn('h-5 w-5', className)} height={20} src="/logo-200.png" width={20} />
   )
 }
 

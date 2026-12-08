@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { AnyNode, DoorNode, ImportedMeshNode, SlabNode, WallNode } from '@aedifex/core'
-import { convertIfcToAedifex, type AedifexSceneGraph } from '../src'
+import { type AedifexSceneGraph, convertIfcToAedifex } from '../src'
 
 // Pascal is Y-up and right-handed; IFC is Z-up and right-handed. Seen from
 // above, IFC north (+Y) is Pascal -Z, so an IFC plan point (X, Y) is the

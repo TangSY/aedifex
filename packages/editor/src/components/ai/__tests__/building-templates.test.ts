@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { findTemplate } from '../building-templates'
 import { generateExecutionPlan } from '../ai-planner'
+import { findTemplate } from '../building-templates'
 
-const apartmentRequest = 'Design a 2-bedroom apartment of about 80 square meters: 2 bedrooms, 1 living room, 1 kitchen, 1 bathroom, with walls, doors and windows, and furnish each room appropriately.'
+const apartmentRequest =
+  'Design a 2-bedroom apartment of about 80 square meters: 2 bedrooms, 1 living room, 1 kitchen, 1 bathroom, with walls, doors and windows, and furnish each room appropriately.'
 
 describe('building template matching', () => {
   it('matches the reported English request to the two-bedroom layout and staged plan', () => {
@@ -30,7 +31,9 @@ describe('building template matching', () => {
     ['TWO BEDROOM', 'two-bedroom-apartment'],
     ['2‑bedroom', 'two-bedroom-apartment'],
   ])('recognizes %s before generic room words', (description, id) => {
-    expect(findTemplate(`Design a ${description} apartment with a living room and bathroom`)?.id).toBe(id)
+    expect(
+      findTemplate(`Design a ${description} apartment with a living room and bathroom`)?.id,
+    ).toBe(id)
   })
 
   it.each([
@@ -44,13 +47,19 @@ describe('building template matching', () => {
     expect(findTemplate(request)?.id).toBe(id)
   })
 
-  it.each(['bedroom', 'bathroom', 'mushroom', 'classroom', 'officeholder'])('does not match a substring inside %s', request => {
-    expect(findTemplate(request)).toBeNull()
-  })
+  it.each(['bedroom', 'bathroom', 'mushroom', 'classroom', 'officeholder'])(
+    'does not match a substring inside %s',
+    (request) => {
+      expect(findTemplate(request)).toBeNull()
+    },
+  )
 
-  it.each(['3-bedroom', '21-bedroom', 'three bedroom'])('leaves unsupported %s apartments to generic planning', description => {
-    expect(findTemplate(`Design a ${description} apartment with a living room`)).toBeNull()
-  })
+  it.each(['3-bedroom', '21-bedroom', 'three bedroom'])(
+    'leaves unsupported %s apartments to generic planning',
+    (description) => {
+      expect(findTemplate(`Design a ${description} apartment with a living room`)).toBeNull()
+    },
+  )
 
   it.each([
     ['two-bedroom-apartment', 'two-bedroom-apartment'],

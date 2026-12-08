@@ -1,17 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  BoxGeometry,
-  DoubleSide,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  Vector3,
-} from 'three'
+import { BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
-import {
-  findStandingDestination,
-  standingOriginPose,
-} from './standing-destination'
+import { findStandingDestination, standingOriginPose } from './standing-destination'
 
 function box(x: number, y: number, z: number, position = new Vector3()) {
   const mesh = new Mesh(new BoxGeometry(x, y, z), new MeshBasicMaterial())
@@ -19,11 +9,7 @@ function box(x: number, y: number, z: number, position = new Vector3()) {
   return mesh
 }
 
-const query = (
-  floors: Mesh[],
-  obstacles: Mesh[] = [],
-  fallbacks: Vector3[] = [],
-) =>
+const query = (floors: Mesh[], obstacles: Mesh[] = [], fallbacks: Vector3[] = []) =>
   findStandingDestination({
     aimOrigin: new Vector3(0, 10, 0),
     aimDirection: new Vector3(0, -1, 0),
@@ -48,7 +34,11 @@ describe('standing destination foundation', () => {
     const obstacle = box(8, 8, 8)
     obstacle.material.side = DoubleSide
     for (const withBvh of [false, true]) {
-      if (withBvh) Object.defineProperty(obstacle.geometry, 'boundsTree', { value: new MeshBVH(obstacle.geometry), configurable: true })
+      if (withBvh)
+        Object.defineProperty(obstacle.geometry, 'boundsTree', {
+          value: new MeshBVH(obstacle.geometry),
+          configurable: true,
+        })
       expect(
         findStandingDestination({
           floors: [floor],
@@ -79,20 +69,14 @@ describe('standing destination foundation', () => {
   test('rejects low ceilings, occupied body space and unsupported edges', () => {
     const floor = box(6, 0.2, 6, new Vector3(0, -0.1, 0))
     expect(query([floor], [box(2, 0.2, 2, new Vector3(0, 1.6, 0))])).toBeNull()
-    expect(
-      query([floor], [box(0.3, 1, 0.3, new Vector3(0, 0.6, 0))]),
-    ).toBeNull()
+    expect(query([floor], [box(0.3, 1, 0.3, new Vector3(0, 0.6, 0))])).toBeNull()
     expect(query([box(0.3, 0.2, 0.3)])).toBeNull()
   })
 
   test('uses only revalidated explicit fallbacks', () => {
     const floor = box(6, 0.2, 6, new Vector3(0, -0.1, 0))
     const obstacle = box(0.5, 1, 0.5, new Vector3(0, 0.5, 0))
-    const result = query(
-      [floor],
-      [obstacle],
-      [new Vector3(0, 0, 0), new Vector3(2, 0, 0)],
-    )
+    const result = query([floor], [obstacle], [new Vector3(0, 0, 0), new Vector3(2, 0, 0)])
     expect(result?.source).toBe('fallback')
     expect(result?.point.x).toBeCloseTo(2)
     expect(result?.point.y).toBeCloseTo(0)

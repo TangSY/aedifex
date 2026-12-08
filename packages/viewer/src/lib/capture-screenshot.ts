@@ -141,11 +141,7 @@ export async function captureScreenshot(
     )
 
     return await new Promise((resolve) => {
-      canvas.toBlob(
-        (blob) => resolve(blob ? URL.createObjectURL(blob) : null),
-        'image/jpeg',
-        0.8,
-      )
+      canvas.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : null), 'image/jpeg', 0.8)
     })
   } catch {
     return null

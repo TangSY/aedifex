@@ -1,7 +1,7 @@
 import type { XRWandAdapter } from '../../../xr/wand'
 import type { AedifexXRWandBindings } from './bindings'
-import { useAedifexXRWandItemsPanelModel } from './models/items-model'
 import { useAedifexXRWandBuildModel } from './models/build-model'
+import { useAedifexXRWandItemsPanelModel } from './models/items-model'
 import { useAedifexXRWandPaintModel } from './models/paint-model'
 import { useAedifexXRWandSettingsModel } from './models/settings-model'
 

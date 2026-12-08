@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { type AnyNode, registerNode } from '@aedifex/core'
-import { placementNoticeOf, previewPlacementNoticeOf, transientDraftId } from './use-placement-notice'
+import {
+  placementNoticeOf,
+  previewPlacementNoticeOf,
+  transientDraftId,
+} from './use-placement-notice'
 
 // The editor asks a node's definition for its placement notice; it names no kind.
 function registerKind(placementNotice?: unknown): string {

@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { addObjectTool } from '../agent-tools/add-object'
 import { isAgentRefusal, refuse } from '../agent-tools/refusal'
 import { CATALOG_SOURCE } from '../agent-tools/sources'
-import { metadataRecord } from '../utils/metadata-record'
 import { artifactUrl } from '../lib/artifact-store'
 import {
   isScriptedNode,
@@ -26,6 +25,7 @@ import {
   type SlabNode,
   type WallFace,
 } from '../schema'
+import { metadataRecord } from '../utils/metadata-record'
 import { achievedChanges } from './achieved'
 import { targetLevel } from './level-target'
 import { roofLevelRefusal } from './roof-writes'

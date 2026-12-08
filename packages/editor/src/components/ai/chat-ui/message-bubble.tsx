@@ -1,14 +1,14 @@
 'use client'
 
 import { Bot } from 'lucide-react'
-import { AIMarkdown } from '../ai-markdown'
 import { memo } from 'react'
 import { cn } from '../../../lib/utils'
 import { useAIChat } from '../ai-chat-store'
+import { AIMarkdown } from '../ai-markdown'
+import { buildPlacementOptionMessage } from '../placement-option-message'
 import type { ChatMessage } from '../types'
 import { BeforeAfterComparison, OperationSummary } from './operation-cards'
 import { PlacementProposalCards } from './proposal-cards'
-import { buildPlacementOptionMessage } from '../placement-option-message'
 
 // ============================================================================
 // Message Bubble
@@ -29,7 +29,14 @@ export const MessageBubble = memo(function MessageBubble({ message }: { message:
   const hasScreenshots = message.screenshotBefore && message.screenshotAfter
 
   // Skip rendering truly empty assistant bubbles (no content, no tool calls, nothing)
-  if (!isUser && !hasContent && !hasOperations && !hasProposal && !showAskUserHistory && !hasScreenshots) {
+  if (
+    !isUser &&
+    !hasContent &&
+    !hasOperations &&
+    !hasProposal &&
+    !showAskUserHistory &&
+    !hasScreenshots
+  ) {
     return null
   }
 
@@ -54,7 +61,12 @@ export const MessageBubble = memo(function MessageBubble({ message }: { message:
 
         {/* ask_user question preserved in message history (read-only, already answered) */}
         {showAskUserHistory && (
-          <div className={cn('rounded-lg border border-yellow-500/20 bg-yellow-500/5 px-3 py-2', hasContent && 'mt-2')}>
+          <div
+            className={cn(
+              'rounded-lg border border-yellow-500/20 bg-yellow-500/5 px-3 py-2',
+              hasContent && 'mt-2',
+            )}
+          >
             <p className="font-barlow text-sm">{askUserCall.question}</p>
             {askUserCall.suggestions && askUserCall.suggestions.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -75,18 +87,18 @@ export const MessageBubble = memo(function MessageBubble({ message }: { message:
         {hasProposal &&
           message.operationStatus !== 'confirmed' &&
           message.operationStatus !== 'rejected' && (
-          <PlacementProposalCards
-            message={message}
-            onSelectOption={(option) => {
-              // Explicit, non-destructive instruction. Without exact parameters
-              // and a clear "do not remove" guard, the LLM may regenerate the
-              // whole layout — which previously caused all existing furniture
-              // to be cleared (Bug 1, QA report 2026-04-30).
-              const text = buildPlacementOptionMessage(option)
-              window.dispatchEvent(new CustomEvent('ai-select-option', { detail: text }))
-            }}
-          />
-        )}
+            <PlacementProposalCards
+              message={message}
+              onSelectOption={(option) => {
+                // Explicit, non-destructive instruction. Without exact parameters
+                // and a clear "do not remove" guard, the LLM may regenerate the
+                // whole layout — which previously caused all existing furniture
+                // to be cleared (Bug 1, QA report 2026-04-30).
+                const text = buildPlacementOptionMessage(option)
+                window.dispatchEvent(new CustomEvent('ai-select-option', { detail: text }))
+              }}
+            />
+          )}
 
         {/* Operation summary */}
         {message.operations && message.operations.length > 0 && (

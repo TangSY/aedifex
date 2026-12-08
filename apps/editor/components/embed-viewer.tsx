@@ -136,13 +136,7 @@ export function EmbedViewer({ id, name, graph, chrome = true }: EmbedViewerProps
           rel="noopener"
           target="_blank"
         >
-          <Image
-            alt=""
-            className="h-3.5 w-3.5"
-            height={14}
-            src="/logo-200.png"
-            width={14}
-          />
+          <Image alt="" className="h-3.5 w-3.5" height={14} src="/logo-200.png" width={14} />
           Made with Aedifex
         </a>
       )}

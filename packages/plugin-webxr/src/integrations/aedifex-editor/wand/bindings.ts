@@ -1,6 +1,5 @@
 import type { RoofType } from '@aedifex/core'
-import type { FloorplanMode } from '@aedifex/editor'
-import type { PanelToolOption } from '@aedifex/editor'
+import type { FloorplanMode, PanelToolOption } from '@aedifex/editor'
 import type { XRWandBuildModel } from '../../../xr/wand/adapter'
 
 export type AedifexXRBuildType = {

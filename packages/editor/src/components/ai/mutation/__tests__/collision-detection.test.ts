@@ -19,8 +19,7 @@ vi.mock('@aedifex/core', () => ({
       const zi = polygon[i]![1]
       const xj = polygon[j]![0]
       const zj = polygon[j]![1]
-      const intersect = (zi > pz) !== (zj > pz)
-        && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi
+      const intersect = zi > pz !== zj > pz && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi
       if (intersect) inside = !inside
     }
     return inside
@@ -34,13 +33,13 @@ vi.mock('@aedifex/viewer', () => ({
 }))
 
 import {
+  checkWallCollision,
+  checkZoneBoundary,
   computeCollinearOverlap,
   getItemAABB,
   getItemCorners,
   obbOverlap,
   wallsCrossThrough,
-  checkZoneBoundary,
-  checkWallCollision,
 } from '../collision-detection'
 
 beforeEach(() => {

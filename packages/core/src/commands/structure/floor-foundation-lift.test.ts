@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from 'bun:test'
-import { GROUND_SUPPORT_ID } from '../../lib/support-host'
 import { floorConstructionLift, liftedManualSlab } from '../../lib/floor-construction-lift'
 import { automaticFloorHeight } from '../../lib/floor-foundation-datum'
 import { expandFloorIntentChanges, floorIntentConflicts } from '../../lib/floor-intent-changes'
 import { wallSupportForNodes } from '../../lib/opening-floor-datum'
+import { GROUND_SUPPORT_ID } from '../../lib/support-host'
 import {
   type AnyNode,
   BuildingNode,

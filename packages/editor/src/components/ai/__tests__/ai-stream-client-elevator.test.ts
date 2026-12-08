@@ -11,9 +11,9 @@
  * The first test in this file FAILS today and pins the bug. See notes[] in the
  * batch report for the fix (add an `add_elevator` case to parseToolCall).
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { streamChat } from '../ai-stream-client'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StreamCallbacks } from '../ai-stream-client'
+import { streamChat } from '../ai-stream-client'
 
 // ============================================================================
 // Helpers — keep the SSE plumbing minimal & reusable.
@@ -54,9 +54,15 @@ function makeCallbacks(): StreamCallbacks & {
   const errors: string[] = []
   return {
     onTextChunk: vi.fn(),
-    onToolCall: vi.fn((tc) => { toolCalls.push(tc) }),
-    onComplete: vi.fn((fullText, tcs, ids) => { completes.push({ fullText, tcs, ids }) }),
-    onError: vi.fn((e) => { errors.push(e) }),
+    onToolCall: vi.fn((tc) => {
+      toolCalls.push(tc)
+    }),
+    onComplete: vi.fn((fullText, tcs, ids) => {
+      completes.push({ fullText, tcs, ids })
+    }),
+    onError: vi.fn((e) => {
+      errors.push(e)
+    }),
     toolCalls,
     completes,
     errors,

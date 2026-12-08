@@ -7,18 +7,14 @@ import { DoubleSide, type Group, Vector3 } from 'three'
 import { useWebXRSceneLayers } from '../layers'
 import { useXRPlayerMode } from '../mode-switching/store/player-mode'
 import { SpatialButton } from './spatial-controls'
-import { SpatialText } from './spatial-text'
 import { SpatialLine } from './spatial-line'
+import { SpatialText } from './spatial-text'
 import { XR_WAND_THEME } from './theme'
-import {
-  WRIST_BAND,
-  WRIST_BAND_EDGES,
-  WRIST_BAND_TILES,
-} from './wrist-band-layout'
 import { useXRWorkspace } from './workspace-store'
+import { WRIST_BAND, WRIST_BAND_EDGES, WRIST_BAND_TILES } from './wrist-band-layout'
 import {
-  createWristWatchPose,
   createControllerWatchPose,
+  createWristWatchPose,
   watchFaceVisible,
   watchPointerAllowed,
   wristModeAction,
@@ -45,10 +41,7 @@ export function WorkspaceHandShortcut() {
   const [faceVisible, setFaceVisible] = useState(false)
   const pose = useMemo(createWristWatchPose, [])
   const controllerPose = useMemo(createControllerWatchPose, [])
-  const points = useMemo(
-    () => Array.from({ length: 4 }, () => new Vector3()),
-    [],
-  )
+  const points = useMemo(() => Array.from({ length: 4 }, () => new Vector3()), [])
   const wrist = hand?.inputSource.hand?.get('wrist')
   const index = hand?.inputSource.hand?.get('index-finger-metacarpal')
   const pinky = hand?.inputSource.hand?.get('pinky-finger-metacarpal')
@@ -63,9 +56,7 @@ export function WorkspaceHandShortcut() {
         : null
     const joints =
       viewerPose && wrist && index && pinky
-        ? [wrist, index, pinky].map((joint) =>
-            frame!.getJointPose?.(joint, referenceSpace!),
-          )
+        ? [wrist, index, pinky].map((joint) => frame!.getJointPose?.(joint, referenceSpace!))
         : []
     // Head and joints share one reference frame, unaffected by renderer camera reparenting.
     if (viewerPose && joints.length === 3 && joints.every(Boolean)) {
@@ -117,19 +108,10 @@ export function WorkspaceHandShortcut() {
           pointerEvents="none"
         >
           <cylinderGeometry args={[1, 1, WRIST_BAND.width, 64, 1, true]} />
-          <meshBasicMaterial
-            color={XR_WAND_THEME.panel}
-            side={DoubleSide}
-            toneMapped={false}
-          />
+          <meshBasicMaterial color={XR_WAND_THEME.panel} side={DoubleSide} toneMapped={false} />
         </mesh>
         {WRIST_BAND_EDGES.map((edge, i) => (
-          <SpatialLine
-            key={i}
-            points={edge}
-            color={XR_WAND_THEME.muted}
-            opacity={0.65}
-          />
+          <SpatialLine key={i} points={edge} color={XR_WAND_THEME.muted} opacity={0.65} />
         ))}
         <group
           ref={screen}
@@ -148,7 +130,14 @@ export function WorkspaceHandShortcut() {
               },
               {
                 name: 'xr-wrist-mode-switch',
-                label: mode === 'god' ? (entryRequested ? (entryPlaced ? 'Enter\nWalk' : 'Place\ntarget') : 'Enter\nWalk') : 'God\nmode',
+                label:
+                  mode === 'god'
+                    ? entryRequested
+                      ? entryPlaced
+                        ? 'Enter\nWalk'
+                        : 'Place\ntarget'
+                      : 'Enter\nWalk'
+                    : 'God\nmode',
                 run: () => useXRPlayerMode.getState().setMode(action.target),
               },
               {

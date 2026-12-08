@@ -64,9 +64,7 @@ test('large or invalid deltas cannot skip the fade and black frame', () => {
 
 test('grips, triggers, mode buttons and sticks must return to neutral', () => {
   expect(isGamepadNeutral({ axes: [null, null, 0, 0], buttons: [] })).toBe(true)
-  expect(isGamepadNeutral({ axes: [null, null, 0.5, 0], buttons: [] })).toBe(
-    false,
-  )
+  expect(isGamepadNeutral({ axes: [null, null, 0.5, 0], buttons: [] })).toBe(false)
   expect(isGamepadNeutral({ axes: [Number.NaN], buttons: [] })).toBe(false)
   expect(isGamepadNeutral(undefined)).toBe(true)
   expect(

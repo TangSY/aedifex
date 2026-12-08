@@ -1,9 +1,4 @@
-export type TransitionPhase =
-  | 'idle'
-  | 'fade-out'
-  | 'black'
-  | 'fade-in'
-  | 'rearm'
+export type TransitionPhase = 'idle' | 'fade-out' | 'black' | 'fade-in' | 'rearm'
 export const TRANSITION_FADE_SECONDS = 0.18
 export const TRANSITION_NEUTRAL_SECONDS = 0.15
 
@@ -30,12 +25,7 @@ export function createModeTransition() {
       opacity = 0
       neutralTime = 0
     },
-    advance(
-      delta: number,
-      tracked: boolean,
-      neutral: boolean,
-      commit: () => void,
-    ) {
+    advance(delta: number, tracked: boolean, neutral: boolean, commit: () => void) {
       const dt = Math.min(0.05, Math.max(0, Number.isFinite(delta) ? delta : 0))
       if (!tracked) {
         neutralTime = 0

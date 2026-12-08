@@ -1,15 +1,15 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChatMessageInput, ChatRequestBody } from '../contracts/chat-request'
 import type {
   AIRuntime,
-  ChatTransport,
+  AITelemetry,
   CatalogProvider,
   ChatPersistence,
-  AITelemetry,
-  StreamCallbacks,
+  ChatTransport,
   LoopExitReason,
+  StreamCallbacks,
 } from '../contracts/runtime'
 import type { AIToolCall } from '../types'
-import type { ChatMessageInput, ChatRequestBody } from '../contracts/chat-request'
 
 // ============================================================================
 // Module-level mocks (must be declared BEFORE importing the module under test)
@@ -21,7 +21,11 @@ import type { ChatMessageInput, ChatRequestBody } from '../contracts/chat-reques
 // ============================================================================
 
 const mockNodes: Record<string, unknown> = {}
-const mockSelection = { levelId: 'level_1', zoneId: null as string | null, selectedIds: [] as string[] }
+const mockSelection = {
+  levelId: 'level_1',
+  zoneId: null as string | null,
+  selectedIds: [] as string[],
+}
 
 vi.mock('@aedifex/viewer', () => ({
   captureScreenshot: vi.fn(async () => 'data:image/png;base64,fake'),
@@ -61,8 +65,17 @@ vi.mock('../ai-shared-agent-executor', () => ({
   isSharedAgentToolCall: (call: AIToolCall) => 'sharedInput' in call,
   isSharedAgentMutation: (name: string) => name !== 'list_levels',
   executeSharedAgentToolCalls: vi.fn(async () => ({
-    toolName: 'list_levels', success: true, summary: 'Levels read',
-    details: { validCount: 1, invalidCount: 0, adjustedCount: 0, errors: [], adjustments: [], results: [] },
+    toolName: 'list_levels',
+    success: true,
+    summary: 'Levels read',
+    details: {
+      validCount: 1,
+      invalidCount: 0,
+      adjustedCount: 0,
+      errors: [],
+      adjustments: [],
+      results: [],
+    },
   })),
 }))
 
@@ -70,14 +83,19 @@ vi.mock('../ai-shared-agent-executor', () => ({
 // Imports — done after vi.mock declarations
 // ============================================================================
 
-import { runAgentLoop, abortActiveLoop, canRetryLastAgentRun, retryLastAgentRun } from '../ai-agent-loop'
 import { captureScreenshot } from '@aedifex/viewer'
-import { isGhostPreviewActive } from '../ai-preview-manager'
-import { validateAllToolCalls } from '../ai-mutation-executor'
-import { executeSharedAgentToolCalls } from '../ai-shared-agent-executor'
-import { setAIRuntime, resetAIRuntimeForTesting } from '../runtime'
+import {
+  abortActiveLoop,
+  canRetryLastAgentRun,
+  retryLastAgentRun,
+  runAgentLoop,
+} from '../ai-agent-loop'
 import { useAIChat } from '../ai-chat-store'
+import { validateAllToolCalls } from '../ai-mutation-executor'
+import { isGhostPreviewActive } from '../ai-preview-manager'
 import { invalidateSceneCache } from '../ai-scene-serializer'
+import { executeSharedAgentToolCalls } from '../ai-shared-agent-executor'
+import { resetAIRuntimeForTesting, setAIRuntime } from '../runtime'
 
 // ============================================================================
 // Test runtime — replaceable transport + telemetry
@@ -130,7 +148,10 @@ class FakeChatTransport implements ChatTransport {
     )
   }
 
-  async summarize(_messages: Pick<ChatMessageInput, 'role' | 'content'>[], _signal: AbortSignal): Promise<{ summary: string } | null> {
+  async summarize(
+    _messages: Pick<ChatMessageInput, 'role' | 'content'>[],
+    _signal: AbortSignal,
+  ): Promise<{ summary: string } | null> {
     return { summary: 'compressed' }
   }
 }
@@ -322,7 +343,7 @@ it('counts estimated prompt tokens when the provider does not report usage', asy
 
 it.each(['iteration-cap', 'budget'] as const)(
   'prevents restarting a full turn after a tool call reaches the %s',
-  async reason => {
+  async (reason) => {
     fakeRuntime.agentLimits = reason === 'budget' ? { maxTokens: 1 } : { maxIterations: 1 }
     setBuildingWithLevels(1)
     vi.mocked(executeSharedAgentToolCalls).mockClear()
@@ -381,8 +402,16 @@ describe('runAgentLoop — multi-level vertical-connection reminder', () => {
     setBuildingWithLevels(2, { stairs: 0, elevators: 0 })
 
     fakeTransport.setReplies([
-      { text: 'Done.', toolCalls: [], usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 } },
-      { text: 'OK, user wants disconnected levels.', toolCalls: [], usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 } },
+      {
+        text: 'Done.',
+        toolCalls: [],
+        usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
+      },
+      {
+        text: 'OK, user wants disconnected levels.',
+        toolCalls: [],
+        usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
+      },
     ])
 
     await runAgentLoop({ userMessage: 'build something', catalogSummary: '' })
@@ -438,7 +467,9 @@ describe('runAgentLoop — exit reasons + telemetry', () => {
     await runAgentLoop({ userMessage: 'go', catalogSummary: '' })
     expect(canRetryLastAgentRun()).toBe(false)
 
-    fakeTransport.setReplies([{ text: '', toolCalls: [], error: { message: 'Rejected before generation' } }])
+    fakeTransport.setReplies([
+      { text: '', toolCalls: [], error: { message: 'Rejected before generation' } },
+    ])
     await runAgentLoop({ userMessage: 'go', catalogSummary: '' })
     expect(canRetryLastAgentRun()).toBe(true)
     abortActiveLoop()
@@ -447,7 +478,13 @@ describe('runAgentLoop — exit reasons + telemetry', () => {
 
   it('disables full-turn retry when the transport reports an uncertain result', async () => {
     setBuildingWithLevels(1)
-    fakeTransport.setReplies([{ text: '', toolCalls: [], error: { message: 'Unknown result', metadata: { retryUnsafe: true } } }])
+    fakeTransport.setReplies([
+      {
+        text: '',
+        toolCalls: [],
+        error: { message: 'Unknown result', metadata: { retryUnsafe: true } },
+      },
+    ])
     await runAgentLoop({ userMessage: 'go', catalogSummary: '' })
     expect(canRetryLastAgentRun()).toBe(false)
   })
@@ -510,10 +547,18 @@ describe('abortActiveLoop', () => {
   it('settles a project cleanup during streaming and ignores callbacks from the previous project', async () => {
     setBuildingWithLevels(1)
     let previousCallbacks!: StreamCallbacks
-    const stream = vi.spyOn(fakeTransport, 'streamChat').mockImplementationOnce(async (_request, callbacks, signal) => {
-      previousCallbacks = callbacks
-      await new Promise<void>((_resolve, reject) => signal.addEventListener('abort', () => reject(new DOMException('Project changed', 'AbortError')), { once: true }))
-    })
+    const stream = vi
+      .spyOn(fakeTransport, 'streamChat')
+      .mockImplementationOnce(async (_request, callbacks, signal) => {
+        previousCallbacks = callbacks
+        await new Promise<void>((_resolve, reject) =>
+          signal.addEventListener(
+            'abort',
+            () => reject(new DOMException('Project changed', 'AbortError')),
+            { once: true },
+          ),
+        )
+      })
     const run = runAgentLoop({ userMessage: 'Build in the first project', catalogSummary: '' })
     await Promise.resolve()
     abortActiveLoop()
@@ -524,7 +569,11 @@ describe('abortActiveLoop', () => {
     await runAgentLoop({ userMessage: 'Describe the second project', catalogSummary: '' })
     const messages = [...useAIChat.getState().messages]
     previousCallbacks.onTextChunk('stale project text')
-    previousCallbacks.onComplete('stale mutation', [{ tool: 'add_wall', start: [0, 0], end: [2, 0] }], ['stale_id'])
+    previousCallbacks.onComplete(
+      'stale mutation',
+      [{ tool: 'add_wall', start: [0, 0], end: [2, 0] }],
+      ['stale_id'],
+    )
     await Promise.resolve()
     expect(useAIChat.getState().messages).toEqual(messages)
     expect(useAIChat.getState().streamingContent).not.toContain('stale project text')
@@ -559,7 +608,11 @@ describe('runAgentLoop — shared and legacy tools', () => {
     vi.mocked(executeSharedAgentToolCalls).mockClear()
     const wall: AIToolCall = { tool: 'add_wall', start: [0, 0], end: [2, 0] }
     fakeTransport.setReplies([
-      { text: 'Read and build', toolCalls: [{ tool: 'list_levels', sharedInput: {} }, wall], toolCallIds: ['query_id', 'wall_id'] },
+      {
+        text: 'Read and build',
+        toolCalls: [{ tool: 'list_levels', sharedInput: {} }, wall],
+        toolCallIds: ['query_id', 'wall_id'],
+      },
       { text: 'Finished', toolCalls: [] },
     ])
     await runAgentLoop({ userMessage: 'add a wall', catalogSummary: '' })
@@ -586,23 +639,39 @@ describe('runAgentLoop — final operation screenshots', () => {
   it('waits for the actual capture result before completing the turn', async () => {
     vi.useFakeTimers()
     let finishCapture!: (url: string) => void
-    vi.mocked(captureScreenshot).mockResolvedValueOnce('data:image/png;base64,before')
-      .mockImplementationOnce(() => new Promise(resolve => { finishCapture = resolve }))
+    vi.mocked(captureScreenshot)
+      .mockResolvedValueOnce('data:image/png;base64,before')
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishCapture = resolve
+          }),
+      )
     const run = startMutation()
     await vi.advanceTimersByTimeAsync(200)
     expect(captureScreenshot).toHaveBeenCalledTimes(2)
     expect(useAIChat.getState().loopState).toBe('running')
     finishCapture('data:image/png;base64,after')
     await run
-    expect(useAIChat.getState().messages.some(message => message.screenshotAfter === 'data:image/png;base64,after')).toBe(true)
+    expect(
+      useAIChat
+        .getState()
+        .messages.some((message) => message.screenshotAfter === 'data:image/png;base64,after'),
+    ).toBe(true)
     expect(useAIChat.getState().loopState).toBe('complete')
   })
 
   it('settles an aborted capture without allowing its result into the next conversation', async () => {
     vi.useFakeTimers()
     let finishCapture!: (url: string) => void
-    vi.mocked(captureScreenshot).mockResolvedValueOnce('data:image/png;base64,before')
-      .mockImplementationOnce(() => new Promise(resolve => { finishCapture = resolve }))
+    vi.mocked(captureScreenshot)
+      .mockResolvedValueOnce('data:image/png;base64,before')
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishCapture = resolve
+          }),
+      )
     const run = startMutation()
     await vi.advanceTimersByTimeAsync(200)
     const write = vi.spyOn(useAIChat.getState(), 'setScreenshotAfter')
@@ -633,7 +702,8 @@ describe('runAgentLoop — final operation screenshots', () => {
 
   it('keeps screenshot failures optional and completes the turn', async () => {
     vi.useFakeTimers()
-    vi.mocked(captureScreenshot).mockResolvedValueOnce('data:image/png;base64,before')
+    vi.mocked(captureScreenshot)
+      .mockResolvedValueOnce('data:image/png;base64,before')
       .mockRejectedValueOnce(new Error('capture unavailable'))
     const run = startMutation()
     await vi.advanceTimersByTimeAsync(200)
@@ -644,17 +714,36 @@ describe('runAgentLoop — final operation screenshots', () => {
 
   it('also waits for the delayed screenshot from confirm_preview', async () => {
     vi.useFakeTimers()
-    useAIChat.setState({ messages: [{ id: 'pending', role: 'assistant', content: 'Preview', timestamp: 0,
-      operationStatus: 'pending', operations: [{ type: 'add_wall', status: 'valid', start: [0, 0], end: [2, 0], thickness: 0.2 }] }] })
+    useAIChat.setState({
+      messages: [
+        {
+          id: 'pending',
+          role: 'assistant',
+          content: 'Preview',
+          timestamp: 0,
+          operationStatus: 'pending',
+          operations: [
+            { type: 'add_wall', status: 'valid', start: [0, 0], end: [2, 0], thickness: 0.2 },
+          ],
+        },
+      ],
+    })
     let finishCapture!: (url: string) => void
-    vi.mocked(captureScreenshot).mockImplementationOnce(() => new Promise(resolve => { finishCapture = resolve }))
+    vi.mocked(captureScreenshot).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishCapture = resolve
+        }),
+    )
     fakeTransport.setReplies([{ text: 'Confirmed', toolCalls: [{ tool: 'confirm_preview' }] }])
     const run = runAgentLoop({ userMessage: 'Confirm', catalogSummary: '' })
     await vi.advanceTimersByTimeAsync(200)
     expect(useAIChat.getState().loopState).toBe('running')
     finishCapture('data:image/png;base64,confirmed')
     await run
-    expect(useAIChat.getState().messages.find(message => message.id === 'pending')?.screenshotAfter).toBe('data:image/png;base64,confirmed')
+    expect(
+      useAIChat.getState().messages.find((message) => message.id === 'pending')?.screenshotAfter,
+    ).toBe('data:image/png;base64,confirmed')
     expect(useAIChat.getState().loopState).toBe('complete')
   })
 })

@@ -96,7 +96,10 @@ export function resolveXRSettingsContext({
   }
 }
 
-export function collectXRSettingRows(context: XRSettingsContext, visibleHints = context.definition.toolHints): XRSettingRow[] {
+export function collectXRSettingRows(
+  context: XRSettingsContext,
+  visibleHints = context.definition.toolHints,
+): XRSettingRow[] {
   const parametrics = context.definition.parametrics as ParametricDescriptor<AnyNode> | undefined
   const rows: XRSettingRow[] = []
 

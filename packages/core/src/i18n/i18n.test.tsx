@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { renderToString } from 'react-dom/server'
 import {
+  AedifexI18nProvider,
   BuildingNode,
   createI18n,
   defaultI18n,
@@ -9,7 +10,6 @@ import {
   getLocale,
   LevelNode,
   levelDisplayNumber,
-  AedifexI18nProvider,
   parseLocalizedNumber,
   registerCompiledMessages,
   registerMessages,
@@ -17,8 +17,8 @@ import {
   setLocale,
   subscribe,
   translate,
-  useLocale,
   useAedifexI18n,
+  useLocale,
 } from '../index'
 
 afterEach(() => {

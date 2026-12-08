@@ -23,7 +23,9 @@ describe('takeOverXRFrameLoop', () => {
       xr: {
         cameraAutoUpdate: true,
         getCamera: () => stereo,
-        updateCamera: () => { stereo.layers.mask = base.layers.mask | 0b110 },
+        updateCamera: () => {
+          stereo.layers.mask = base.layers.mask | 0b110
+        },
       },
     }
     renderImmersiveXRFrame(renderer, {}, base)

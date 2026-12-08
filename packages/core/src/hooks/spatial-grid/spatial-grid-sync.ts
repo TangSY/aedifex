@@ -2,6 +2,7 @@ import { resolveLevelId } from '../../lib/node-ancestry'
 import { isFloorPlate } from '../../lib/plate-surface'
 import { subtractPolygonsFromPolygon } from '../../lib/polygon-union'
 import { getRenderableSlabPolygon } from '../../lib/slab-polygon'
+import { GROUND_SUPPORT_ID } from '../../lib/support-host'
 import {
   isLevelAtSiteDatum,
   isLevelBaseConsumer,
@@ -18,7 +19,6 @@ import {
   spatialGridManager,
   wallOverlapsPolygon,
 } from './spatial-grid-manager'
-import { GROUND_SUPPORT_ID } from '../../lib/support-host'
 
 export {
   findLevelAncestorId,

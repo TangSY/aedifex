@@ -201,10 +201,17 @@ export function XRWandPaintPanel({ adapter }: { adapter: XRWandAdapter }) {
         </SpatialText>
       </SpatialButton>
       {model.actions?.map((action, index) => (
-        <SpatialButton key={action.id} name={`xr-paint-${action.id}`} onClick={action.onSelect}
-          disabled={action.disabled} position={[(index - ((model.actions?.length ?? 1) - 1) / 2) * 0.63, -0.479, 0]}
-          size={[0.59, 0.05]}>
-          <SpatialText color={theme.text} fontSize={0.021} position={[0, 0, 0.014]}>{action.label}</SpatialText>
+        <SpatialButton
+          key={action.id}
+          name={`xr-paint-${action.id}`}
+          onClick={action.onSelect}
+          disabled={action.disabled}
+          position={[(index - ((model.actions?.length ?? 1) - 1) / 2) * 0.63, -0.479, 0]}
+          size={[0.59, 0.05]}
+        >
+          <SpatialText color={theme.text} fontSize={0.021} position={[0, 0, 0.014]}>
+            {action.label}
+          </SpatialText>
         </SpatialButton>
       ))}
     </group>

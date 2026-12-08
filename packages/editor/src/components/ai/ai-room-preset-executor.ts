@@ -1,7 +1,7 @@
-import { nanoid } from 'nanoid'
 import type { AnyNodeId } from '@aedifex/core'
 import { useScene } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
+import { nanoid } from 'nanoid'
 import { useAIChat } from './ai-chat-store'
 import { validateToolCall } from './ai-mutation-executor'
 import { invalidateSceneCache } from './ai-scene-serializer'
@@ -189,7 +189,8 @@ export async function executeRoomPresetToolCalls(
   return {
     toolName: toolCalls.map((tc) => tc.tool).join('+'),
     success: failureCount === 0 && outcomes.length > 0,
-    summary: `Executed ${outcomes.length} room preset operations: ${parts.join(', ') || 'none'}. ${outcomes.map((o) => o.detail).join(' ')}`.trim(),
+    summary:
+      `Executed ${outcomes.length} room preset operations: ${parts.join(', ') || 'none'}. ${outcomes.map((o) => o.detail).join(' ')}`.trim(),
     details: {
       validCount: successCount,
       adjustedCount: 0,

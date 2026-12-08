@@ -44,15 +44,14 @@ export function estimateTokens(text: string): number {
  * Estimate total token count for a message array.
  * Includes structural overhead per message (role markers ~4 tokens).
  */
-export function estimateMessagesTokens(
-  messages: { role: string; content: ChatContent }[],
-): number {
+export function estimateMessagesTokens(messages: { role: string; content: ChatContent }[]): number {
   const MESSAGE_OVERHEAD = 4 // role/separator overhead per message
   let total = 0
 
   for (const msg of messages) {
     total += estimateTokens(extractChatMessageText(msg.content)) + MESSAGE_OVERHEAD
-    if (Array.isArray(msg.content)) total += msg.content.filter((part) => part.type === 'image_url').length * 1600
+    if (Array.isArray(msg.content))
+      total += msg.content.filter((part) => part.type === 'image_url').length * 1600
   }
 
   return total

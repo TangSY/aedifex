@@ -4,19 +4,19 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { SceneGraph } from '@aedifex/core/clone-scene-graph'
-import { ItemNode, GeometryArtifactManifest } from '@aedifex/core/schema'
+import { GeometryArtifactManifest, ItemNode } from '@aedifex/core/schema'
 import { DiskArtifactStore } from '@aedifex/mcp/storage'
 import { GET as getArtifact } from '../app/api/artifacts/[sha256]/route'
-import { __resetSceneStoreForTests, __setSceneStoreForTests } from './scene-store-server'
 import {
   deleteSceneShare,
+  isGlbArtifact,
   isSceneShared,
+  sceneHasGeometryArtifact,
   setSceneShared,
   sharedSceneIds,
   shareFile,
-  sceneHasGeometryArtifact,
-  isGlbArtifact,
 } from './scene-sharing'
+import { __resetSceneStoreForTests, __setSceneStoreForTests } from './scene-store-server'
 
 test('scenes are private until shared and persist share flags beside the database', async () => {
   const tempDir = await mkdtemp(

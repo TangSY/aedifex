@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeAll } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // Mock CATALOG_ITEMS with representative test data
 const MOCK_CATALOG = [

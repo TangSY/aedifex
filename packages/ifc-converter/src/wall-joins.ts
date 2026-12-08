@@ -1,5 +1,5 @@
-import { metadataRecord } from '@aedifex/core'
 import type { AnyNode, WallNode } from '@aedifex/core'
+import { metadataRecord } from '@aedifex/core'
 import { isPascalAuthored } from './cleanup'
 import { nextId } from './ids'
 

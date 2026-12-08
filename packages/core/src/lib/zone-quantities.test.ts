@@ -67,10 +67,7 @@ describe('deriveZoneQuantityReport', () => {
       }),
     )
 
-    const report = deriveZoneQuantityReport(
-      zone,
-      sceneRecord([level, zone, ...walls] as AnyNode[]),
-    )
+    const report = deriveZoneQuantityReport(zone, sceneRecord([level, zone, ...walls] as AnyNode[]))
 
     expect(report.wallSurface).toMatchObject({ status: 'available' })
     if (report.wallSurface.status === 'available') {

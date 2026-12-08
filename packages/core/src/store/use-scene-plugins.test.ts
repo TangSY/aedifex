@@ -29,11 +29,13 @@ async function loadPluginNode(installed = true): Promise<AnyNodeId> {
   } as unknown as AnyNodeDefinition
   await loadPlugin({ id: PLUGIN_ID, apiVersion: 2, nodes: [definition] })
   const nodeId = 'plugin_node' as AnyNodeId
-  useScene.getState().setScene(
-    { [nodeId]: { id: nodeId, type: kind, visible: true } as unknown as AnyNode },
-    [nodeId],
-    { installedPlugins: installed ? [PLUGIN_ID] : [], hasExplicitPluginInstallState: true },
-  )
+  useScene
+    .getState()
+    .setScene(
+      { [nodeId]: { id: nodeId, type: kind, visible: true } as unknown as AnyNode },
+      [nodeId],
+      { installedPlugins: installed ? [PLUGIN_ID] : [], hasExplicitPluginInstallState: true },
+    )
   useScene.temporal.getState().clear()
   return nodeId
 }

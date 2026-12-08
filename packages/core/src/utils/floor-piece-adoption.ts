@@ -1,4 +1,3 @@
-import { metadataRecord } from './metadata-record'
 import {
   area,
   containsPoint,
@@ -13,6 +12,7 @@ import {
 import { getRenderableSlabPolygon, prepareSlabPolygonContext } from '../lib/slab-polygon'
 import type { AnyNode, SlabNode, WallNode, ZoneNode } from '../schema'
 import { calculateLevelMiters, getWallPlanFootprint } from '../systems/wall/wall-footprint'
+import { metadataRecord } from './metadata-record'
 
 /**
  * Hand-drawn floor pieces: legacy manual slabs someone drew to be the house

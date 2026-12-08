@@ -1,11 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type AnyNode,
-  type AnyNodeId,
-  LevelNode,
-  RoofNode,
-  RoofSegmentNode,
-} from '@aedifex/core'
+import { type AnyNode, type AnyNodeId, LevelNode, RoofNode, RoofSegmentNode } from '@aedifex/core'
 import { bendLocalPoint } from './arc'
 import { createLeanToAssembly } from './assembly'
 import {

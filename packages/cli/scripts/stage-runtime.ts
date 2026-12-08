@@ -103,7 +103,11 @@ async function bundleMcpServer({
   output,
   version,
   entry = 'packages/mcp/src/bin/aedifex-mcp.ts',
-}: { output: string; version: string; entry?: string }): Promise<void> {
+}: {
+  output: string
+  version: string
+  entry?: string
+}): Promise<void> {
   await mkdir(path.dirname(output), { recursive: true })
   const child = spawn(
     process.execPath,

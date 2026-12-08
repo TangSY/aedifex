@@ -45,6 +45,7 @@ for (const item of CATALOG_ITEMS) {
 // shared with SaaS CatalogProvider implementations. Re-exported here so
 // existing callers (ai-mutation-executor.ts etc.) keep working unchanged.
 import type { CatalogResolveResult } from './contracts/runtime'
+
 export type { CatalogResolveResult }
 
 /** Minimum fuzzy score to accept a match (vs falling back to suggestions). */
@@ -105,7 +106,11 @@ export function resolveCatalogSlug(slug: string): CatalogResolveResult {
     let matched = 0
     for (const st of slugTokens) {
       for (const it of itemTokens) {
-        if (st === it || (st.length >= 3 && it.includes(st)) || (it.length >= 3 && st.includes(it))) {
+        if (
+          st === it ||
+          (st.length >= 3 && it.includes(st)) ||
+          (it.length >= 3 && st.includes(it))
+        ) {
           matched++
           break
         }
@@ -190,11 +195,66 @@ function findSuggestions(slug: string): AssetInput[] {
   // When you add a new category, add the words a user might describe it with —
   // not the catalog ID itself (those are matched by the fuzzy step above).
   const categoryKeywords: Record<string, string[]> = {
-    furniture: ['sofa', 'couch', 'chair', 'table', 'desk', 'bed', 'shelf', 'cabinet', 'closet', 'dresser', 'lamp', 'carpet', 'rug', 'stool', 'bench'],
-    kitchen: ['kitchen', 'stove', 'fridge', 'microwave', 'counter', 'sink', 'cook', 'oven', 'dishwasher'],
+    furniture: [
+      'sofa',
+      'couch',
+      'chair',
+      'table',
+      'desk',
+      'bed',
+      'shelf',
+      'cabinet',
+      'closet',
+      'dresser',
+      'lamp',
+      'carpet',
+      'rug',
+      'stool',
+      'bench',
+    ],
+    kitchen: [
+      'kitchen',
+      'stove',
+      'fridge',
+      'microwave',
+      'counter',
+      'sink',
+      'cook',
+      'oven',
+      'dishwasher',
+    ],
     bathroom: ['bathroom', 'toilet', 'shower', 'bathtub', 'sink', 'wash', 'mirror'],
-    outdoor: ['outdoor', 'tree', 'plant', 'fence', 'garden', 'patio', 'pool', 'grill', 'bbq', 'umbrella', 'vehicle', 'car', 'bike'],
-    appliance: ['appliance', 'tv', 'television', 'computer', 'monitor', 'speaker', 'fan', 'ac', 'air', 'heater', 'charger', 'ev', 'vacuum', 'router'],
+    outdoor: [
+      'outdoor',
+      'tree',
+      'plant',
+      'fence',
+      'garden',
+      'patio',
+      'pool',
+      'grill',
+      'bbq',
+      'umbrella',
+      'vehicle',
+      'car',
+      'bike',
+    ],
+    appliance: [
+      'appliance',
+      'tv',
+      'television',
+      'computer',
+      'monitor',
+      'speaker',
+      'fan',
+      'ac',
+      'air',
+      'heater',
+      'charger',
+      'ev',
+      'vacuum',
+      'router',
+    ],
     decor: ['decor', 'painting', 'art', 'vase', 'plant', 'sculpture', 'frame', 'clock', 'mirror'],
     lighting: ['light', 'lamp', 'chandelier', 'sconce', 'pendant', 'bulb'],
   }
@@ -250,7 +310,9 @@ export function generateCatalogSummary(): string {
   }
 
   lines.push('\n⚠️ IMPORTANT: Items with "attach:wall" can ONLY be placed on existing walls.')
-  lines.push('If no walls exist, do NOT use window/door items. Tell the user to create walls first (B key).')
+  lines.push(
+    'If no walls exist, do NOT use window/door items. Tell the user to create walls first (B key).',
+  )
 
   return lines.join('\n')
 }

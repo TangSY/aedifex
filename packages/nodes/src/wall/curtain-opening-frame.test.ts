@@ -1,11 +1,5 @@
 import { expect, test } from 'bun:test'
-import {
-  calculateLevelMiters,
-  DoorNode,
-  sceneRegistry,
-  WallNode,
-  WindowNode,
-} from '@aedifex/core'
+import { calculateLevelMiters, DoorNode, sceneRegistry, WallNode, WindowNode } from '@aedifex/core'
 import { generateExtrudedWall } from '@aedifex/viewer'
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import {

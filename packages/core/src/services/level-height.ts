@@ -1,6 +1,6 @@
+import { DEFAULT_LEVEL_HEIGHT } from '../lib/level-constants'
 import type { CeilingNode, LevelNode, SlabNode, WallNode } from '../schema'
 import type { AnyNode, AnyNodeId } from '../schema/types'
-import { DEFAULT_LEVEL_HEIGHT } from '../lib/level-constants'
 import { computeWallSlabSupport, pointInPolygon } from '../systems/slab/slab-support'
 import { DEFAULT_WALL_HEIGHT } from '../systems/wall/wall-footprint'
 // Cycle with ./storey (it imports DEFAULT_LEVEL_HEIGHT from here) is safe:

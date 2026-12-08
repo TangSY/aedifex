@@ -1,11 +1,15 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ============================================================================
 // Mocks — must be declared before importing the module under test
 // ============================================================================
 
 const mockNodes: Record<string, unknown> = {}
-const mockSelection = { levelId: '' as string | null, zoneId: null as string | null, selectedIds: [] as string[] }
+const mockSelection = {
+  levelId: '' as string | null,
+  zoneId: null as string | null,
+  selectedIds: [] as string[],
+}
 
 vi.mock('@aedifex/core', () => ({
   useScene: {
@@ -19,7 +23,11 @@ vi.mock('@aedifex/viewer', () => ({
   },
 }))
 
-import { serializeSceneContext, formatSceneContextForPrompt, invalidateSceneCache } from '../ai-scene-serializer'
+import {
+  formatSceneContextForPrompt,
+  invalidateSceneCache,
+  serializeSceneContext,
+} from '../ai-scene-serializer'
 
 // ============================================================================
 // Helpers
@@ -391,7 +399,12 @@ describe('serializeSceneContext — zones', () => {
     mockSelection.levelId = 'level_1'
     setNodes({
       level_1: makeLevel('level_1', ['zone_1']),
-      zone_1: makeZone('zone_1', 'Living Room', [[0, 0], [4, 0], [4, 3], [0, 3]]),
+      zone_1: makeZone('zone_1', 'Living Room', [
+        [0, 0],
+        [4, 0],
+        [4, 3],
+        [0, 3],
+      ]),
     })
 
     const ctx = serializeSceneContext()
@@ -411,7 +424,12 @@ describe('serializeSceneContext — zones', () => {
     mockSelection.zoneId = 'zone_1'
     setNodes({
       level_1: makeLevel('level_1', ['zone_1']),
-      zone_1: makeZone('zone_1', 'Bedroom', [[0, 0], [3, 0], [3, 3], [0, 3]]),
+      zone_1: makeZone('zone_1', 'Bedroom', [
+        [0, 0],
+        [3, 0],
+        [3, 3],
+        [0, 3],
+      ]),
     })
 
     const ctx = serializeSceneContext()
@@ -467,8 +485,20 @@ describe('formatSceneContextForPrompt', () => {
       roofs: [],
       slabs: [],
       walls: [
-        { id: 'wall_short', start: [0, 0] as [number, number], end: [2, 0] as [number, number], thickness: 0.2, length: 2 },
-        { id: 'wall_long', start: [0, 0] as [number, number], end: [6, 0] as [number, number], thickness: 0.2, length: 6 },
+        {
+          id: 'wall_short',
+          start: [0, 0] as [number, number],
+          end: [2, 0] as [number, number],
+          thickness: 0.2,
+          length: 2,
+        },
+        {
+          id: 'wall_long',
+          start: [0, 0] as [number, number],
+          end: [6, 0] as [number, number],
+          thickness: 0.2,
+          length: 6,
+        },
       ],
       stairs: [],
       elevators: [],
@@ -493,7 +523,12 @@ describe('formatSceneContextForPrompt', () => {
         {
           id: 'zone_1',
           name: 'Living Room',
-          polygon: [[0, 0], [5, 0], [5, 4], [0, 4]] as [number, number][],
+          polygon: [
+            [0, 0],
+            [5, 0],
+            [5, 4],
+            [0, 4],
+          ] as [number, number][],
           bounds: { min: [0, 0] as [number, number], max: [5, 4] as [number, number] },
         },
       ],
@@ -529,7 +564,12 @@ describe('formatSceneContextForPrompt', () => {
         {
           id: 'zone_1',
           name: 'Room',
-          polygon: [[0, 0], [4, 0], [4, 4], [0, 4]] as [number, number][],
+          polygon: [
+            [0, 0],
+            [4, 0],
+            [4, 4],
+            [0, 4],
+          ] as [number, number][],
           bounds: { min: [0, 0] as [number, number], max: [4, 4] as [number, number] },
         },
       ],
@@ -587,7 +627,11 @@ describe('formatSceneContextForPrompt', () => {
     // 4m x 4m room centered at origin: north wall at z=-2, south at z=+2,
     // east at x=+2, west at x=-2 (+Z = south, -Z = north).
     const mkWall = (id: string, start: [number, number], end: [number, number]) => ({
-      id, start, end, thickness: 0.2, length: 4,
+      id,
+      start,
+      end,
+      thickness: 0.2,
+      length: 4,
     })
     const ctx = {
       levelId: 'level_1',
@@ -611,7 +655,8 @@ describe('formatSceneContextForPrompt', () => {
       buildings: [],
     }
     const output = formatSceneContextForPrompt(ctx)
-    const lineFor = (id: string) => output.split('\n').find((l: string) => l.includes(`[${id}]`)) ?? ''
+    const lineFor = (id: string) =>
+      output.split('\n').find((l: string) => l.includes(`[${id}]`)) ?? ''
     expect(lineFor('wall_north')).toContain('side=N')
     expect(lineFor('wall_south')).toContain('side=S')
     expect(lineFor('wall_east')).toContain('side=E')
@@ -631,12 +676,48 @@ describe('formatSceneContextForPrompt', () => {
       roofs: [],
       slabs: [],
       walls: [
-        { id: 'w_e',  start: [2.5, -1.5] as [number, number], end: [2.5, 1.5] as [number, number], thickness: 0.2, length: 3 },
-        { id: 'w_se', start: [2.5, 1.5] as [number, number], end: [1, 3] as [number, number], thickness: 0.2, length: 2.1 },
-        { id: 'w_sw', start: [1, 3] as [number, number], end: [-1.5, 1.5] as [number, number], thickness: 0.2, length: 2.9 },
-        { id: 'w_w',  start: [-1.5, 1.5] as [number, number], end: [-1.5, -1.5] as [number, number], thickness: 0.2, length: 3 },
-        { id: 'w_nw', start: [-1.5, -1.5] as [number, number], end: [1, -3] as [number, number], thickness: 0.2, length: 2.9 },
-        { id: 'w_ne', start: [1, -3] as [number, number], end: [2.5, -1.5] as [number, number], thickness: 0.2, length: 2.1 },
+        {
+          id: 'w_e',
+          start: [2.5, -1.5] as [number, number],
+          end: [2.5, 1.5] as [number, number],
+          thickness: 0.2,
+          length: 3,
+        },
+        {
+          id: 'w_se',
+          start: [2.5, 1.5] as [number, number],
+          end: [1, 3] as [number, number],
+          thickness: 0.2,
+          length: 2.1,
+        },
+        {
+          id: 'w_sw',
+          start: [1, 3] as [number, number],
+          end: [-1.5, 1.5] as [number, number],
+          thickness: 0.2,
+          length: 2.9,
+        },
+        {
+          id: 'w_w',
+          start: [-1.5, 1.5] as [number, number],
+          end: [-1.5, -1.5] as [number, number],
+          thickness: 0.2,
+          length: 3,
+        },
+        {
+          id: 'w_nw',
+          start: [-1.5, -1.5] as [number, number],
+          end: [1, -3] as [number, number],
+          thickness: 0.2,
+          length: 2.9,
+        },
+        {
+          id: 'w_ne',
+          start: [1, -3] as [number, number],
+          end: [2.5, -1.5] as [number, number],
+          thickness: 0.2,
+          length: 2.1,
+        },
       ],
       stairs: [],
       elevators: [],
@@ -644,7 +725,8 @@ describe('formatSceneContextForPrompt', () => {
       buildings: [],
     }
     const output = formatSceneContextForPrompt(ctx)
-    const lineFor = (id: string) => output.split('\n').find((l: string) => l.includes(`[${id}]`)) ?? ''
+    const lineFor = (id: string) =>
+      output.split('\n').find((l: string) => l.includes(`[${id}]`)) ?? ''
     expect(lineFor('w_se')).toContain('side=SE')
     expect(lineFor('w_ne')).toContain('side=NE')
   })
@@ -726,7 +808,9 @@ describe('serializeSceneContext — elevator collection (building-scoped)', () =
     setNodes({
       building_1: makeBuilding('building_1', ['level_1'], ['elev_1']),
       level_1: { ...makeLevel('level_1', []), parentId: 'building_1' },
-      elev_1: makeElevator('elev_1', 'building_1', { servedLevelIds: ['level_1', 'level_2', 'level_3'] }),
+      elev_1: makeElevator('elev_1', 'building_1', {
+        servedLevelIds: ['level_1', 'level_2', 'level_3'],
+      }),
     })
 
     const ctx = serializeSceneContext()
@@ -787,7 +871,10 @@ describe('serializeSceneContext — ghost / hidden filtering', () => {
     setNodes({
       level_1: makeLevel('level_1', ['wall_1', 'wall_pendingRemove']),
       wall_1: makeWall('wall_1', [0, 0], [4, 0]),
-      wall_pendingRemove: { ...makeWall('wall_pendingRemove', [0, 2], [4, 2]), metadata: { isGhostRemoval: true } },
+      wall_pendingRemove: {
+        ...makeWall('wall_pendingRemove', [0, 2], [4, 2]),
+        metadata: { isGhostRemoval: true },
+      },
     })
 
     const ctx = serializeSceneContext()
@@ -1049,7 +1136,15 @@ describe('formatSceneContextForPrompt — elevator + stair sections', () => {
           slabOpeningMode: 'destination',
           railingMode: 'both',
           segments: [
-            { id: 'seg_1', segmentType: 'stair', width: 1.0, length: 3.0, height: 2.5, stepCount: 16, attachmentSide: 'front' },
+            {
+              id: 'seg_1',
+              segmentType: 'stair',
+              width: 1.0,
+              length: 3.0,
+              height: 2.5,
+              stepCount: 16,
+              attachmentSide: 'front',
+            },
           ],
         },
       ],

@@ -1,9 +1,4 @@
-import {
-  type AnyNode,
-  type BatchableConfig,
-  itemClipRegistry,
-  useInteractive,
-} from '@aedifex/core'
+import { type AnyNode, type BatchableConfig, itemClipRegistry, useInteractive } from '@aedifex/core'
 
 /** One packed allocation per node mesh, for geometry each rebuild replaces. */
 export const nodeMeshBatchKey = (node: AnyNode, meshIndex: number) => `${node.id}:${meshIndex}`

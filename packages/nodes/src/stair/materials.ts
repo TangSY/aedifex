@@ -1,9 +1,5 @@
 import type { StairNode, StairSegmentNode } from '@aedifex/core'
-import {
-  STAIR_BODY_SLOT_DEFAULT,
-  STAIR_TREADS_SLOT_DEFAULT,
-  type StairSlotId,
-} from '@aedifex/core'
+import { STAIR_BODY_SLOT_DEFAULT, STAIR_TREADS_SLOT_DEFAULT, type StairSlotId } from '@aedifex/core'
 import {
   getStraightStairSegmentBodyMaterials,
   resolveMaterialRef,

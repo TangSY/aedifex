@@ -7,14 +7,12 @@
  */
 export const DEFAULT_WINDOW_SILL_M = 0.5
 
-export { wallLocalToWorld } from '../shared/wall-local-frame'
-
 /** Window centre on its wall and under its ceiling: the shared rule in core (`clampWindowToWall`). */
 export { clampWindowToWall as clampToWall } from '@aedifex/core/building'
-
 /**
  * Wall-child overlap is shared by door + window placement (one source of
  * truth in `shared/wall-attach-target.ts`). Re-exported here so existing
  * `./window-math` importers don't change.
  */
 export { hasWallChildOverlap } from '../shared/wall-attach-target'
+export { wallLocalToWorld } from '../shared/wall-local-frame'

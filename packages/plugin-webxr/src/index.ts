@@ -1,5 +1,6 @@
-export { useWebXRSession, createWebXRViewerSession } from './session'
+export { createWebXRViewerSession, useWebXRSession } from './session'
 export { XR_QUALITY_PRESETS, type XRQualityPreset } from './xr/frame-loop'
+
 import type { Plugin } from '@aedifex/core'
 import type { ComponentType } from 'react'
 import { WEBXR_PLUGIN_ID } from './runtime'
@@ -18,12 +19,12 @@ export {
   VisibleXRHand,
   WEBXR_ORIGIN_POSITION,
   WEBXR_PLUGIN_ID,
-  webXRViewerConfig,
   type WebXRFeature,
   type WebXRRuntimeState,
   type WebXRStore,
   type WebXRStoreFactory,
   type WebXRViewerConfig,
+  webXRViewerConfig,
   type XRRuntimeSource,
 } from './runtime'
 export { WebXRToolbarButton } from './toolbar-button'
@@ -38,16 +39,16 @@ export {
   useLocomotionSettings,
 } from './xr/human-mode'
 export {
+  DEFAULT_WEBXR_SCENE_LAYERS,
+  type WebXRSceneLayers,
+} from './xr/layers'
+export {
   PlayerModeScene,
   toggleXRPlayerMode,
   useXRPlayerMode,
   XR_PLAYER_MODES,
   type XRPlayerMode,
 } from './xr/mode-switching'
-export {
-  DEFAULT_WEBXR_SCENE_LAYERS,
-  type WebXRSceneLayers,
-} from './xr/layers'
 export {
   WebXRSessionRoot,
   type WebXRSessionRootProps,
@@ -64,10 +65,10 @@ export {
   SettingChoice,
   SettingCycle,
   SettingStepper,
-  shapeLinePoints,
   SpatialButton,
   SpatialLine,
   SpatialText,
+  shapeLinePoints,
   useXRWandPanelSettings,
   XR_WAND_PANEL_INPUT_NAME,
   XR_WAND_PANEL_LAYOUT,
@@ -76,19 +77,19 @@ export {
   XR_WAND_PANEL_SCALE_STEP,
   XR_WAND_THEME,
   XRFloatingWorkspace,
-  XRWandBuildPanel,
-  XRWandInputOverlay,
-  XRWandPaintPanel,
-  XRWandPanel,
-  XRWandPanelShell,
   type XRWandAction,
   type XRWandAdapter,
   type XRWandBuildItem,
   type XRWandBuildModel,
+  XRWandBuildPanel,
   type XRWandBuildSection,
   type XRWandIconModel,
+  XRWandInputOverlay,
   type XRWandPaintItem,
   type XRWandPaintModel,
+  XRWandPaintPanel,
+  XRWandPanel,
+  XRWandPanelShell,
   type XRWandSettingRow,
   type XRWandSettingsModel,
 } from './xr/wand'

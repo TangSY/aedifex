@@ -8,11 +8,11 @@ export {
   parseLocalizedNumber,
 } from './format'
 export {
+  type AedifexI18n,
   type CompiledTranslationMessages,
   createI18n,
   defaultI18n,
   getLocale,
-  type AedifexI18n,
   registerCompiledMessages,
   registerMessages,
   setLocale,
@@ -22,4 +22,4 @@ export {
   type TranslationParams,
   translate,
 } from './registry'
-export { AedifexI18nProvider, useLocale, useAedifexI18n } from './use-translate'
+export { AedifexI18nProvider, useAedifexI18n, useLocale } from './use-translate'

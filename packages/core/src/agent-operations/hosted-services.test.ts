@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  executeHostedServiceTool,
-  type HostedServiceRequest,
-} from '@aedifex/core/agent-operations'
+import { executeHostedServiceTool, type HostedServiceRequest } from '@aedifex/core/agent-operations'
 
 const scope = { pluginId: 'aedifex:architect', projectId: 'project_site_test' }
 

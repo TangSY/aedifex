@@ -13,8 +13,8 @@
  *   ops.applyPatch([{ op: 'create', node: ... }])
  */
 
-import { createSceneOperations, type SceneOperations } from '@aedifex/mcp/operations'
 import { SceneBridge } from '@aedifex/mcp/bridge'
+import { createSceneOperations, type SceneOperations } from '@aedifex/mcp/operations'
 
 let _ops: SceneOperations | null = null
 

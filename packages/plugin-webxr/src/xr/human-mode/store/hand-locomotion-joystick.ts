@@ -18,8 +18,14 @@ export const handLocomotionJoystickStore = createStore<Record<Handedness, HandJo
 
 export function showHandLocomotionJoystick(position: Vector3, handedness: Handedness) {
   const current = handLocomotionJoystickStore.getState()[handedness]
-  if (current.active && current.state === 'active' &&
-      current.position[0] === position.x && current.position[1] === position.y && current.position[2] === position.z) return
+  if (
+    current.active &&
+    current.state === 'active' &&
+    current.position[0] === position.x &&
+    current.position[1] === position.y &&
+    current.position[2] === position.z
+  )
+    return
   handLocomotionJoystickStore.setState((state) => ({
     ...state,
     [handedness]: {
@@ -53,10 +59,16 @@ export function setHandLocomotionState(
 ) {
   const current = handLocomotionJoystickStore.getState()[handedness]
   const nextPosition = position
-    ? [position.x, position.y, position.z] as [number, number, number]
+    ? ([position.x, position.y, position.z] as [number, number, number])
     : current.position
-  if (current.state === stateName && current.active === (stateName === 'active') &&
-      current.position[0] === nextPosition[0] && current.position[1] === nextPosition[1] && current.position[2] === nextPosition[2]) return
+  if (
+    current.state === stateName &&
+    current.active === (stateName === 'active') &&
+    current.position[0] === nextPosition[0] &&
+    current.position[1] === nextPosition[1] &&
+    current.position[2] === nextPosition[2]
+  )
+    return
   handLocomotionJoystickStore.setState((state) => ({
     ...state,
     [handedness]: {

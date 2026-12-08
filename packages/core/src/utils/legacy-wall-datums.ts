@@ -1,4 +1,3 @@
-import { metadataRecord } from './metadata-record'
 import { floorConstructionLift } from '../lib/floor-construction-lift'
 import { isFloorAnchoredOpening } from '../lib/floor-opening-footprints'
 import {
@@ -10,6 +9,7 @@ import { levelBaseElevationAt } from '../lib/terrain-support-query'
 import type { AnyNode, SlabNode, WallNode } from '../schema'
 import { findLevelBelowId, getAuthoredLevelElevations, getWallPlaneTops } from '../services/storey'
 import { computeWallSlabSupport, type WallSlabSupport } from '../systems/slab/slab-support'
+import { metadataRecord } from './metadata-record'
 
 const legacySupports = new Map<string, Map<string, WallSlabSupport>>()
 
@@ -101,7 +101,9 @@ export function preserveLegacyWallDatums(
   const pendingLegacyRoomPlate =
     !migrated &&
     [...newBaseLevels].some(
-      (id) => before[id]?.type === 'level' && metadataRecord(before[id].metadata).legacyRoomMigrationPending,
+      (id) =>
+        before[id]?.type === 'level' &&
+        metadataRecord(before[id].metadata).legacyRoomMigrationPending,
     )
   if (
     !migrated &&

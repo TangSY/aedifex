@@ -70,8 +70,8 @@ import {
   getItemResourceFailures,
   getUnavailableItemAsset,
   guardedItemModelKey,
-  isGuardedItemModelKey,
   ItemGLTFLoader,
+  isGuardedItemModelKey,
 } from './model-loader'
 
 type MutableMaterial = Material & {

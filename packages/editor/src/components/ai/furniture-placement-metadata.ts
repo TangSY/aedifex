@@ -27,21 +27,21 @@ export interface FurniturePlacementMeta {
 
 export const PLACEMENT_METADATA: Record<string, FurniturePlacementMeta> = {
   // === Living Room — Seating ===
-  'sofa': {
+  sofa: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'living-seating',
     companionOf: ['coffee-table', 'side-table'],
     minClearance: { front: 0.8, back: 0, left: 0.1, right: 0.1 },
   },
-  'couch': {
+  couch: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'living-seating',
     companionOf: ['coffee-table', 'side-table'],
     minClearance: { front: 0.8, back: 0, left: 0.1, right: 0.1 },
   },
-  'armchair': {
+  armchair: {
     placementType: 'floating',
     preferredOrientation: 'any',
     functionalGroup: 'living-seating',
@@ -110,40 +110,40 @@ export const PLACEMENT_METADATA: Record<string, FurniturePlacementMeta> = {
   },
 
   // === Bedroom ===
-  'bed': {
+  bed: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'bedroom',
     companionOf: ['nightstand', 'bedside'],
     minClearance: { front: 0.8, back: 0, left: 0.6, right: 0.6 },
   },
-  'nightstand': {
+  nightstand: {
     placementType: 'floating',
     preferredOrientation: 'any',
     functionalGroup: 'bedroom',
     companionOf: ['bed'],
     minClearance: { front: 0.1, back: 0, left: 0, right: 0 },
   },
-  'bedside': {
+  bedside: {
     placementType: 'floating',
     preferredOrientation: 'any',
     functionalGroup: 'bedroom',
     companionOf: ['bed'],
     minClearance: { front: 0.1, back: 0, left: 0, right: 0 },
   },
-  'wardrobe': {
+  wardrobe: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'bedroom',
     minClearance: { front: 0.8, back: 0, left: 0.05, right: 0.05 },
   },
-  'dresser': {
+  dresser: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'bedroom',
     minClearance: { front: 0.6, back: 0, left: 0.05, right: 0.05 },
   },
-  'vanity': {
+  vanity: {
     placementType: 'against-wall',
     preferredOrientation: 'face-wall',
     functionalGroup: 'bedroom',
@@ -151,7 +151,7 @@ export const PLACEMENT_METADATA: Record<string, FurniturePlacementMeta> = {
   },
 
   // === Office / Study ===
-  'desk': {
+  desk: {
     placementType: 'against-wall',
     preferredOrientation: 'face-wall',
     functionalGroup: 'office',
@@ -167,53 +167,53 @@ export const PLACEMENT_METADATA: Record<string, FurniturePlacementMeta> = {
   },
 
   // === Storage ===
-  'bookshelf': {
+  bookshelf: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     minClearance: { front: 0.6, back: 0, left: 0.05, right: 0.05 },
   },
-  'bookcase': {
+  bookcase: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     minClearance: { front: 0.6, back: 0, left: 0.05, right: 0.05 },
   },
-  'cabinet': {
+  cabinet: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     minClearance: { front: 0.6, back: 0, left: 0.05, right: 0.05 },
   },
-  'sideboard': {
+  sideboard: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     minClearance: { front: 0.4, back: 0, left: 0.05, right: 0.05 },
   },
-  'console': {
+  console: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     minClearance: { front: 0.4, back: 0, left: 0.05, right: 0.05 },
   },
-  'shelf': {
+  shelf: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     minClearance: { front: 0.4, back: 0, left: 0.05, right: 0.05 },
   },
-  'credenza': {
+  credenza: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     minClearance: { front: 0.4, back: 0, left: 0.05, right: 0.05 },
   },
-  'buffet': {
+  buffet: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'dining',
     minClearance: { front: 0.6, back: 0, left: 0.05, right: 0.05 },
   },
-  'hutch': {
+  hutch: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     minClearance: { front: 0.6, back: 0, left: 0.05, right: 0.05 },
   },
-  'armoire': {
+  armoire: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     minClearance: { front: 0.8, back: 0, left: 0.05, right: 0.05 },
@@ -232,25 +232,25 @@ export const PLACEMENT_METADATA: Record<string, FurniturePlacementMeta> = {
     functionalGroup: 'kitchen',
     minClearance: { front: 0.9, back: 0, left: 0, right: 0 },
   },
-  'refrigerator': {
+  refrigerator: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'kitchen',
     minClearance: { front: 0.9, back: 0, left: 0.05, right: 0.05 },
   },
-  'fridge': {
+  fridge: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'kitchen',
     minClearance: { front: 0.9, back: 0, left: 0.05, right: 0.05 },
   },
-  'stove': {
+  stove: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'kitchen',
     minClearance: { front: 0.9, back: 0, left: 0.1, right: 0.1 },
   },
-  'oven': {
+  oven: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'kitchen',
@@ -258,25 +258,25 @@ export const PLACEMENT_METADATA: Record<string, FurniturePlacementMeta> = {
   },
 
   // === Bathroom ===
-  'toilet': {
+  toilet: {
     placementType: 'against-wall',
     preferredOrientation: 'face-room',
     functionalGroup: 'bathroom',
     minClearance: { front: 0.6, back: 0, left: 0.2, right: 0.2 },
   },
-  'sink': {
+  sink: {
     placementType: 'against-wall',
     preferredOrientation: 'face-wall',
     functionalGroup: 'bathroom',
     minClearance: { front: 0.6, back: 0, left: 0.1, right: 0.1 },
   },
-  'bathtub': {
+  bathtub: {
     placementType: 'against-wall',
     preferredOrientation: 'any',
     functionalGroup: 'bathroom',
     minClearance: { front: 0.6, back: 0, left: 0.1, right: 0.1 },
   },
-  'shower': {
+  shower: {
     placementType: 'corner',
     preferredOrientation: 'any',
     functionalGroup: 'bathroom',
@@ -284,7 +284,7 @@ export const PLACEMENT_METADATA: Record<string, FurniturePlacementMeta> = {
   },
 
   // === Lighting ===
-  'lamp': {
+  lamp: {
     placementType: 'floating',
     preferredOrientation: 'any',
     minClearance: { front: 0.1, back: 0.1, left: 0.1, right: 0.1 },
@@ -296,22 +296,22 @@ export const PLACEMENT_METADATA: Record<string, FurniturePlacementMeta> = {
   },
 
   // === Decor ===
-  'rug': {
+  rug: {
     placementType: 'center',
     preferredOrientation: 'any',
     minClearance: { front: 0, back: 0, left: 0, right: 0 },
   },
-  'carpet': {
+  carpet: {
     placementType: 'center',
     preferredOrientation: 'any',
     minClearance: { front: 0, back: 0, left: 0, right: 0 },
   },
-  'plant': {
+  plant: {
     placementType: 'corner',
     preferredOrientation: 'any',
     minClearance: { front: 0.1, back: 0.1, left: 0.1, right: 0.1 },
   },
-  'planter': {
+  planter: {
     placementType: 'corner',
     preferredOrientation: 'any',
     minClearance: { front: 0.1, back: 0.1, left: 0.1, right: 0.1 },

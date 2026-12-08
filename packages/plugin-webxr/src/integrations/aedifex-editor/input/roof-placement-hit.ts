@@ -13,7 +13,8 @@ export function xrPlacementSurfaceHit<T extends { type: string }>(
     for (let object: Object3D | null = hit.object; object; object = object.parent) {
       if (!object.visible || object.pointerEvents === 'none') visible = false
       const ancestor = registered.get(object)
-      if (!node || (node.type === 'roof-segment' && ancestor?.type === 'roof')) node = ancestor ?? node
+      if (!node || (node.type === 'roof-segment' && ancestor?.type === 'roof'))
+        node = ancestor ?? node
     }
     if (!visible || !node) continue
     return { hit, node }

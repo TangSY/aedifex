@@ -1,4 +1,3 @@
-import { metadataRecord } from '../utils/metadata-record'
 import { floorPlateAtGroundContact, supportDerivedFloorHeight } from '../lib/floor-foundation-datum'
 import { expandFloorIntentChanges } from '../lib/floor-intent-changes'
 import { footprintIoU } from '../lib/floor-plates'
@@ -17,6 +16,7 @@ import { isRoofLevel, isStoreyContent } from '../services/roof-level'
 import { seatRoofs } from '../services/roof-move'
 import { isDerivedNode } from '../store/derived-node-guard'
 import { cloneLevelSubtree, remapNodeReferences } from '../utils/clone-scene-graph'
+import { metadataRecord } from '../utils/metadata-record'
 
 export type LevelDuplicatePreset =
   | 'everything'

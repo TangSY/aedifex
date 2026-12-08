@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as WebIFC from 'web-ifc'
-import { convertIfcToAedifex, type AedifexSceneGraph } from '../src'
+import { type AedifexSceneGraph, convertIfcToAedifex } from '../src'
 
 const fixture = new URL(
   '../../../apps/ifc-converter/public/test-ifc-files/04-ifc-open-house.ifc',

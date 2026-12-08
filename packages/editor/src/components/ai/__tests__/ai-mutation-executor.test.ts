@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ============================================================================
 // Mocks
@@ -19,7 +19,8 @@ vi.mock('@aedifex/core', () => ({
     canPlaceOnFloor: vi.fn(() => ({ valid: true, conflictIds: [] })),
     getSlabElevationForItem: vi.fn(() => 0),
   },
-  getCatalogMaterialById: (id?: string) => (id && mockCatalog.has(id) ? { id, label: id } : undefined),
+  getCatalogMaterialById: (id?: string) =>
+    id && mockCatalog.has(id) ? { id, label: id } : undefined,
 }))
 
 // Mock @aedifex/viewer
@@ -34,7 +35,10 @@ vi.mock('@aedifex/viewer', () => ({
 // Mock catalog resolver
 vi.mock('../ai-catalog-resolver', () => ({
   resolveCatalogSlug: vi.fn((slug: string) => {
-    const catalog: Record<string, { id: string; name: string; category: string; dimensions: [number, number, number] }> = {
+    const catalog: Record<
+      string,
+      { id: string; name: string; category: string; dimensions: [number, number, number] }
+    > = {
       'sofa-modern': {
         id: 'sofa-modern',
         name: 'Modern Sofa',
@@ -50,23 +54,33 @@ vi.mock('../ai-catalog-resolver', () => ({
     }
     const asset = catalog[slug]
     if (asset) {
-      return { asset: { ...asset, src: '', thumbnail: '', scale: [1, 1, 1], offset: [0, 0, 0], rotation: [0, 0, 0] }, matchType: 'exact' }
+      return {
+        asset: {
+          ...asset,
+          src: '',
+          thumbnail: '',
+          scale: [1, 1, 1],
+          offset: [0, 0, 0],
+          rotation: [0, 0, 0],
+        },
+        matchType: 'exact',
+      }
     }
     return { asset: null, matchType: 'none', suggestions: [] }
   }),
 }))
 
 import { spatialGridManager } from '@aedifex/core'
-import { validateToolCall, validateAllToolCalls } from '../ai-mutation-executor'
+import { validateAllToolCalls, validateToolCall } from '../ai-mutation-executor'
 import type {
   AddItemToolCall,
-  RemoveItemToolCall,
-  MoveItemToolCall,
-  UpdateMaterialToolCall,
   BatchOperationsToolCall,
+  MoveItemToolCall,
+  RemoveItemToolCall,
+  UpdateMaterialToolCall,
   ValidatedAddItem,
-  ValidatedRemoveItem,
   ValidatedMoveItem,
+  ValidatedRemoveItem,
 } from '../types'
 
 // ============================================================================
@@ -80,7 +94,14 @@ beforeEach(() => {
   }
   // The mocked selection points at 'level-1' — it must exist as a live node,
   // since resolveEffectiveLevelId now verifies liveness.
-  mockNodes['level-1'] = { id: 'level-1', type: 'level', visible: true, metadata: {}, children: [], parentId: null }
+  mockNodes['level-1'] = {
+    id: 'level-1',
+    type: 'level',
+    visible: true,
+    metadata: {},
+    children: [],
+    parentId: null,
+  }
   vi.clearAllMocks()
 })
 
@@ -161,7 +182,17 @@ describe('validateToolCall — add_item', () => {
       name: 'Existing',
       position: [2, 0, 3],
       rotation: [0, 0, 0],
-      asset: { id: 'generic-item', name: 'Generic Item', category: 'furniture', dimensions: [1, 1, 1], src: '', thumbnail: '', scale: [1, 1, 1], offset: [0, 0, 0], rotation: [0, 0, 0] },
+      asset: {
+        id: 'generic-item',
+        name: 'Generic Item',
+        category: 'furniture',
+        dimensions: [1, 1, 1],
+        src: '',
+        thumbnail: '',
+        scale: [1, 1, 1],
+        offset: [0, 0, 0],
+        rotation: [0, 0, 0],
+      },
     }
 
     const call: AddItemToolCall = {
@@ -190,7 +221,17 @@ describe('validateToolCall — remove_item', () => {
       name: 'Test Item',
       position: [0, 0, 0],
       rotation: [0, 0, 0],
-      asset: { id: 'sofa-modern', name: 'Modern Sofa', category: 'furniture', dimensions: [2, 1, 1], src: '', thumbnail: '', scale: [1, 1, 1], offset: [0, 0, 0], rotation: [0, 0, 0] },
+      asset: {
+        id: 'sofa-modern',
+        name: 'Modern Sofa',
+        category: 'furniture',
+        dimensions: [2, 1, 1],
+        src: '',
+        thumbnail: '',
+        scale: [1, 1, 1],
+        offset: [0, 0, 0],
+        rotation: [0, 0, 0],
+      },
     }
 
     const call: RemoveItemToolCall = {
@@ -253,7 +294,17 @@ describe('validateToolCall — move_item', () => {
       name: 'Test Item 2',
       position: [0, 0, 0],
       rotation: [0, 0, 0],
-      asset: { id: 'dining-table', name: 'Dining Table', category: 'furniture', dimensions: [1.6, 0.75, 0.9], src: '', thumbnail: '', scale: [1, 1, 1], offset: [0, 0, 0], rotation: [0, 0, 0] },
+      asset: {
+        id: 'dining-table',
+        name: 'Dining Table',
+        category: 'furniture',
+        dimensions: [1.6, 0.75, 0.9],
+        src: '',
+        thumbnail: '',
+        scale: [1, 1, 1],
+        offset: [0, 0, 0],
+        rotation: [0, 0, 0],
+      },
     }
 
     const call: MoveItemToolCall = {
@@ -329,7 +380,17 @@ describe('validateAllToolCalls — batch operations', () => {
       name: 'To Delete',
       position: [0, 0, 0],
       rotation: [0, 0, 0],
-      asset: { id: 'sofa-modern', name: 'Modern Sofa', category: 'furniture', dimensions: [2, 1, 1], src: '', thumbnail: '', scale: [1, 1, 1], offset: [0, 0, 0], rotation: [0, 0, 0] },
+      asset: {
+        id: 'sofa-modern',
+        name: 'Modern Sofa',
+        category: 'furniture',
+        dimensions: [2, 1, 1],
+        src: '',
+        thumbnail: '',
+        scale: [1, 1, 1],
+        offset: [0, 0, 0],
+        rotation: [0, 0, 0],
+      },
     }
 
     const batch: BatchOperationsToolCall = {
@@ -458,11 +519,7 @@ describe('validateToolCall — update_roof_material', () => {
     mockNodes['roof_1'] = { id: 'roof_1', type: 'roof', visible: true }
   })
 
-  it.each([
-    ['top'],
-    ['edge'],
-    ['wall'],
-  ] as const)('accepts role=%s with a hex color', (role) => {
+  it.each([['top'], ['edge'], ['wall']] as const)('accepts role=%s with a hex color', (role) => {
     const result = validateToolCall({
       tool: 'update_roof_material',
       nodeId: 'roof_1',
@@ -501,20 +558,19 @@ describe('validateToolCall — update_stair_material', () => {
     mockNodes['stair_1'] = { id: 'stair_1', type: 'stair', visible: true }
   })
 
-  it.each([
-    ['railing'],
-    ['tread'],
-    ['side'],
-  ] as const)('accepts role=%s with a valid catalog preset', (role) => {
-    const result = validateToolCall({
-      tool: 'update_stair_material',
-      nodeId: 'stair_1',
-      role,
-      materialPreset: 'stair-wood1',
-    } as any)[0]!
-    expect(result.status).toBe('valid')
-    expect((result as any).role).toBe(role)
-  })
+  it.each([['railing'], ['tread'], ['side']] as const)(
+    'accepts role=%s with a valid catalog preset',
+    (role) => {
+      const result = validateToolCall({
+        tool: 'update_stair_material',
+        nodeId: 'stair_1',
+        role,
+        materialPreset: 'stair-wood1',
+      } as any)[0]!
+      expect(result.status).toBe('valid')
+      expect((result as any).role).toBe(role)
+    },
+  )
 
   it('rejects an invalid role', () => {
     const result = validateToolCall({

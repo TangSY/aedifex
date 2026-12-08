@@ -1,4 +1,9 @@
-import { getWallBodyCenterOffset, getWallCurveFrameAt, getWallCurveLength, type WallNode } from '@aedifex/core'
+import {
+  getWallBodyCenterOffset,
+  getWallCurveFrameAt,
+  getWallCurveLength,
+  type WallNode,
+} from '@aedifex/core'
 
 /** Converts wall-local coordinates to the building render frame. */
 export function wallLocalToWorld(

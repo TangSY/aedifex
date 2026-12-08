@@ -1,13 +1,4 @@
-import {
-  Box3,
-  Matrix3,
-  Matrix4,
-  Mesh,
-  Object3D,
-  Raycaster,
-  Triangle,
-  Vector3,
-} from 'three'
+import { Box3, Matrix3, Matrix4, Mesh, Object3D, Raycaster, Triangle, Vector3 } from 'three'
 
 export type StandingScene = {
   floors: Mesh[]
@@ -42,20 +33,10 @@ function intersectsBody(object: Object3D, body: Box3) {
     return true
   const index = geometry.index
   const localTriangle = new Triangle()
-  for (
-    let i = 0;
-    !geometry.boundsTree && i + 2 < (index?.count ?? positions.count);
-    i += 3
-  ) {
+  for (let i = 0; !geometry.boundsTree && i + 2 < (index?.count ?? positions.count); i += 3) {
     localTriangle.a.fromBufferAttribute(positions, index ? index.getX(i) : i)
-    localTriangle.b.fromBufferAttribute(
-      positions,
-      index ? index.getX(i + 1) : i + 1,
-    )
-    localTriangle.c.fromBufferAttribute(
-      positions,
-      index ? index.getX(i + 2) : i + 2,
-    )
+    localTriangle.b.fromBufferAttribute(positions, index ? index.getX(i + 1) : i + 1)
+    localTriangle.c.fromBufferAttribute(positions, index ? index.getX(i + 2) : i + 2)
     if (intersects(localTriangle)) return true
   }
   // Fully enclosed volumes have no surface inside the body box. Ray parity catches them.
@@ -65,13 +46,10 @@ function intersectsBody(object: Object3D, body: Box3) {
     new Vector3(0.912, 0.327, 0.247).normalize(),
   )
   ray.layers.enableAll()
-  const distances = ray
-    .intersectObject(object, false)
-    .map((hit) => hit.distance)
+  const distances = ray.intersectObject(object, false).map((hit) => hit.distance)
   return (
-    distances.filter(
-      (distance, i) => i === 0 || Math.abs(distance - distances[i - 1]!) > 1e-5,
-    ).length %
+    distances.filter((distance, i) => i === 0 || Math.abs(distance - distances[i - 1]!) > 1e-5)
+      .length %
       2 ===
     1
   )
@@ -83,11 +61,7 @@ export type StandingDestination = {
 }
 
 function visibleInHierarchy(object: Object3D) {
-  for (
-    let current: Object3D | null = object;
-    current;
-    current = current.parent
-  ) {
+  for (let current: Object3D | null = object; current; current = current.parent) {
     if (!current.visible) return false
   }
   return true
@@ -138,12 +112,7 @@ export function findStandingDestination({
     return { object, bounds: new Box3().setFromObject(object, true) }
   })
   for (const floor of floorObjects) floor.updateWorldMatrix(true, true)
-  const ray = new Raycaster(
-    aimOrigin,
-    aimDirection.clone().normalize(),
-    0,
-    maximumDistance,
-  )
+  const ray = new Raycaster(aimOrigin, aimDirection.clone().normalize(), 0, maximumDistance)
   ray.layers.enableAll()
   const normalMatrix = new Matrix3()
   const normal = new Vector3()
@@ -152,15 +121,10 @@ export function findStandingDestination({
 
   function hasClearance(point: Vector3) {
     body.min.set(point.x - radius, point.y + 0.02, point.z - radius)
-    body.max.set(
-      point.x + radius,
-      point.y + standingHeight + 0.1,
-      point.z + radius,
-    )
+    body.max.set(point.x + radius, point.y + standingHeight + 0.1, point.z + radius)
     if (
       obstacleBounds.some(
-        ({ object, bounds }) =>
-          bounds.intersectsBox(body) && intersectsBody(object, body),
+        ({ object, bounds }) => bounds.intersectsBox(body) && intersectsBody(object, body),
       )
     )
       return false
@@ -223,9 +187,7 @@ export function standingOriginPose(
   arrivalYaw: number,
 ) {
   const yaw = arrivalYaw - viewerYaw
-  const offset = viewerPosition
-    .clone()
-    .applyAxisAngle(new Vector3(0, 1, 0), yaw)
+  const offset = viewerPosition.clone().applyAxisAngle(new Vector3(0, 1, 0), yaw)
   return {
     position: new Vector3(point.x - offset.x, point.y, point.z - offset.z),
     yaw,

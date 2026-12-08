@@ -19,10 +19,7 @@ import {
   REGISTERED_DRAFT_SNAP_EXTENSION,
   resolveStructuralElevationSnap,
 } from '@aedifex/editor'
-import {
-  createNodeTopSurfaceHeightSampler,
-  createSceneSupportHeightSampler,
-} from '@aedifex/viewer'
+import { createNodeTopSurfaceHeightSampler, createSceneSupportHeightSampler } from '@aedifex/viewer'
 import { snapFenceDraftPoint } from './drafting'
 import { buildFenceFloorplan } from './floorplan'
 import {

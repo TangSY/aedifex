@@ -83,27 +83,27 @@ the web editor.
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `aedifex editor [--runtime <directory>]` | Install a local runtime if needed, start the editor, and open it. |
-| `aedifex start [--runtime <directory>]` | Start the editor without opening a browser. |
-| `aedifex stop [--force]` | Stop managed editor and MCP processes; force remains identity-checked. |
-| `aedifex restart` | Restart the editor and repoint MCP to its local URL. |
-| `aedifex status [--json]` | Show editor and MCP health and process metadata. |
-| `aedifex open [project]` | Open the editor or a project by ID, ID prefix, or unique name. |
-| `aedifex resume [project]` | Open the latest project, or a selected project. |
-| `aedifex projects [--json]` | List local projects. |
-| `aedifex logs [--follow]` | Read or follow the managed editor log. |
-| `aedifex update [--runtime <directory>]` | Health-check and activate the local runtime with rollback on failure. |
-| `aedifex doctor [--json]` | Diagnose Node.js, storage, runtime, process, and plugin state. |
-| `aedifex info [--json]` | Print platform, paths, runtime, and plugin context. |
-| `aedifex project list [--json]` | Explicit form of `aedifex projects`. |
-| `aedifex project open <id-or-name>` | Explicit form of `aedifex open <project>`. |
-| `aedifex mcp connect` | Start or reuse the independent local MCP service. |
-| `aedifex mcp status [--json]` | Show managed MCP health. |
-| `aedifex mcp config [--json]` | Print generic MCP client configuration. |
-| `aedifex mcp setup <codex\|claude>` | Configure an installed client without overwriting existing entries. |
-| `aedifex plugin list [--json]` | Inspect the reserved managed-plugin lock. |
+| Command                                  | Purpose                                                                |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| `aedifex editor [--runtime <directory>]` | Install a local runtime if needed, start the editor, and open it.      |
+| `aedifex start [--runtime <directory>]`  | Start the editor without opening a browser.                            |
+| `aedifex stop [--force]`                 | Stop managed editor and MCP processes; force remains identity-checked. |
+| `aedifex restart`                        | Restart the editor and repoint MCP to its local URL.                   |
+| `aedifex status [--json]`                | Show editor and MCP health and process metadata.                       |
+| `aedifex open [project]`                 | Open the editor or a project by ID, ID prefix, or unique name.         |
+| `aedifex resume [project]`               | Open the latest project, or a selected project.                        |
+| `aedifex projects [--json]`              | List local projects.                                                   |
+| `aedifex logs [--follow]`                | Read or follow the managed editor log.                                 |
+| `aedifex update [--runtime <directory>]` | Health-check and activate the local runtime with rollback on failure.  |
+| `aedifex doctor [--json]`                | Diagnose Node.js, storage, runtime, process, and plugin state.         |
+| `aedifex info [--json]`                  | Print platform, paths, runtime, and plugin context.                    |
+| `aedifex project list [--json]`          | Explicit form of `aedifex projects`.                                   |
+| `aedifex project open <id-or-name>`      | Explicit form of `aedifex open <project>`.                             |
+| `aedifex mcp connect`                    | Start or reuse the independent local MCP service.                      |
+| `aedifex mcp status [--json]`            | Show managed MCP health.                                               |
+| `aedifex mcp config [--json]`            | Print generic MCP client configuration.                                |
+| `aedifex mcp setup <codex\|claude>`      | Configure an installed client without overwriting existing entries.    |
+| `aedifex plugin list [--json]`           | Inspect the reserved managed-plugin lock.                              |
 
 ## Local data and security
 

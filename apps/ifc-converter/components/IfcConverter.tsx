@@ -1,9 +1,9 @@
 'use client'
 
 import {
+  type AedifexSceneGraph,
   convertIfcToAedifexWithReport,
   type IfcConversionReport,
-  type AedifexSceneGraph,
 } from '@aedifex/ifc-converter'
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useMemo, useState } from 'react'

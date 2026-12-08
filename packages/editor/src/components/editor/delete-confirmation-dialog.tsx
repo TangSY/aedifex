@@ -1,11 +1,6 @@
 'use client'
 
-import {
-  type AnyNode,
-  type DeleteZonePayload,
-  type StructureNodes,
-  useScene,
-} from '@aedifex/core'
+import { type AnyNode, type DeleteZonePayload, type StructureNodes, useScene } from '@aedifex/core'
 import { useEffect, useMemo, useRef } from 'react'
 import { cn } from '../../lib/utils'
 import useDeleteConfirmation, {

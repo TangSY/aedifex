@@ -40,28 +40,28 @@ const ROOM_SIGNATURES: Record<RoomType, RoomTypeSignature> = {
     label: 'Living Room',
     labelCN: '客厅',
   },
-  'bedroom': {
+  bedroom: {
     indicators: ['bed', 'nightstand', 'bedside', 'wardrobe', 'dresser', 'vanity'],
     minMatches: 1,
     standardFurniture: ['bed', 'nightstand', 'wardrobe', 'lamp'],
     label: 'Bedroom',
     labelCN: '卧室',
   },
-  'kitchen': {
+  kitchen: {
     indicators: ['kitchen', 'refrigerator', 'fridge', 'stove', 'oven', 'microwave'],
     minMatches: 1,
     standardFurniture: ['kitchen-cabinet', 'refrigerator', 'stove'],
     label: 'Kitchen',
     labelCN: '厨房',
   },
-  'bathroom': {
+  bathroom: {
     indicators: ['toilet', 'bathtub', 'shower', 'sink'],
     minMatches: 1,
     standardFurniture: ['toilet', 'sink'],
     label: 'Bathroom',
     labelCN: '卫生间',
   },
-  'office': {
+  office: {
     indicators: ['desk', 'office-chair', 'monitor'],
     minMatches: 2,
     standardFurniture: ['desk', 'office-chair', 'bookshelf', 'lamp'],
@@ -75,14 +75,14 @@ const ROOM_SIGNATURES: Record<RoomType, RoomTypeSignature> = {
     label: 'Dining Room',
     labelCN: '餐厅',
   },
-  'storage': {
+  storage: {
     indicators: ['shelf', 'cabinet', 'storage'],
     minMatches: 2,
     standardFurniture: ['shelf', 'cabinet'],
     label: 'Storage',
     labelCN: '储物间',
   },
-  'unknown': {
+  unknown: {
     indicators: [],
     minMatches: 999,
     standardFurniture: [],
@@ -127,9 +127,7 @@ export function analyzeRoom(
 
   for (const [type, sig] of Object.entries(ROOM_SIGNATURES) as [RoomType, RoomTypeSignature][]) {
     if (type === 'unknown') continue
-    const matches = sig.indicators.filter((ind) =>
-      slugs.some((slug) => slug.includes(ind))
-    ).length
+    const matches = sig.indicators.filter((ind) => slugs.some((slug) => slug.includes(ind))).length
     if (matches >= sig.minMatches && matches > bestScore) {
       bestScore = matches
       bestType = type
@@ -139,8 +137,8 @@ export function analyzeRoom(
   const sig = ROOM_SIGNATURES[bestType]
 
   // Find missing standard furniture
-  const missingItems = sig.standardFurniture.filter((standard) =>
-    !slugs.some((slug) => slug.includes(standard))
+  const missingItems = sig.standardFurniture.filter(
+    (standard) => !slugs.some((slug) => slug.includes(standard)),
   )
 
   return {
@@ -160,9 +158,7 @@ export function analyzeRoom(
 export function formatRoomAnalysis(analysis: RoomAnalysis): string {
   if (analysis.type === 'unknown') return ''
 
-  const parts: string[] = [
-    `Room type: ${analysis.label}`,
-  ]
+  const parts: string[] = [`Room type: ${analysis.label}`]
 
   if (analysis.missingItems.length > 0) {
     parts.push(`Missing standard items: ${analysis.missingItems.join(', ')}`)

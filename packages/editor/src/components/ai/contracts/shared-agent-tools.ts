@@ -1,5 +1,5 @@
-import { AGENT_TOOL_CONTRACTS } from '@aedifex/core/agent-tools'
 import type { GeometryScriptLanguage } from '@aedifex/core'
+import { AGENT_TOOL_CONTRACTS } from '@aedifex/core/agent-tools'
 import type { ChatCompletionTool } from 'openai/resources/chat/completions'
 import { z } from 'zod'
 

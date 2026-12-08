@@ -1,11 +1,4 @@
-import type {
-  AnyNode,
-  AnyNodeId,
-  DoorNode,
-  LevelNode,
-  WallNode,
-  WindowNode,
-} from '@aedifex/core'
+import type { AnyNode, AnyNodeId, DoorNode, LevelNode, WallNode, WindowNode } from '@aedifex/core'
 
 /**
  * Deterministic door / window marks per level — WS3.

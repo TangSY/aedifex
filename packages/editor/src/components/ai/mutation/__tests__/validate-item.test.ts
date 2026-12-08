@@ -18,8 +18,7 @@ vi.mock('@aedifex/core', () => ({
       const zi = polygon[i]![1]
       const xj = polygon[j]![0]
       const zj = polygon[j]![1]
-      const intersect = (zi > pz) !== (zj > pz)
-        && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi
+      const intersect = zi > pz !== zj > pz && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi
       if (intersect) inside = !inside
     }
     return inside
@@ -38,36 +37,60 @@ vi.mock('@aedifex/viewer', () => ({
 vi.mock('../../ai-catalog-resolver', () => ({
   resolveCatalogSlug: (slug: string) => {
     if (slug === 'chair') {
-      return { asset: { id: 'chair', name: 'Chair', dimensions: [0.5, 0.9, 0.5] }, matchType: 'exact' }
+      return {
+        asset: { id: 'chair', name: 'Chair', dimensions: [0.5, 0.9, 0.5] },
+        matchType: 'exact',
+      }
     }
     if (slug === 'big-table') {
-      return { asset: { id: 'big-table', name: 'Big Table', dimensions: [3, 0.8, 3] }, matchType: 'exact' }
+      return {
+        asset: { id: 'big-table', name: 'Big Table', dimensions: [3, 0.8, 3] },
+        matchType: 'exact',
+      }
     }
     if (slug === 'ceiling-lamp') {
-      return { asset: { id: 'ceiling-lamp', name: 'Ceiling Lamp', dimensions: [0.4, 0.4, 0.4], attachTo: 'ceiling' }, matchType: 'exact' }
+      return {
+        asset: {
+          id: 'ceiling-lamp',
+          name: 'Ceiling Lamp',
+          dimensions: [0.4, 0.4, 0.4],
+          attachTo: 'ceiling',
+        },
+        matchType: 'exact',
+      }
     }
     if (slug === 'window-only') {
-      return { asset: { id: 'window-only', name: 'Window', dimensions: [1, 1, 0.1], attachTo: 'wall' }, matchType: 'exact' }
+      return {
+        asset: { id: 'window-only', name: 'Window', dimensions: [1, 1, 0.1], attachTo: 'wall' },
+        matchType: 'exact',
+      }
     }
     return { asset: null, matchType: 'none', suggestions: [] }
   },
 }))
 
 import {
-  validateAddItem,
-  validateRemoveItem,
-  validateMoveItem,
-  validateUpdateMaterial,
-  validateUpdateItem,
   guessToolType,
   tryAutoOffset,
+  validateAddItem,
+  validateMoveItem,
+  validateRemoveItem,
+  validateUpdateItem,
+  validateUpdateMaterial,
 } from '../validate-item'
 
 beforeEach(() => {
   for (const key of Object.keys(mockNodes)) delete mockNodes[key]
   // A live default level must exist — resolveEffectiveLevelId now verifies
   // liveness and validators reject add_item when no level exists.
-  mockNodes['level-default'] = { id: 'level-default', type: 'level', visible: true, metadata: {}, children: [], parentId: null }
+  mockNodes['level-default'] = {
+    id: 'level-default',
+    type: 'level',
+    visible: true,
+    metadata: {},
+    children: [],
+    parentId: null,
+  }
   mockSelectionLevelId.value = 'level-default'
   sgmState.canPlaceOnFloor.mockReset()
   sgmState.canPlaceOnFloor.mockReturnValue({ valid: true, conflictIds: [] })
@@ -79,7 +102,16 @@ function makeLevel(id: string, children: string[] = []) {
   mockNodes[id] = { id, type: 'level', visible: true, metadata: {}, children, parentId: null }
 }
 function makeZone(id: string, parentId: string, polygon: [number, number][]) {
-  mockNodes[id] = { id, type: 'zone', visible: true, metadata: {}, parentId, children: [], polygon, name: 'room' }
+  mockNodes[id] = {
+    id,
+    type: 'zone',
+    visible: true,
+    metadata: {},
+    parentId,
+    children: [],
+    polygon,
+    name: 'room',
+  }
 }
 
 // ============================================================================
@@ -132,7 +164,12 @@ describe('validateAddItem', () => {
 
   it('zone boundary clamps an out-of-zone indoor item rather than rejecting', () => {
     makeLevel('lvl', ['z1'])
-    makeZone('z1', 'lvl', [[0, 0], [10, 0], [10, 10], [0, 10]])
+    makeZone('z1', 'lvl', [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10],
+    ])
     mockSelectionLevelId.value = 'lvl'
 
     const r = validateAddItem({
@@ -229,14 +266,18 @@ describe('validateRemoveItem', () => {
 describe('validateUpdateMaterial', () => {
   it('rejects non-existent node', () => {
     const r = validateUpdateMaterial({
-      tool: 'update_material', nodeId: 'ghost', material: 'wood',
+      tool: 'update_material',
+      nodeId: 'ghost',
+      material: 'wood',
     } as any)
     expect(r.status).toBe('invalid')
   })
   it('accepts material-capable node (ceiling) with material', () => {
     mockNodes['c1'] = { id: 'c1', type: 'ceiling' }
     const r = validateUpdateMaterial({
-      tool: 'update_material', nodeId: 'c1', material: 'wood',
+      tool: 'update_material',
+      nodeId: 'c1',
+      material: 'wood',
     } as any)
     expect(r.status).toBe('valid')
   })
@@ -245,7 +286,9 @@ describe('validateUpdateMaterial', () => {
   it('rejects items (no material slot) with a user-facing explanation', () => {
     mockNodes['x1'] = { id: 'x1', type: 'item' }
     const r = validateUpdateMaterial({
-      tool: 'update_material', nodeId: 'x1', material: '#0000ff',
+      tool: 'update_material',
+      nodeId: 'x1',
+      material: '#0000ff',
     } as any)
     expect(r.status).toBe('invalid')
     expect((r as any).errorReason).toMatch(/cannot be recolored|no material slot/i)
@@ -253,7 +296,9 @@ describe('validateUpdateMaterial', () => {
   it('rejects empty material string', () => {
     mockNodes['c2'] = { id: 'c2', type: 'ceiling' }
     const r = validateUpdateMaterial({
-      tool: 'update_material', nodeId: 'c2', material: '',
+      tool: 'update_material',
+      nodeId: 'c2',
+      material: '',
     } as any)
     expect(r.status).toBe('invalid')
   })
@@ -305,11 +350,15 @@ describe('guessToolType', () => {
   })
 
   it('returns add_door when wallId + hingesSide present', () => {
-    expect(guessToolType({ wallId: 'w1', positionAlongWall: 2, hingesSide: 'left' })).toBe('add_door')
+    expect(guessToolType({ wallId: 'w1', positionAlongWall: 2, hingesSide: 'left' })).toBe(
+      'add_door',
+    )
   })
 
   it('returns add_window when wallId + heightFromFloor present', () => {
-    expect(guessToolType({ wallId: 'w1', positionAlongWall: 2, heightFromFloor: 1.2 })).toBe('add_window')
+    expect(guessToolType({ wallId: 'w1', positionAlongWall: 2, heightFromFloor: 1.2 })).toBe(
+      'add_window',
+    )
   })
 
   it('returns add_item for catalogSlug + position', () => {
@@ -317,19 +366,47 @@ describe('guessToolType', () => {
   })
 
   it('returns add_slab when polygon + elevation present', () => {
-    expect(guessToolType({ polygon: [[0, 0], [1, 0], [1, 1]], elevation: 0.1 })).toBe('add_slab')
+    expect(
+      guessToolType({
+        polygon: [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ],
+        elevation: 0.1,
+      }),
+    ).toBe('add_slab')
   })
 
   it('returns add_ceiling when polygon + height but no elevation', () => {
-    expect(guessToolType({ polygon: [[0, 0], [1, 0], [1, 1]], height: 2.5 })).toBe('add_ceiling')
+    expect(
+      guessToolType({
+        polygon: [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ],
+        height: 2.5,
+      }),
+    ).toBe('add_ceiling')
   })
 
   it('returns add_zone when polygon without height/elevation', () => {
-    expect(guessToolType({ polygon: [[0, 0], [1, 0], [1, 1]] })).toBe('add_zone')
+    expect(
+      guessToolType({
+        polygon: [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ],
+      }),
+    ).toBe('add_zone')
   })
 
   it('returns add_roof when roofType present', () => {
-    expect(guessToolType({ roofType: 'gable', position: [0, 0, 0], width: 5, depth: 5 })).toBe('add_roof')
+    expect(guessToolType({ roofType: 'gable', position: [0, 0, 0], width: 5, depth: 5 })).toBe(
+      'add_roof',
+    )
   })
 
   it('returns add_stair when stepCount + position present', () => {

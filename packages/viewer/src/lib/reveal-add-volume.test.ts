@@ -41,7 +41,11 @@ const kind = (
     schema,
     category,
     defaults: () => ({}),
-    capabilities: { deletable: true, ...(reveal ? { reveal } : {}), ...(revealLayout ? { revealLayout } : {}) },
+    capabilities: {
+      deletable: true,
+      ...(reveal ? { reveal } : {}),
+      ...(revealLayout ? { revealLayout } : {}),
+    },
     geometry: () => new Group(),
   }) as unknown as AnyNodeDefinition
 

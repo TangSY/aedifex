@@ -58,7 +58,9 @@ describe('managed runtime', () => {
     try {
       await startEditor({ paths })
       expect((await getEditorStatus(paths)).healthy).toBe(true)
-      expect(await Bun.file(path.join(active.directory, 'runtime-manifest.json')).json()).toEqual(manifest)
+      expect(await Bun.file(path.join(active.directory, 'runtime-manifest.json')).json()).toEqual(
+        manifest,
+      )
     } finally {
       await stopEditor(paths)
     }
@@ -106,12 +108,15 @@ describe('managed runtime', () => {
     const started = await startEditor({ paths, sourceDirectory: source })
     try {
       await terminateProcess(started.state.pid)
-      await writeFile(paths.state, JSON.stringify({
-        ...started.state,
-        version: started.mcp.version,
-        instanceId: started.mcp.instanceId,
-        mcp: { pid: started.mcp.pid, port: started.mcp.port },
-      }))
+      await writeFile(
+        paths.state,
+        JSON.stringify({
+          ...started.state,
+          version: started.mcp.version,
+          instanceId: started.mcp.instanceId,
+          mcp: { pid: started.mcp.pid, port: started.mcp.port },
+        }),
+      )
       await rm(paths.mcpState)
       expect(isProcessRunning(started.mcp.pid)).toBe(true)
 
@@ -357,8 +362,12 @@ describe('managed runtime', () => {
     expect(status.healthy).toBe(true)
     expect(status.state?.version).toBe('0.1.1')
     expect((await readActiveRuntime(paths))?.directory).toBe(path.join(paths.runtime, '0.1.1'))
-    expect(await Bun.file(path.join(paths.runtime, '0.1.0/runtime-manifest.json')).json()).toMatchObject({ schemaVersion: 1 })
-    expect(await Bun.file(path.join(paths.runtime, '0.1.1/runtime-manifest.json')).json()).toMatchObject({ schemaVersion: 2 })
+    expect(
+      await Bun.file(path.join(paths.runtime, '0.1.0/runtime-manifest.json')).json(),
+    ).toMatchObject({ schemaVersion: 1 })
+    expect(
+      await Bun.file(path.join(paths.runtime, '0.1.1/runtime-manifest.json')).json(),
+    ).toMatchObject({ schemaVersion: 2 })
     expect(status.state?.pid).not.toBe(started.state.pid)
     const mcp = await getMcpServiceStatus(paths)
     expect(mcp.healthy).toBe(true)
@@ -431,13 +440,16 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)))
 
 async function fakeLegacyRuntime(root: string, version: string): Promise<string> {
   const runtime = await fakeRuntime(root, version)
-  await writeFile(path.join(runtime, 'runtime-manifest.json'), JSON.stringify({
-    schemaVersion: 1,
-    version,
-    entrypoint: 'apps/editor/server.js',
-    mcpEntrypoint: 'services/aedifex-mcp.mjs',
-    healthPath: '/api/health',
-    mcpHealthPath: '/health',
-  }))
+  await writeFile(
+    path.join(runtime, 'runtime-manifest.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      version,
+      entrypoint: 'apps/editor/server.js',
+      mcpEntrypoint: 'services/aedifex-mcp.mjs',
+      healthPath: '/api/health',
+      mcpHealthPath: '/health',
+    }),
+  )
   return runtime
 }

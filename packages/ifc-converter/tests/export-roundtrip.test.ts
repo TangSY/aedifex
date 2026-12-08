@@ -15,7 +15,7 @@ import {
   type ZoneNode,
 } from '@aedifex/core'
 import * as WebIFC from 'web-ifc'
-import { convertIfcToAedifex, type AedifexSceneGraph } from '../src'
+import { type AedifexSceneGraph, convertIfcToAedifex } from '../src'
 import { buildIfcExport, exportSceneToIfc, type IfcMeshPart } from '../src/export'
 import { columnScene, roomWithOpenings, twoLevelScene, wallsOn } from './export-scenes'
 import { expectWellFormedStep } from './export-step-check'

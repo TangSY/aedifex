@@ -1,9 +1,4 @@
-import {
-  type AnyNode,
-  type AnyNodeDefinition,
-  type GridEvent,
-  nodeRegistry,
-} from '@aedifex/core'
+import { type AnyNode, type AnyNodeDefinition, type GridEvent, nodeRegistry } from '@aedifex/core'
 import type { InteractionScope } from './scope'
 
 export type RegisteredDraftingConfig = {

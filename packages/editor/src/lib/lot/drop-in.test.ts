@@ -248,8 +248,12 @@ describe('dropInLot onto a site that already has a lot', () => {
   test('applies the parcel to the site hydrated while terrain is loading', async () => {
     let release!: () => void
     let signal!: () => void
-    const waiting = new Promise<void>((resolve) => { release = resolve })
-    const started = new Promise<void>((resolve) => { signal = resolve })
+    const waiting = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const started = new Promise<void>((resolve) => {
+      signal = resolve
+    })
     const read = fakeProvider(null, 'sloped')
     const provider: ParcelProvider = async (endpoint, request) => {
       if (endpoint === 'elevation') {
@@ -261,10 +265,13 @@ describe('dropInLot onto a site that already has a lot', () => {
     const dropping = dropInLot({ address: GAINESVILLE }, { dossier: false, roads: false, provider })
     await started
     const hydrated = SiteNode.parse({
-      id: generateId('site'), type: 'site', name: 'My site',
+      id: generateId('site'),
+      type: 'site',
+      name: 'My site',
       polygon: { type: 'polygon', points: rect(30, 30) },
       setbacks: { front: 8, side: 3, rear: 6 },
-      zone: 'Owner verified zone', metadata: { ownerNote: 'Keep the driveway' },
+      zone: 'Owner verified zone',
+      metadata: { ownerNote: 'Keep the driveway' },
     })
     useScene.setState({ nodes: { [hydrated.id]: hydrated }, rootNodeIds: [hydrated.id] } as never)
     release()
@@ -276,7 +283,10 @@ describe('dropInLot onto a site that already has a lot', () => {
     expect(current.terrain).toBeDefined()
     expect(current.setbacks).toEqual(hydrated.setbacks)
     expect(current.zone).toBe(hydrated.zone)
-    expect(current.metadata).toMatchObject({ ownerNote: 'Keep the driveway', terrainSample: result.terrain })
+    expect(current.metadata).toMatchObject({
+      ownerNote: 'Keep the driveway',
+      terrainSample: result.terrain,
+    })
   })
 
   test('the second lot replaces the first lot’s address, APN and county', async () => {

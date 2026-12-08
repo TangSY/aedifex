@@ -1,10 +1,7 @@
 import { streamChat as legacyStreamChat } from '../ai-stream-client'
-import type {
-  ChatTransport,
-  StreamCallbacks,
-} from '../contracts/runtime'
-import type { ChatRequestBody, ChatMessageInput } from '../contracts/chat-request'
+import type { ChatMessageInput, ChatRequestBody } from '../contracts/chat-request'
 import { extractChatMessageText } from '../contracts/chat-request'
+import type { ChatTransport, StreamCallbacks } from '../contracts/runtime'
 
 /**
  * Default ChatTransport for OSS deployments.
@@ -24,9 +21,7 @@ export interface DefaultTransportOptions {
   summarizeEndpoint?: string
 }
 
-export function createDefaultChatTransport(
-  options: DefaultTransportOptions = {},
-): ChatTransport {
+export function createDefaultChatTransport(options: DefaultTransportOptions = {}): ChatTransport {
   // chatEndpoint is currently unused — legacy streamChat hardcodes
   // '/api/ai/chat'. Kept in the API surface so a future refactor can
   // wire it without changing the contract.
@@ -92,7 +87,12 @@ export function createDefaultChatTransport(
         const response = await fetch(summarizeEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: messages.map((message) => ({ ...message, content: extractChatMessageText(message.content) })) }),
+          body: JSON.stringify({
+            messages: messages.map((message) => ({
+              ...message,
+              content: extractChatMessageText(message.content),
+            })),
+          }),
           signal,
         })
 

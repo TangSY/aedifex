@@ -1,11 +1,6 @@
 'use client'
 
-import {
-  artifactUrl,
-  type GeometryScriptSource,
-  type ItemNode,
-  scriptedSize,
-} from '@aedifex/core'
+import { artifactUrl, type GeometryScriptSource, type ItemNode, scriptedSize } from '@aedifex/core'
 import { useMemo } from 'react'
 import { ScriptedModel } from '../item/renderer'
 

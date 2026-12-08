@@ -17,11 +17,7 @@ export function createEntryTargeting() {
       selected = null
       placed = false
     },
-    place(
-      destination: StandingDestination | null,
-      yaw: number,
-      overUI: boolean,
-    ) {
+    place(destination: StandingDestination | null, yaw: number, overUI: boolean) {
       if (placed || overUI || !destination) return false
       selected = {
         destination: { ...destination, point: destination.point.clone() },
@@ -36,8 +32,7 @@ export function createEntryTargeting() {
       overUI: boolean,
       confirming: boolean,
     ) {
-      if (!placed && !overUI && !confirming)
-        selected = destination ? { destination, yaw } : null
+      if (!placed && !overUI && !confirming) selected = destination ? { destination, yaw } : null
       return selected
     },
   }

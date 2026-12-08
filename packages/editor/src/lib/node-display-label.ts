@@ -8,7 +8,10 @@ import { type AnyNode, nodeRegistry } from '@aedifex/core'
 export function nodeDisplayLabel(node: AnyNode): string {
   if (node.name) return node.name
   if (node.type === 'item' && node.asset?.name) return node.asset.name
-  return nodeRegistry.get(node.type)?.presentation?.label ||
+  return (
+    nodeRegistry.get(node.type)?.presentation?.label ||
     node.type.replace(/(^|-)(\w)/g, (_match, separator: string, letter: string) =>
-      separator ? ` ${letter}` : letter.toUpperCase())
+      separator ? ` ${letter}` : letter.toUpperCase(),
+    )
+  )
 }

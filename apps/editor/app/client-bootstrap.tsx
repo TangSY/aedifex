@@ -9,7 +9,7 @@
 // `loaded` guard inside `../lib/bootstrap` keeps the side effect
 // idempotent under HMR.
 import '../lib/bootstrap'
-import { createI18n, defaultI18n, AedifexI18nProvider } from '@aedifex/core'
+import { AedifexI18nProvider, createI18n, defaultI18n } from '@aedifex/core'
 import { registerBundledLocales } from '@aedifex/editor/locales'
 import { type ReactNode, useEffect, useMemo } from 'react'
 

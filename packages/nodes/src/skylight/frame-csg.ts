@@ -1,11 +1,5 @@
 import type { SkylightNode } from '@aedifex/core'
-import {
-  Brush,
-  csgEvaluator,
-  csgGeometry,
-  prepareBrushForCSG,
-  SUBTRACTION,
-} from '@aedifex/viewer'
+import { Brush, csgEvaluator, csgGeometry, prepareBrushForCSG, SUBTRACTION } from '@aedifex/viewer'
 import * as THREE from 'three'
 
 const visibleDummyMat = new THREE.MeshBasicMaterial()

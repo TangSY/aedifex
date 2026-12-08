@@ -12,7 +12,7 @@
  *  5. batch_operations applyPatch ordering: parent creations land before
  *     children in the same batch — pins parent-before-child invariant.
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ============================================================================
 // Mocks
@@ -42,7 +42,9 @@ const mockUpdateNode = vi.fn((id: string, data: any) => {
   if (mockNodes[id]) mockNodes[id] = { ...mockNodes[id], ...data }
   mockUpdatedNodes.push({ id, data })
 })
-const mockSetNode = vi.fn((id: string, node: any) => { mockNodes[id] = { ...node } })
+const mockSetNode = vi.fn((id: string, node: any) => {
+  mockNodes[id] = { ...node }
+})
 const mockApplyPatch = vi.fn((patches: any[]) => {
   mockPatchCalls.push(patches)
   for (const p of patches) {
@@ -164,16 +166,27 @@ beforeEach(reset)
 describe('clearGhostPreview — restore happy path', () => {
   it('restores moved item back to its original position', () => {
     mockNodes['item_a'] = {
-      id: 'item_a', type: 'item', visible: true, metadata: {},
-      position: [1, 0, 1], rotation: [0, 0, 0],
+      id: 'item_a',
+      type: 'item',
+      visible: true,
+      metadata: {},
+      position: [1, 0, 1],
+      rotation: [0, 0, 0],
     }
 
-    applyGhostPreview([{
-      type: 'move_item', status: 'valid', nodeId: 'item_a' as any,
-      position: [5, 0, 5], rotation: [0, 0, 0],
-    } as ValidatedOperation])
+    applyGhostPreview([
+      {
+        type: 'move_item',
+        status: 'valid',
+        nodeId: 'item_a' as any,
+        position: [5, 0, 5],
+        rotation: [0, 0, 0],
+      } as ValidatedOperation,
+    ])
 
-    expect(mockUpdatedNodes.find((u) => u.id === 'item_a' && (u.data as any).position?.[0] === 5)).toBeDefined()
+    expect(
+      mockUpdatedNodes.find((u) => u.id === 'item_a' && (u.data as any).position?.[0] === 5),
+    ).toBeDefined()
 
     clearGhostPreview()
 
@@ -181,15 +194,30 @@ describe('clearGhostPreview — restore happy path', () => {
     // replace) rather than updateNode, so we assert on the resulting node
     // state instead of the updateNode call log.
     expect(mockNodes['item_a'].position).toEqual([1, 0, 1])
-    expect(mockSetNode).toHaveBeenCalledWith('item_a', expect.objectContaining({ position: [1, 0, 1] }))
+    expect(mockSetNode).toHaveBeenCalledWith(
+      'item_a',
+      expect.objectContaining({ position: [1, 0, 1] }),
+    )
   })
 
   it('resumes Zundo on clear (so abandoned preview does not leave temporal paused)', () => {
-    mockNodes['item_b'] = { id: 'item_b', type: 'item', visible: true, metadata: {}, position: [0, 0, 0], rotation: [0, 0, 0] }
-    applyGhostPreview([{
-      type: 'move_item', status: 'valid', nodeId: 'item_b' as any,
-      position: [3, 0, 3], rotation: [0, 0, 0],
-    } as ValidatedOperation])
+    mockNodes['item_b'] = {
+      id: 'item_b',
+      type: 'item',
+      visible: true,
+      metadata: {},
+      position: [0, 0, 0],
+      rotation: [0, 0, 0],
+    }
+    applyGhostPreview([
+      {
+        type: 'move_item',
+        status: 'valid',
+        nodeId: 'item_b' as any,
+        position: [3, 0, 3],
+        rotation: [0, 0, 0],
+      } as ValidatedOperation,
+    ])
 
     expect(mockPause).toHaveBeenCalled()
 
@@ -199,7 +227,9 @@ describe('clearGhostPreview — restore happy path', () => {
 
   it('restores removed node visibility (visible=true) on clear', () => {
     mockNodes['item_c'] = { id: 'item_c', type: 'item', visible: true, metadata: {}, children: [] }
-    applyGhostPreview([{ type: 'remove_item', status: 'valid', nodeId: 'item_c' as any } as ValidatedOperation])
+    applyGhostPreview([
+      { type: 'remove_item', status: 'valid', nodeId: 'item_c' as any } as ValidatedOperation,
+    ])
 
     clearGhostPreview()
 
@@ -220,15 +250,24 @@ describe('clearGhostPreview — restore happy path', () => {
 describe('clearGhostPreview — restores nodes without a position field', () => {
   it('restores a wall material preview via setNode (previewMaterial cleared)', () => {
     mockNodes['wall_mat'] = {
-      id: 'wall_mat', type: 'wall', visible: true,
+      id: 'wall_mat',
+      type: 'wall',
+      visible: true,
       metadata: { userTag: 'kitchen-wall' },
-      start: [0, 0], end: [3, 0], thickness: 0.2, height: 2.8,
+      start: [0, 0],
+      end: [3, 0],
+      thickness: 0.2,
+      height: 2.8,
     }
 
-    applyGhostPreview([{
-      type: 'update_material', status: 'valid',
-      nodeId: 'wall_mat' as any, material: '#ff0000',
-    } as ValidatedOperation])
+    applyGhostPreview([
+      {
+        type: 'update_material',
+        status: 'valid',
+        nodeId: 'wall_mat' as any,
+        material: '#ff0000',
+      } as ValidatedOperation,
+    ])
 
     // applyGhostPreview pollutes the wall with previewMaterial.
     expect((mockNodes['wall_mat'].metadata as any).previewMaterial).toBe('#ff0000')
@@ -237,34 +276,50 @@ describe('clearGhostPreview — restores nodes without a position field', () => 
 
     // After clear, the preview metadata is gone and the original userTag is
     // back. setNode was called with the snapshot taken before applyGhostPreview.
-    expect(mockSetNode).toHaveBeenCalledWith('wall_mat', expect.objectContaining({
-      id: 'wall_mat',
-      type: 'wall',
-      metadata: expect.objectContaining({ userTag: 'kitchen-wall' }),
-    }))
+    expect(mockSetNode).toHaveBeenCalledWith(
+      'wall_mat',
+      expect.objectContaining({
+        id: 'wall_mat',
+        type: 'wall',
+        metadata: expect.objectContaining({ userTag: 'kitchen-wall' }),
+      }),
+    )
     expect((mockNodes['wall_mat'].metadata as any).previewMaterial).toBeUndefined()
   })
 
   it('restores a wall geometry update (height/start/end) via setNode', () => {
     mockNodes['wall_geom'] = {
-      id: 'wall_geom', type: 'wall', visible: true, metadata: {},
-      start: [0, 0], end: [3, 0], thickness: 0.2, height: 2.4,
+      id: 'wall_geom',
+      type: 'wall',
+      visible: true,
+      metadata: {},
+      start: [0, 0],
+      end: [3, 0],
+      thickness: 0.2,
+      height: 2.4,
     }
 
-    applyGhostPreview([{
-      type: 'update_wall', status: 'valid',
-      nodeId: 'wall_geom' as any, height: 3.5,
-    } as ValidatedOperation])
+    applyGhostPreview([
+      {
+        type: 'update_wall',
+        status: 'valid',
+        nodeId: 'wall_geom' as any,
+        height: 3.5,
+      } as ValidatedOperation,
+    ])
 
     expect((mockNodes['wall_geom'] as any).height).toBe(3.5)
 
     clearGhostPreview()
 
     // Snapshot restored — height is back to the pre-preview value.
-    expect(mockSetNode).toHaveBeenCalledWith('wall_geom', expect.objectContaining({
-      id: 'wall_geom',
-      height: 2.4,
-    }))
+    expect(mockSetNode).toHaveBeenCalledWith(
+      'wall_geom',
+      expect.objectContaining({
+        id: 'wall_geom',
+        height: 2.4,
+      }),
+    )
     expect((mockNodes['wall_geom'] as any).height).toBe(2.4)
   })
 })
@@ -275,7 +330,15 @@ describe('clearGhostPreview — restores nodes without a position field', () => 
 
 describe('confirmGhostPreview — Zundo pause/resume sequencing', () => {
   it('resumes Zundo so the confirm batch becomes a single undoable action', () => {
-    mockNodes['level_root'] = { id: 'level_root', type: 'level', parentId: null, visible: true, metadata: {}, children: [], level: 0 }
+    mockNodes['level_root'] = {
+      id: 'level_root',
+      type: 'level',
+      parentId: null,
+      visible: true,
+      metadata: {},
+      children: [],
+      level: 0,
+    }
 
     applyGhostPreview([])
     expect(mockPause).toHaveBeenCalled()
@@ -285,7 +348,15 @@ describe('confirmGhostPreview — Zundo pause/resume sequencing', () => {
   })
 
   it('confirm clears isPreviewActive so subsequent applyGhostPreview is a fresh slate', () => {
-    mockNodes['level_root'] = { id: 'level_root', type: 'level', parentId: null, visible: true, metadata: {}, children: [], level: 0 }
+    mockNodes['level_root'] = {
+      id: 'level_root',
+      type: 'level',
+      parentId: null,
+      visible: true,
+      metadata: {},
+      children: [],
+      level: 0,
+    }
 
     applyGhostPreview([])
     expect(isGhostPreviewActive()).toBe(true)
@@ -306,18 +377,35 @@ describe('confirmGhostPreview — Zundo pause/resume sequencing', () => {
 
 describe('confirmGhostPreview — parent-before-child applyPatch ordering', () => {
   it('applyPatch payload places add_wall create before add_door create', () => {
-    mockNodes['level_root'] = { id: 'level_root', type: 'level', parentId: null, visible: true, metadata: {}, children: [], level: 0 }
+    mockNodes['level_root'] = {
+      id: 'level_root',
+      type: 'level',
+      parentId: null,
+      visible: true,
+      metadata: {},
+      children: [],
+      level: 0,
+    }
 
     const ops: ValidatedOperation[] = [
       {
-        type: 'add_wall', status: 'valid',
-        start: [0, 0], end: [3, 0], thickness: 0.2,
+        type: 'add_wall',
+        status: 'valid',
+        start: [0, 0],
+        end: [3, 0],
+        thickness: 0.2,
       } as ValidatedOperation,
       {
-        type: 'add_door', status: 'valid',
+        type: 'add_door',
+        status: 'valid',
         wallId: 'wall_pending' as any,
-        localX: 1, localY: 1.05, width: 0.9, height: 2.1,
-        side: 'front', hingesSide: 'left', swingDirection: 'inward',
+        localX: 1,
+        localY: 1.05,
+        width: 0.9,
+        height: 2.1,
+        side: 'front',
+        hingesSide: 'left',
+        swingDirection: 'inward',
       } as ValidatedOperation,
     ]
 

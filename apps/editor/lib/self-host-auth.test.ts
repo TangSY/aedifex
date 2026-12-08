@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
-  issueSession,
   isLoopbackRequest,
+  issueSession,
   resolveAuthMode,
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,

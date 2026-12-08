@@ -1,10 +1,10 @@
 import {
   type AnyNode,
   type AnyNodeId,
-  type WallNode,
-  type ZoneNode,
   pointInPolygon,
   useScene,
+  type WallNode,
+  type ZoneNode,
 } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
 
@@ -130,9 +130,7 @@ export function getLevelHeightContext(levelId: string): {
 } {
   const { nodes } = useScene.getState()
   const walls = getWallsForLevel(levelId)
-  const wallHeight = walls.length > 0
-    ? Math.max(...walls.map((w) => w.height ?? 2.5))
-    : 2.5
+  const wallHeight = walls.length > 0 ? Math.max(...walls.map((w) => w.height ?? 2.5)) : 2.5
 
   const ceilings: { id: string; height: number; polygon: [number, number][] }[] = []
   let tallestItemHeight = 0
@@ -153,7 +151,9 @@ export function getLevelHeightContext(levelId: string): {
       ceilings.push({ id: cn.id, height: cn.height ?? 2.5, polygon: cn.polygon })
     }
     if (node.type === 'item' && !(node as { asset: { attachTo?: string } }).asset.attachTo) {
-      const dims = ((node as { asset: { dimensions?: number[] } }).asset.dimensions ?? [1, 1, 1]) as number[]
+      const dims = ((node as { asset: { dimensions?: number[] } }).asset.dimensions ?? [
+        1, 1, 1,
+      ]) as number[]
       const topY = ((node as { position: number[] }).position[1] ?? 0) + (dims[1] ?? 1)
       if (topY > tallestItemHeight) tallestItemHeight = topY
     }

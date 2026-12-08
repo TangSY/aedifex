@@ -1,10 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import {
-  getEffectiveNode,
-  StairNode,
-  StairSegmentNode,
-  useLiveNodeOverrides,
-} from '@aedifex/core'
+import { getEffectiveNode, StairNode, StairSegmentNode, useLiveNodeOverrides } from '@aedifex/core'
 import { clearStairMovePreview, publishStairMovePreview } from './surface-move-preview'
 
 const flight = StairSegmentNode.parse({

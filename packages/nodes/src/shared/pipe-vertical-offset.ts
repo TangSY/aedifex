@@ -1,9 +1,4 @@
-import {
-  type AnyNode,
-  type AnyNodeId,
-  PipeSegmentNode,
-  type PortConnection,
-} from '@aedifex/core'
+import { type AnyNode, type AnyNodeId, PipeSegmentNode, type PortConnection } from '@aedifex/core'
 import type { ScenePort } from '@aedifex/editor/distribution'
 import { getPipeFittingPorts, pipeFittingLegLength } from '../pipe-fitting/ports'
 import type { PipeFittingNode } from '../pipe-fitting/schema'

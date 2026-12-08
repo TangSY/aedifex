@@ -2,8 +2,7 @@ import { PALM_GRAB_RELEASE_EXTENSION } from '../../god-mode/lib/palm-grab'
 import { HAND_PINCH_RELEASE_DISTANCE } from '../../human-mode/constants/human-mode-constants'
 
 type Point = { x: number; y: number; z: number }
-const distance = (a: Point, b: Point) =>
-  Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 
 export function isGamepadNeutral(
   gamepad:
@@ -19,8 +18,7 @@ export function isGamepadNeutral(
     (gamepad.buttons.every((b) => !b.pressed && b.value <= 0.1) &&
       // IWER uses null for unmapped axes; native XR-standard gamepads use zero.
       gamepad.axes.every(
-        (axis) =>
-          axis === null || (Number.isFinite(axis) && Math.abs(axis) <= 0.1),
+        (axis) => axis === null || (Number.isFinite(axis) && Math.abs(axis) <= 0.1),
       ))
   )
 }

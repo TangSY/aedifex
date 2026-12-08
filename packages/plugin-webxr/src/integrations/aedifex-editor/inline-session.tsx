@@ -2,18 +2,18 @@
 
 import { sceneLayout, useEditor } from '@aedifex/editor'
 import { BATCHED_LAYER, OVERLAY_LAYER, useViewer, ZONE_LAYER } from '@aedifex/viewer'
-import { RectangleGoggles, Orbit, PersonStanding, RotateCcw } from 'lucide-react'
+import { Orbit, PersonStanding, RectangleGoggles, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { createWebXRViewerSession, useWebXRSession } from '../../session'
+import type { XRQualityPreset } from '../../xr/frame-loop'
 import { requestGodScaleReset } from '../../xr/god-mode'
 import { toggleXRPlayerMode, useXRPlayerMode, XR_PLAYER_MODES } from '../../xr/mode-switching'
 import { XRFloatingWorkspace } from '../../xr/wand'
 import { XREditorInputBridge } from './input/editor-input-bridge'
+import { collectAedifexStandingScene } from './standing-scene'
 import { XREmulatorTestHarnessBridge } from './testing/emulator-test-harness'
 import type { AedifexXRWandBindings } from './wand/bindings'
-import type { XRQualityPreset } from '../../xr/frame-loop'
 import { createAedifexXRWandAdapter } from './wand/create-adapter'
-import { collectAedifexStandingScene } from './standing-scene'
 
 export function useAedifexWebXR(
   bindings: AedifexXRWandBindings,
@@ -91,7 +91,13 @@ export function AedifexWebXRButton({
   const entryMessage = useXRPlayerMode((state) => state.entryMessage)
   const active = !!feature.session
   const unavailable = feature.runtime.status === 'unsupported'
-  const label = active ? 'Exit VR' : feature.entering ? 'Entering VR' : unavailable ? 'VR unavailable on this device' : 'Enter VR'
+  const label = active
+    ? 'Exit VR'
+    : feature.entering
+      ? 'Entering VR'
+      : unavailable
+        ? 'VR unavailable on this device'
+        : 'Enter VR'
   return (
     <>
       <button
@@ -100,7 +106,14 @@ export function AedifexWebXRButton({
         className={className}
         disabled={!feature.ready || feature.entering}
         onClick={() => void (active ? feature.exit() : feature.enter())}
-        title={feature.error ?? (unavailable ? 'Use a compatible headset and a WebXR-enabled browser to enter VR.' : feature.ready ? label : 'Preparing VR')}
+        title={
+          feature.error ??
+          (unavailable
+            ? 'Use a compatible headset and a WebXR-enabled browser to enter VR.'
+            : feature.ready
+              ? label
+              : 'Preparing VR')
+        }
         type="button"
       >
         <RectangleGoggles className="h-4 w-4" />
@@ -108,7 +121,13 @@ export function AedifexWebXRButton({
       {active && (
         <>
           <button
-            aria-label={entryRequested ? (entryPlaced ? 'Enter placed target' : 'Place target in VR first') : `Switch to ${mode === XR_PLAYER_MODES.GOD ? 'Human' : 'God'} mode`}
+            aria-label={
+              entryRequested
+                ? entryPlaced
+                  ? 'Enter placed target'
+                  : 'Place target in VR first'
+                : `Switch to ${mode === XR_PLAYER_MODES.GOD ? 'Human' : 'God'} mode`
+            }
             disabled={inputLocked || (entryRequested && !entryPlaced)}
             className={className}
             onClick={toggleXRPlayerMode}
@@ -120,12 +139,34 @@ export function AedifexWebXRButton({
               <Orbit className="h-4 w-4" />
             )}
           </button>
-          {entryRequested && <>
-            <span role="status">{entryMessage ?? 'Choose a safe floor in VR'}</span>
-            <button disabled={inputLocked} className={className} onClick={() => useXRPlayerMode.getState().retargetEntry()} type="button">{entryPlaced ? 'Replace target' : 'Retarget entry'}</button>
-            <button disabled={inputLocked} className={className} onClick={() => useXRPlayerMode.getState().cancelEntry()} type="button">Cancel entry</button>
-          </>}
-          {inputLocked && <span role="status" data-xr-transition-phase={transitionPhase}>{transitionPhase === 'rearm' ? 'Release grips, pinches and buttons; center sticks to continue.' : `Switching mode (${transitionPhase})…`}</span>}
+          {entryRequested && (
+            <>
+              <span role="status">{entryMessage ?? 'Choose a safe floor in VR'}</span>
+              <button
+                disabled={inputLocked}
+                className={className}
+                onClick={() => useXRPlayerMode.getState().retargetEntry()}
+                type="button"
+              >
+                {entryPlaced ? 'Replace target' : 'Retarget entry'}
+              </button>
+              <button
+                disabled={inputLocked}
+                className={className}
+                onClick={() => useXRPlayerMode.getState().cancelEntry()}
+                type="button"
+              >
+                Cancel entry
+              </button>
+            </>
+          )}
+          {inputLocked && (
+            <span role="status" data-xr-transition-phase={transitionPhase}>
+              {transitionPhase === 'rearm'
+                ? 'Release grips, pinches and buttons; center sticks to continue.'
+                : `Switching mode (${transitionPhase})…`}
+            </span>
+          )}
           {mode === XR_PLAYER_MODES.GOD && (
             <button
               aria-label="Reset God view"

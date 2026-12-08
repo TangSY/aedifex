@@ -127,12 +127,10 @@ export function wallSplitPreview(
   )
   let message = ''
   if (
-    [wall, ...Object.values(nodes).filter((n) => n.parentId === wall.id)].some(
-      (n) => {
-        const metadata = metadataRecord(n.metadata)
-        return metadata.arrayModifier || metadata.linkedArray
-      },
-    )
+    [wall, ...Object.values(nodes).filter((n) => n.parentId === wall.id)].some((n) => {
+      const metadata = metadataRecord(n.metadata)
+      return metadata.arrayModifier || metadata.linkedArray
+    })
   ) {
     message = 'Make the linked array real before splitting this wall.'
   } else {

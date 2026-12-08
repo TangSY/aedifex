@@ -1,34 +1,35 @@
-import { nanoid } from 'nanoid'
+import type { AnyNodeId } from '@aedifex/core'
 import { captureScreenshot, useViewer } from '@aedifex/viewer'
-import { generateExecutionPlan, buildPlanningContext } from './ai-planner'
+import { nanoid } from 'nanoid'
 import { useAIChat } from './ai-chat-store'
+import { summarizeConversation } from './ai-conversation-summary'
 import { buildToolResult, validateAllToolCalls } from './ai-mutation-executor'
-import { executeSharedAgentToolCalls, isSharedAgentMutation, isSharedAgentToolCall } from './ai-shared-agent-executor'
+import { buildPlanningContext, generateExecutionPlan } from './ai-planner'
 import {
   applyGhostPreview,
   clearGhostPreview,
   confirmGhostPreview,
   isGhostPreviewActive,
 } from './ai-preview-manager'
+import { executeRoomPresetToolCalls, isRoomPresetToolCall } from './ai-room-preset-executor'
 import {
   formatSceneContextForPrompt,
   invalidateSceneCache,
   serializeSceneContext,
 } from './ai-scene-serializer'
-import { getAIRuntime, getRoomPresetProvider } from './runtime'
-import { formatRoomPresetSummary } from './runtime/default-room-presets'
 import {
-  executeRoomPresetToolCalls,
-  isRoomPresetToolCall,
-} from './ai-room-preset-executor'
+  executeSharedAgentToolCalls,
+  isSharedAgentMutation,
+  isSharedAgentToolCall,
+} from './ai-shared-agent-executor'
+import { estimateMessagesTokens, estimateTokens } from './ai-token-estimator'
 import type { AllowedChatRole, ChatMessageInput } from './contracts/chat-request'
 import { AI_INPUT_LIMITS, extractChatMessageText } from './contracts/chat-request'
-import { estimateMessagesTokens, estimateTokens } from './ai-token-estimator'
-import { summarizeConversation } from './ai-conversation-summary'
-import type { AnyNodeId } from '@aedifex/core'
+import { getAIRuntime, getRoomPresetProvider } from './runtime'
+import { formatRoomPresetSummary } from './runtime/default-room-presets'
 import type {
-  AIToolCall,
   AgentMessage,
+  AIToolCall,
   AskUserToolCall,
   ConfirmPreviewToolCall,
   PendingQuestion,
@@ -63,16 +64,30 @@ export function abortActiveLoop(): void {
   if (activeLoopController) {
     activeLoopController.abort()
     activeLoopController = null
-    useAIChat.setState({ isAIProcessing: false, isStreaming: false, streamingContent: '', pendingQuestion: null, loopState: 'idle' })
+    useAIChat.setState({
+      isAIProcessing: false,
+      isStreaming: false,
+      streamingContent: '',
+      pendingQuestion: null,
+      loopState: 'idle',
+    })
   }
   for (const screenshot of pendingScreenshots) screenshot.cancel()
 }
 
-function scheduleAfterScreenshot({ messageId, signal = activeLoopController?.signal }: { messageId: string; signal?: AbortSignal }): void {
+function scheduleAfterScreenshot({
+  messageId,
+  signal = activeLoopController?.signal,
+}: {
+  messageId: string
+  signal?: AbortSignal
+}): void {
   if (signal?.aborted) return
   let settled = false
   let resolve!: () => void
-  const done = new Promise<void>(finish => { resolve = finish })
+  const done = new Promise<void>((finish) => {
+    resolve = finish
+  })
   const finish = () => {
     if (settled) return
     settled = true
@@ -179,9 +194,9 @@ export async function runAgentLoop({
   // If there are lingering ghost preview nodes from a previous loop,
   // pause and ask the user to confirm or discard them before proceeding.
   if (isGhostPreviewActive()) {
-    const pendingMsg = [...store.messages].reverse().find(
-      (m) => m.operationStatus === 'pending' && m.operations?.length,
-    )
+    const pendingMsg = [...store.messages]
+      .reverse()
+      .find((m) => m.operationStatus === 'pending' && m.operations?.length)
 
     store.setAIProcessing(false)
 
@@ -190,7 +205,8 @@ export async function runAgentLoop({
       const onAbort = () => reject(new DOMException('Agent loop aborted', 'AbortError'))
       signal.addEventListener('abort', onAbort, { once: true })
       store.setPendingQuestion({
-        question: 'There are unconfirmed changes from the previous operation. Would you like to keep or discard them before continuing?',
+        question:
+          'There are unconfirmed changes from the previous operation. Would you like to keep or discard them before continuing?',
         suggestions: ['Keep changes', 'Discard changes'],
         resolve: (value: string) => {
           signal.removeEventListener('abort', onAbort)
@@ -199,7 +215,8 @@ export async function runAgentLoop({
       })
     })
 
-    const shouldKeep = answer.toLowerCase().includes('keep') ||
+    const shouldKeep =
+      answer.toLowerCase().includes('keep') ||
       answer.toLowerCase().includes('confirm') ||
       answer.toLowerCase().includes('保留') ||
       answer.toLowerCase().includes('确认')
@@ -259,8 +276,14 @@ export async function runAgentLoop({
   // ships a frozen no-op object so the indirection is essentially free.
   const telemetry = getAIRuntime().telemetry
   const limits = getAIRuntime().agentLimits
-  const maxIterations = Number.isSafeInteger(limits?.maxIterations) && limits!.maxIterations! > 0 ? limits!.maxIterations! : MAX_ITERATIONS
-  const maxTokens = Number.isSafeInteger(limits?.maxTokens) && limits!.maxTokens! > 0 ? limits!.maxTokens! : TOKEN_BUDGET
+  const maxIterations =
+    Number.isSafeInteger(limits?.maxIterations) && limits!.maxIterations! > 0
+      ? limits!.maxIterations!
+      : MAX_ITERATIONS
+  const maxTokens =
+    Number.isSafeInteger(limits?.maxTokens) && limits!.maxTokens! > 0
+      ? limits!.maxTokens!
+      : TOKEN_BUDGET
   const loopMessageId = nanoid()
   let totalToolCalls = 0
   let sawToolCalls = false
@@ -274,7 +297,12 @@ export async function runAgentLoop({
       if (iteration >= maxIterations || totalTokensUsed >= maxTokens) {
         loopExitReason = totalTokensUsed >= maxTokens ? 'budget' : 'iteration-cap'
         lastRunArgs = null
-        useAIChat.getState().setStreamError('This task reached its AI execution limit. You can continue with a new message.', null)
+        useAIChat
+          .getState()
+          .setStreamError(
+            'This task reached its AI execution limit. You can continue with a new message.',
+            null,
+          )
         break
       }
 
@@ -287,8 +315,14 @@ export async function runAgentLoop({
       const contextTokens = estimateMessagesTokens(
         conversationMessages.map((m) => ({ role: m.role, content: m.content })),
       )
-      if (contextTokens >= CONTEXT_COMPRESS_THRESHOLD || conversationMessages.length > AI_INPUT_LIMITS.MAX_MESSAGES) {
-        conversationMessages = await compressConversation({ messages: conversationMessages, signal })
+      if (
+        contextTokens >= CONTEXT_COMPRESS_THRESHOLD ||
+        conversationMessages.length > AI_INPUT_LIMITS.MAX_MESSAGES
+      ) {
+        conversationMessages = await compressConversation({
+          messages: conversationMessages,
+          signal,
+        })
       }
 
       // Get fresh scene context each iteration (scene may have changed)
@@ -299,7 +333,8 @@ export async function runAgentLoop({
       } catch (serializeError) {
         // Fallback: provide minimal context so the LLM can still respond
         console.warn('[AI Agent] Scene serialization failed, using fallback:', serializeError)
-        scenePrompt = 'Current scene (level: unknown):\n- Scene data unavailable due to serialization error. Ask user to describe the current scene.'
+        scenePrompt =
+          'Current scene (level: unknown):\n- Scene data unavailable due to serialization error. Ask user to describe the current scene.'
       }
 
       // Stream LLM response (pass signal so fetch can be aborted)
@@ -317,10 +352,13 @@ export async function runAgentLoop({
         useAIChat.getState().addTokensUsed(usage.totalTokens)
       } else {
         // Fallback: estimate based on conversation + response length
-        const estimatedTokens = estimateMessagesTokens([
-          ...conversationMessages,
-          { role: 'assistant', content: text || '' },
-        ]) + estimateTokens(catalogSummary) + estimateTokens(scenePrompt)
+        const estimatedTokens =
+          estimateMessagesTokens([
+            ...conversationMessages,
+            { role: 'assistant', content: text || '' },
+          ]) +
+          estimateTokens(catalogSummary) +
+          estimateTokens(scenePrompt)
         totalTokensUsed += estimatedTokens
         useAIChat.getState().addTokensUsed(estimatedTokens)
       }
@@ -351,14 +389,15 @@ export async function runAgentLoop({
       // visible in messages[]. Skip when the reminder is about to continue
       // the loop, since the reminder will produce real content next round.
       if (toolCalls.length === 0 && !willInjectVerticalReminder && !text?.trim()) {
-        const fallback = 'Sorry, I was unable to process that request. Please try rephrasing or providing more details.'
+        const fallback =
+          'Sorry, I was unable to process that request. Please try rephrasing or providing more details.'
         useAIChat.getState().appendStreamContent(fallback)
       }
 
       // Save assistant message
-      lastMessageId = useAIChat.getState().finishStreaming(
-        toolCalls.length > 0 ? toolCalls : undefined,
-      )
+      lastMessageId = useAIChat
+        .getState()
+        .finishStreaming(toolCalls.length > 0 ? toolCalls : undefined)
 
       // No tool calls → LLM is done, exit loop … unless the scene has a
       // dangling multi-level structure without any stair/elevator connecting
@@ -460,10 +499,16 @@ export async function runAgentLoop({
       if (sharedCalls.length > 0) {
         if (sharedCalls.some((call) => isSharedAgentMutation(call.tool))) {
           if (!beforeScreenshotUrl) beforeScreenshotUrl = await captureScreenshot()
-          if (beforeScreenshotUrl && lastMessageId) useAIChat.getState().setScreenshotBefore(lastMessageId, beforeScreenshotUrl)
+          if (beforeScreenshotUrl && lastMessageId)
+            useAIChat.getState().setScreenshotBefore(lastMessageId, beforeScreenshotUrl)
         }
-        const result = await executeSharedAgentToolCalls({ calls: sharedCalls, messageId: lastMessageId, signal })
-        if (result.details.sceneChanged && lastMessageId) scheduleAfterScreenshot({ messageId: lastMessageId, signal })
+        const result = await executeSharedAgentToolCalls({
+          calls: sharedCalls,
+          messageId: lastMessageId,
+          signal,
+        })
+        if (result.details.sceneChanged && lastMessageId)
+          scheduleAfterScreenshot({ messageId: lastMessageId, signal })
         totalToolCalls += sharedCalls.length
         invalidateSceneCache()
         const { images, ...details } = result.details
@@ -471,7 +516,8 @@ export async function runAgentLoop({
         for (let i = 0; i < toolCalls.length; i++) {
           if (!isSharedAgentToolCall(toolCalls[i]!)) continue
           conversationMessages.push({
-            role: 'tool', tool_call_id: toolCallIds?.[i] ?? `call_${i}`,
+            role: 'tool',
+            tool_call_id: toolCallIds?.[i] ?? `call_${i}`,
             content: JSON.stringify({ ...result, details }),
           })
         }
@@ -480,20 +526,36 @@ export async function runAgentLoop({
         }
         // The request shares one image budget; keep the newest views while
         // older observations remain as text in the reasoning history.
-        let imageBytes = conversationMessages.reduce((total, message) => total + (Array.isArray(message.content)
-          ? message.content.reduce((size, part) => size + (part.type === 'image_url' ? part.image_url.url.length : 0), 0)
-          : 0), 0)
+        let imageBytes = conversationMessages.reduce(
+          (total, message) =>
+            total +
+            (Array.isArray(message.content)
+              ? message.content.reduce(
+                  (size, part) =>
+                    size + (part.type === 'image_url' ? part.image_url.url.length : 0),
+                  0,
+                )
+              : 0),
+          0,
+        )
         for (const message of conversationMessages) {
           if (imageBytes <= AI_INPUT_LIMITS.MAX_IMAGE_CONTENT) break
           if (!Array.isArray(message.content)) continue
-          imageBytes -= message.content.reduce((size, part) => size + (part.type === 'image_url' ? part.image_url.url.length : 0), 0)
+          imageBytes -= message.content.reduce(
+            (size, part) => size + (part.type === 'image_url' ? part.image_url.url.length : 0),
+            0,
+          )
           message.content = extractChatMessageText(message.content)
         }
         if (toolCalls.every(isSharedAgentToolCall)) {
           if (result.details.validCount === 0) consecutiveFailures++
           else consecutiveFailures = 0
           if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
-            conversationMessages.push({ role: 'user', content: '[System: Repeated tool failures. Stop repeating the same request; explain the refusal or ask the user what to change.]' })
+            conversationMessages.push({
+              role: 'user',
+              content:
+                '[System: Repeated tool failures. Stop repeating the same request; explain the refusal or ask the user what to change.]',
+            })
           }
           onIterationEnd?.(iteration, result)
           continue
@@ -502,7 +564,9 @@ export async function runAgentLoop({
 
       // Execute mutation tool calls
       const mutationCalls = toolCalls.filter(
-        (tc) => !isSharedAgentToolCall(tc) && !['ask_user', 'confirm_preview', 'reject_preview', 'propose_placement'].includes(tc.tool),
+        (tc) =>
+          !isSharedAgentToolCall(tc) &&
+          !['ask_user', 'confirm_preview', 'reject_preview', 'propose_placement'].includes(tc.tool),
       )
 
       if (mutationCalls.length > 0) {
@@ -531,7 +595,8 @@ export async function runAgentLoop({
         if (validOps.length > 0) {
           if (lastMessageId) {
             const sharedOperations = sharedCalls.length
-              ? useAIChat.getState().messages.find((message) => message.id === lastMessageId)?.operations ?? []
+              ? (useAIChat.getState().messages.find((message) => message.id === lastMessageId)
+                  ?.operations ?? [])
               : []
             useAIChat.getState().setOperations(lastMessageId, [...sharedOperations, ...validated])
           }
@@ -556,10 +621,11 @@ export async function runAgentLoop({
           consecutiveFailures++
           if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
             // Inject a system hint so the LLM stops retrying placements
-            if (sharedCalls.length === 0) conversationMessages.push({
-              role: 'assistant',
-              content: text || '',
-            })
+            if (sharedCalls.length === 0)
+              conversationMessages.push({
+                role: 'assistant',
+                content: text || '',
+              })
             for (let i = 0; i < mutationCalls.length; i++) {
               const originalIndex = toolCalls.indexOf(mutationCalls[i]!)
               const callId = toolCallIds?.[originalIndex] ?? `call_${originalIndex}`
@@ -652,10 +718,11 @@ export async function runAgentLoop({
         onIterationEnd?.(iteration, toolResult)
 
         // Feed result back to LLM for next iteration
-        if (sharedCalls.length === 0) conversationMessages.push({
-          role: 'assistant',
-          content: text || '',
-        })
+        if (sharedCalls.length === 0)
+          conversationMessages.push({
+            role: 'assistant',
+            content: text || '',
+          })
 
         for (let i = 0; i < mutationCalls.length; i++) {
           const originalIndex = toolCalls.indexOf(mutationCalls[i]!)
@@ -691,7 +758,11 @@ export async function runAgentLoop({
     telemetry?.error?.({ phase: 'stream', message: errorMessage, messageId: loopMessageId })
   } finally {
     // Completion observers archive once; include captures still rendering for this turn.
-    await Promise.all([...pendingScreenshots].filter(screenshot => screenshot.signal === signal).map(screenshot => screenshot.done))
+    await Promise.all(
+      [...pendingScreenshots]
+        .filter((screenshot) => screenshot.signal === signal)
+        .map((screenshot) => screenshot.done),
+    )
     if (signal.aborted) loopExitReason = 'aborted'
     telemetry?.loopFinished?.({
       messageId: loopMessageId,
@@ -724,7 +795,12 @@ function streamLLMResponse(
   catalogSummary: string,
   sceneContext: string,
   abortSignal?: AbortSignal,
-): Promise<{ text: string; toolCalls: AIToolCall[]; toolCallIds: string[]; usage?: { promptTokens: number; completionTokens: number; totalTokens: number } }> {
+): Promise<{
+  text: string
+  toolCalls: AIToolCall[]
+  toolCallIds: string[]
+  usage?: { promptTokens: number; completionTokens: number; totalTokens: number }
+}> {
   return new Promise((resolve, reject) => {
     // If already aborted (e.g. clearChat called before stream started), reject immediately
     if (abortSignal?.aborted) {
@@ -761,47 +837,49 @@ function streamLLMResponse(
       console.warn('[AI Agent] Room preset list failed, omitting summary:', err)
     }
 
-    getAIRuntime().transport.streamChat(
-      {
-        messages: requestMessages,
-        catalogSummary,
-        sceneContext,
-        ...(roomPresetSummary ? { roomPresetSummary } : {}),
-      },
-      {
-        onTextChunk: (text) => {
-          if (transportSignal.aborted) return
-          useAIChat.getState().appendStreamContent(text)
+    getAIRuntime()
+      .transport.streamChat(
+        {
+          messages: requestMessages,
+          catalogSummary,
+          sceneContext,
+          ...(roomPresetSummary ? { roomPresetSummary } : {}),
         },
-        onToolCall: () => {
-          // Tool calls are accumulated in onComplete
+        {
+          onTextChunk: (text) => {
+            if (transportSignal.aborted) return
+            useAIChat.getState().appendStreamContent(text)
+          },
+          onToolCall: () => {
+            // Tool calls are accumulated in onComplete
+          },
+          onComplete: (fullText, toolCalls, toolCallIds, usage) => {
+            transportSignal.removeEventListener('abort', onAbort)
+            if (transportSignal.aborted) return onAbort()
+            resolve({ text: fullText, toolCalls, toolCallIds: toolCallIds ?? [], usage })
+          },
+          onError: (err, metadata) => {
+            transportSignal.removeEventListener('abort', onAbort)
+            if (transportSignal.aborted) return onAbort()
+            // Attach the (opaque) metadata onto the rejection so the loop
+            // surface can later forward it into useAIChat.setStreamError.
+            const error = new Error(err) as Error & {
+              metadata?: Record<string, unknown>
+            }
+            if (metadata) error.metadata = metadata
+            reject(error)
+          },
+          onRetry: () => {
+            if (transportSignal.aborted) return
+            useAIChat.getState().startStreaming()
+          },
         },
-        onComplete: (fullText, toolCalls, toolCallIds, usage) => {
-          transportSignal.removeEventListener('abort', onAbort)
-          if (transportSignal.aborted) return onAbort()
-          resolve({ text: fullText, toolCalls, toolCallIds: toolCallIds ?? [], usage })
-        },
-        onError: (err, metadata) => {
-          transportSignal.removeEventListener('abort', onAbort)
-          if (transportSignal.aborted) return onAbort()
-          // Attach the (opaque) metadata onto the rejection so the loop
-          // surface can later forward it into useAIChat.setStreamError.
-          const error = new Error(err) as Error & {
-            metadata?: Record<string, unknown>
-          }
-          if (metadata) error.metadata = metadata
-          reject(error)
-        },
-        onRetry: () => {
-          if (transportSignal.aborted) return
-          useAIChat.getState().startStreaming()
-        },
-      },
-      transportSignal,
-    ).catch((err) => {
-      transportSignal.removeEventListener('abort', onAbort)
-      reject(err)
-    })
+        transportSignal,
+      )
+      .catch((err) => {
+        transportSignal.removeEventListener('abort', onAbort)
+        reject(err)
+      })
   })
 }
 
@@ -813,7 +891,10 @@ function streamLLMResponse(
  * Compress conversation messages when context exceeds threshold.
  * Condenses older messages while retaining the most recent exchange.
  */
-async function compressConversation({ messages, signal }: {
+async function compressConversation({
+  messages,
+  signal,
+}: {
   messages: AgentMessage[]
   signal: AbortSignal
 }): Promise<AgentMessage[]> {
@@ -828,12 +909,18 @@ async function compressConversation({ messages, signal }: {
     if (!summary) throw new Error('Conversation summary unavailable')
     return [
       { role: 'user' as const, content: `[Previous conversation summary: ${summary}]` },
-      { role: 'assistant' as const, content: 'Understood. I have the context from our previous conversation and will continue executing the plan.' },
+      {
+        role: 'assistant' as const,
+        content:
+          'Understood. I have the context from our previous conversation and will continue executing the plan.',
+      },
       ...toKeep,
     ]
   } catch {
     if (signal.aborted) throw new DOMException('Agent loop aborted', 'AbortError')
-    throw new Error('Unable to summarize earlier conversation. Please try again or start a new conversation.')
+    throw new Error(
+      'Unable to summarize earlier conversation. Please try again or start a new conversation.',
+    )
   }
 }
 
@@ -907,7 +994,9 @@ async function handleSpecialToolCalls(
   }
 
   // Handle confirm_preview — confirm current ghost preview
-  const confirmCall = toolCalls.find((tc) => tc.tool === 'confirm_preview') as ConfirmPreviewToolCall | undefined
+  const confirmCall = toolCalls.find((tc) => tc.tool === 'confirm_preview') as
+    | ConfirmPreviewToolCall
+    | undefined
   if (confirmCall) {
     const pendingMsg = findPendingMessage()
     if (pendingMsg?.operations) {
@@ -918,7 +1007,9 @@ async function handleSpecialToolCalls(
   }
 
   // Handle reject_preview — reject current ghost preview
-  const rejectCall = toolCalls.find((tc) => tc.tool === 'reject_preview') as RejectPreviewToolCall | undefined
+  const rejectCall = toolCalls.find((tc) => tc.tool === 'reject_preview') as
+    | RejectPreviewToolCall
+    | undefined
   if (rejectCall) {
     clearGhostPreview()
     const pendingMsg = findPendingMessage()
@@ -936,9 +1027,9 @@ async function handleSpecialToolCalls(
  */
 function findPendingMessage() {
   const { messages } = useAIChat.getState()
-  return [...messages].reverse().find(
-    (m) => m.operationStatus === 'pending' && m.operations?.length,
-  )
+  return [...messages]
+    .reverse()
+    .find((m) => m.operationStatus === 'pending' && m.operations?.length)
 }
 
 // ============================================================================

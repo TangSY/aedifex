@@ -1,39 +1,39 @@
 'use client'
 
-import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { type ThreeEvent, useFrame } from '@react-three/fiber'
 import { isXRInputSourceState, useXR, useXRInputSourceState } from '@react-three/xr'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type Group, Matrix4, type Mesh, Shape, Vector3 } from 'three'
-import { useWebXRSceneLayers } from '../layers'
 import { isQuestYPressed } from '../controller-buttons'
+import { useWebXRSceneLayers } from '../layers'
 import { useXRPlayerMode } from '../mode-switching/store/player-mode'
 import type { XRWandAdapter } from './adapter'
-import { XRWandItemsPanel } from './items-panel'
 import { XRWandBuildPanel } from './build-panel'
+import { XRWandItemsPanel } from './items-panel'
 import { XRWandPaintPanel } from './paint-panel'
+import { PanelIcon } from './panel-icon'
 import { sidePanelPose, XR_WAND_PANEL_INPUT_NAME } from './panel-layout'
 import { useXRWandPanelSettings } from './panel-settings'
 import { SettingsInspector, XRWandSettingsPanel } from './settings-panel'
-import { SpatialText } from './spatial-text'
-import { SpatialLine, shapeLinePoints } from './spatial-line'
-import { XR_WAND_THEME } from './theme'
-import { PanelIcon } from './panel-icon'
 import { PanelFace, SpatialButton } from './spatial-controls'
-import {
-  WorkspaceAnchor,
-  WorkspaceLayout,
-  placeWorkspace,
-  selectionWorkspacePosition,
-  workspaceParentPoint,
-  clampWorkspaceDragHeight,
-  WORKSPACE_CONTENT_SCALE,
-  WorkspaceDrag,
-} from './workspace-placement'
-import { useXRWorkspace } from './workspace-store'
+import { SpatialLine, shapeLinePoints } from './spatial-line'
+import { SpatialText } from './spatial-text'
+import { XR_WAND_THEME } from './theme'
 import { WorkspaceButton } from './workspace-button'
 import { WorkspaceHandShortcut } from './workspace-hand-shortcut'
+import {
+  clampWorkspaceDragHeight,
+  placeWorkspace,
+  selectionWorkspacePosition,
+  WORKSPACE_CONTENT_SCALE,
+  WorkspaceAnchor,
+  WorkspaceDrag,
+  WorkspaceLayout,
+  workspaceParentPoint,
+} from './workspace-placement'
 import { WorkspaceResize } from './workspace-resize'
 import { WorkspaceResizeHandles } from './workspace-resize-handles'
+import { useXRWorkspace } from './workspace-store'
 
 type PointerDownEvent = ThreeEvent<PointerEvent>
 type WorkspaceTab = 'paint' | 'build' | 'items' | 'settings'
@@ -127,9 +127,13 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
     if (root.current) root.current.userData.dragging = false
   }, [])
 
-  useEffect(() => useXRPlayerMode.subscribe((state) => {
-    if (state.inputLocked) endDrag()
-  }), [endDrag])
+  useEffect(
+    () =>
+      useXRPlayerMode.subscribe((state) => {
+        if (state.inputLocked) endDrag()
+      }),
+    [endDrag],
+  )
 
   useEffect(() => {
     endDrag()
@@ -196,8 +200,14 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
     viewerMatrix.current.fromArray(pose.transform.matrix).premultiply(origin.matrixWorld)
     eye.current.setFromMatrixPosition(viewerMatrix.current)
     direction.current.set(0, 0, -1).transformDirection(viewerMatrix.current)
-    if (useXRPlayerMode.getState().inputLocked || !controller || session.visibilityState !== 'visible' ||
-      (frame && referenceSpace && !frame.getPose(controller.inputSource.targetRaySpace, referenceSpace))) {
+    if (
+      useXRPlayerMode.getState().inputLocked ||
+      !controller ||
+      session.visibilityState !== 'visible' ||
+      (frame &&
+        referenceSpace &&
+        !frame.getPose(controller.inputSource.targetRaySpace, referenceSpace))
+    ) {
       recallButton.current.reset()
     } else {
       const action = recallButton.current.update(isQuestYPressed(controller), delta)
@@ -206,7 +216,8 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
     }
 
     const activePointer = drag.current.pointerId ?? resize.current.pointerId
-    if (activePointer !== null && !activeHandle.current?.hasPointerCapture?.(activePointer)) endDrag()
+    if (activePointer !== null && !activeHandle.current?.hasPointerCapture?.(activePointer))
+      endDrag()
 
     const source = dragSource.current
     if (
@@ -219,13 +230,20 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
       endDrag()
 
     // Read the store here so controller recall and pointer recall share one path.
-    const { recallRequest: request, recallReason, resetPositionRequest, visible: isVisible } = useXRWorkspace.getState()
+    const {
+      recallRequest: request,
+      recallReason,
+      resetPositionRequest,
+      visible: isVisible,
+    } = useXRWorkspace.getState()
     group.visible = isVisible
     group.pointerEvents = isVisible ? 'auto' : 'none'
     if (!isVisible) endDrag()
     const initial = handledRecall.current === -1
-    const recalled = handledRecall.current !== request &&
-      ((drag.current.pointerId === null && resize.current.pointerId === null) || recallReason === 'manual')
+    const recalled =
+      handledRecall.current !== request &&
+      ((drag.current.pointerId === null && resize.current.pointerId === null) ||
+        recallReason === 'manual')
     if (recalled) endDrag()
     rigDirection.current.set(0, 0, -1).transformDirection(origin.matrixWorld)
     follow.current.update(eye.current, rigDirection.current)
@@ -249,8 +267,12 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
     // Keep the resize plane and center stable while a corner owns the pointer.
     if (resize.current.pointerId !== null) return
     layout.current.update(delta, movingToSelection.current ? 7 : 24)
-    layout.current.apply(workspace.current, group, eye.current,
-      initial || (recalled && recallReason === 'manual') ? undefined : delta)
+    layout.current.apply(
+      workspace.current,
+      group,
+      eye.current,
+      initial || (recalled && recallReason === 'manual') ? undefined : delta,
+    )
   })
 
   const startDrag = (event: PointerDownEvent) => {
@@ -278,7 +300,10 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
 
   const moveDrag = (event: PointerDownEvent) => {
     event.stopPropagation()
-    if (useXRPlayerMode.getState().inputLocked) { endDrag(); return }
+    if (useXRPlayerMode.getState().inputLocked) {
+      endDrag()
+      return
+    }
     if (!root.current || !viewerTracked.current || !useXRWorkspace.getState().visible) return
     workspaceParentPoint(root.current, event.point, localPoint.current)
     if (drag.current.move(event.pointerId, localPoint.current, target.current)) {
@@ -296,10 +321,23 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
     event.stopPropagation()
     if (useXRPlayerMode.getState().inputLocked) return
     const group = root.current
-    if (!group || !viewerTracked.current || !useXRWorkspace.getState().visible || drag.current.pointerId !== null) return
+    if (
+      !group ||
+      !viewerTracked.current ||
+      !useXRWorkspace.getState().visible ||
+      drag.current.pointerId !== null
+    )
+      return
     group.updateWorldMatrix(true, false)
-    if (!resize.current.start(event.pointerId, event.point, group.matrixWorld,
-      useXRWandPanelSettings.getState().panelScale)) return
+    if (
+      !resize.current.start(
+        event.pointerId,
+        event.point,
+        group.matrixWorld,
+        useXRWandPanelSettings.getState().panelScale,
+      )
+    )
+      return
     layout.current.startDrag()
     movingToSelection.current = false
     activeHandle.current = event.object as Mesh
@@ -313,7 +351,10 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
 
   const moveResize = (event: PointerDownEvent) => {
     event.stopPropagation()
-    if (useXRPlayerMode.getState().inputLocked) { endDrag(); return }
+    if (useXRPlayerMode.getState().inputLocked) {
+      endDrag()
+      return
+    }
     if (!viewerTracked.current || !useXRWorkspace.getState().visible) return
     const scale = resize.current.move(event.pointerId, event.point)
     if (scale !== undefined) useXRWandPanelSettings.getState().setPanelScale(scale)
@@ -346,45 +387,71 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
               <group name="xr-workspace-content">
                 <PanelFace width={1.4} height={1.04} />
                 {tab === 'paint' && <XRWandPaintPanel adapter={adapter} />}
-                {tab === 'build' && <XRWandBuildPanel adapter={adapter} separateItems={!!adapter.useItemsModel} hideDetails={hasSelection} />}
-                {tab === 'items' && adapter.useItemsModel && <XRWandItemsPanel useItemsModel={adapter.useItemsModel} />}
-                {tab === 'settings' && <XRWandSettingsPanel adapter={adapter} panelPlacement workspaceOnly />}
+                {tab === 'build' && (
+                  <XRWandBuildPanel
+                    adapter={adapter}
+                    separateItems={!!adapter.useItemsModel}
+                    hideDetails={hasSelection}
+                  />
+                )}
+                {tab === 'items' && adapter.useItemsModel && (
+                  <XRWandItemsPanel useItemsModel={adapter.useItemsModel} />
+                )}
+                {tab === 'settings' && (
+                  <XRWandSettingsPanel adapter={adapter} panelPlacement workspaceOnly />
+                )}
               </group>
               {hasSelection && (
                 <group name="xr-workspace-selection-settings" {...sidePanelPose(1.4)}>
                   <PanelFace width={1.4} height={1.04} />
-                  <SettingsInspector
-                    key={selectionSettings.contextKey}
-                    model={selectionSettings}
-                  />
+                  <SettingsInspector key={selectionSettings.contextKey} model={selectionSettings} />
                 </group>
               )}
               <group name="xr-workspace-tool-rail" position={[-0.8, 0, 0]}>
                 <PanelFace width={0.16} height={1.04} />
-                {TABS.filter((value) => value !== 'items' || adapter.useItemsModel).map((value, index) => (
-                  <RailButton
-                    key={value}
-                    iconSrc={`/icons/${value === 'items' ? 'couch' : value}.webp`}
-                    name={`xr-workspace-tab-${value}`}
-                    y={RAIL_TOP - RAIL_ITEM_HEIGHT / 2 - index * (RAIL_ITEM_HEIGHT + RAIL_ITEM_GAP)}
-                    selected={tab === value}
-                    onClick={() => setTab(value)}
-                  />
-                ))}
+                {TABS.filter((value) => value !== 'items' || adapter.useItemsModel).map(
+                  (value, index) => (
+                    <RailButton
+                      key={value}
+                      iconSrc={`/icons/${value === 'items' ? 'couch' : value}.webp`}
+                      name={`xr-workspace-tab-${value}`}
+                      y={
+                        RAIL_TOP - RAIL_ITEM_HEIGHT / 2 - index * (RAIL_ITEM_HEIGHT + RAIL_ITEM_GAP)
+                      }
+                      selected={tab === value}
+                      onClick={() => setTab(value)}
+                    />
+                  ),
+                )}
                 <SpatialButton
                   name="xr-workspace-hide"
                   position={[0, -0.3025, 0]}
                   size={[0.115, RAIL_ITEM_HEIGHT]}
                   onClick={() => useXRWorkspace.getState().hide()}
                 >
-                  <SpatialLine color={XR_WAND_THEME.muted} points={[
-                    [-0.024, 0.034, 0.012], [0.024, 0.034, 0.012],
-                    [0.024, 0.002, 0.012], [-0.024, 0.002, 0.012], [-0.024, 0.034, 0.012],
-                  ]} />
-                  <SpatialLine color={XR_WAND_THEME.text} points={[
-                    [-0.012, 0.018, 0.013], [0.012, 0.018, 0.013],
-                  ]} />
-                  <SpatialText color={XR_WAND_THEME.muted} fontSize={0.018} maxWidth={0.105} position={[0, -0.025, 0.012]}>
+                  <SpatialLine
+                    color={XR_WAND_THEME.muted}
+                    points={[
+                      [-0.024, 0.034, 0.012],
+                      [0.024, 0.034, 0.012],
+                      [0.024, 0.002, 0.012],
+                      [-0.024, 0.002, 0.012],
+                      [-0.024, 0.034, 0.012],
+                    ]}
+                  />
+                  <SpatialLine
+                    color={XR_WAND_THEME.text}
+                    points={[
+                      [-0.012, 0.018, 0.013],
+                      [0.012, 0.018, 0.013],
+                    ]}
+                  />
+                  <SpatialText
+                    color={XR_WAND_THEME.muted}
+                    fontSize={0.018}
+                    maxWidth={0.105}
+                    position={[0, -0.025, 0.012]}
+                  >
                     Hide
                   </SpatialText>
                 </SpatialButton>
@@ -394,15 +461,32 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
                   size={[0.115, RAIL_ITEM_HEIGHT]}
                   onClick={() => useXRWorkspace.getState().recall()}
                 >
-                  <SpatialLine color={XR_WAND_THEME.muted} points={[
-                    [-0.025, 0.034, 0.012], [-0.009, 0.018, 0.012],
-                    [-0.009, 0.033, 0.012], [-0.009, 0.018, 0.012], [-0.024, 0.018, 0.012],
-                  ]} />
-                  <SpatialLine color={XR_WAND_THEME.muted} points={[
-                    [0.025, 0.002, 0.012], [0.009, 0.018, 0.012],
-                    [0.009, 0.003, 0.012], [0.009, 0.018, 0.012], [0.024, 0.018, 0.012],
-                  ]} />
-                  <SpatialText color={XR_WAND_THEME.muted} fontSize={0.018} maxWidth={0.105} position={[0, -0.025, 0.012]}>
+                  <SpatialLine
+                    color={XR_WAND_THEME.muted}
+                    points={[
+                      [-0.025, 0.034, 0.012],
+                      [-0.009, 0.018, 0.012],
+                      [-0.009, 0.033, 0.012],
+                      [-0.009, 0.018, 0.012],
+                      [-0.024, 0.018, 0.012],
+                    ]}
+                  />
+                  <SpatialLine
+                    color={XR_WAND_THEME.muted}
+                    points={[
+                      [0.025, 0.002, 0.012],
+                      [0.009, 0.018, 0.012],
+                      [0.009, 0.003, 0.012],
+                      [0.009, 0.018, 0.012],
+                      [0.024, 0.018, 0.012],
+                    ]}
+                  />
+                  <SpatialText
+                    color={XR_WAND_THEME.muted}
+                    fontSize={0.018}
+                    maxWidth={0.105}
+                    position={[0, -0.025, 0.012]}
+                  >
                     Bring here
                   </SpatialText>
                 </SpatialButton>
@@ -411,8 +495,12 @@ export function XRFloatingWorkspace({ adapter }: { adapter: XRWandAdapter }) {
                 name="xr-workspace-drag-handle"
                 layers={overlay}
                 position={[-0.09, DRAG_AREA_Y, 0]}
-                onPointerEnter={() => { dragBarHovered.current = true }}
-                onPointerLeave={() => { dragBarHovered.current = false }}
+                onPointerEnter={() => {
+                  dragBarHovered.current = true
+                }}
+                onPointerLeave={() => {
+                  dragBarHovered.current = false
+                }}
                 onPointerDown={startDrag}
                 onPointerMove={moveDrag}
                 onPointerUp={finishDrag}

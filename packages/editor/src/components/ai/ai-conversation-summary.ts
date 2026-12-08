@@ -1,4 +1,8 @@
-import { AI_INPUT_LIMITS, extractChatMessageText, type ChatMessageInput } from './contracts/chat-request'
+import {
+  AI_INPUT_LIMITS,
+  type ChatMessageInput,
+  extractChatMessageText,
+} from './contracts/chat-request'
 import { getAIRuntime } from './runtime'
 
 /** Split by UTF-16 length without separating the halves of a Unicode character. */
@@ -7,7 +11,12 @@ function splitText(text: string): string[] {
   let offset = 0
   while (offset < text.length) {
     let end = Math.min(offset + 900, text.length)
-    if (end < text.length && /[\uD800-\uDBFF]/.test(text[end - 1]!) && /[\uDC00-\uDFFF]/.test(text[end]!)) end--
+    if (
+      end < text.length &&
+      /[\uD800-\uDBFF]/.test(text[end - 1]!) &&
+      /[\uDC00-\uDFFF]/.test(text[end]!)
+    )
+      end--
     chunks.push(text.slice(offset, end))
     offset = end
   }
@@ -15,22 +24,28 @@ function splitText(text: string): string[] {
 }
 
 /** Summarize in bounded batches, carrying each preceding summary forward. */
-export async function summarizeConversation({ messages, signal }: {
+export async function summarizeConversation({
+  messages,
+  signal,
+}: {
   messages: Pick<ChatMessageInput, 'role' | 'content'>[]
   signal: AbortSignal
 }): Promise<string | null> {
-  const parts = messages.flatMap(message => {
+  const parts = messages.flatMap((message) => {
     const text = extractChatMessageText(message.content)
-    return splitText(text).map(content => ({ role: message.role, content }))
+    return splitText(text).map((content) => ({ role: message.role, content }))
   })
   let summary: string | null = null
   let offset = 0
   let calls = 0
   while (offset < parts.length) {
     if (++calls > 20) return null
-    const previous = summary ? splitText(summary).map((content, index) => ({
-      role: 'user' as const, content: `[Previous summary part ${index + 1}] ${content}`,
-    })) : []
+    const previous = summary
+      ? splitText(summary).map((content, index) => ({
+          role: 'user' as const,
+          content: `[Previous summary part ${index + 1}] ${content}`,
+        }))
+      : []
     // The server may expand omitted JSON blocks before applying its per-message
     // limit. Bound each formatted line conservatively below its 48k total cap.
     const cost = (content: string) => Math.min(2012, content.length * 2 + 20) + 16

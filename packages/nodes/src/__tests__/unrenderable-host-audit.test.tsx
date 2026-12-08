@@ -25,12 +25,7 @@ import {
 } from '@aedifex/core'
 import { ProceduralItemNode } from '@aedifex/core/procedural-items'
 import { AnyNode as AnyNodeSchema } from '@aedifex/core/schema'
-import {
-  MoveRegistryNodeTool,
-  sceneLayout,
-  useEditor,
-  useInteractionScope,
-} from '@aedifex/editor'
+import { MoveRegistryNodeTool, sceneLayout, useEditor, useInteractionScope } from '@aedifex/editor'
 import { useViewer } from '@aedifex/viewer'
 import { events, type RootStore } from '@react-three/fiber'
 import { act, create } from '@react-three/test-renderer'

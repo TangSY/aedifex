@@ -7,7 +7,16 @@ import {
   useRegistryVersion,
   useScene,
 } from '@aedifex/core'
-import { type PanelToolOption, selectWallDrawVariant, startTerraceDraft, useEditor, useFloorplanMode, useTerraceDraft, useWallDrawVariant, WALL_DRAW_VARIANTS } from '@aedifex/editor'
+import {
+  type PanelToolOption,
+  selectWallDrawVariant,
+  startTerraceDraft,
+  useEditor,
+  useFloorplanMode,
+  useTerraceDraft,
+  useWallDrawVariant,
+  WALL_DRAW_VARIANTS,
+} from '@aedifex/editor'
 import { useLiquidLineToolOptions } from '@aedifex/nodes'
 import { useViewer } from '@aedifex/viewer'
 import type { XRWandBuildItem, XRWandBuildModel } from '../../../index'
@@ -106,17 +115,20 @@ export function useBuildPanelModel(): XRWandBuildModel {
       id: type.id,
       label: type.label,
       icon: { src: type.iconSrc },
-      active: type.id === 'terrace' ? terraceActive : type.mode
-        ? mode === type.mode
-        : type.id === 'roof'
-          ? roofActive
-          : type.id === 'fence' && selectedFence
-            ? true
-            : type.id === 'mep'
-              ? mepActive
-              : type.id === 'kitchen'
-                ? kitchenActive
-                : mode === 'build' && tool === type.kind,
+      active:
+        type.id === 'terrace'
+          ? terraceActive
+          : type.mode
+            ? mode === type.mode
+            : type.id === 'roof'
+              ? roofActive
+              : type.id === 'fence' && selectedFence
+                ? true
+                : type.id === 'mep'
+                  ? mepActive
+                  : type.id === 'kitchen'
+                    ? kitchenActive
+                    : mode === 'build' && tool === type.kind,
       onSelect: () => {
         if (type.id === 'fence' && selectedFence) return
         if (type.mode === 'terrain-sculpt') activateTerrainSculptMode()
@@ -139,103 +151,112 @@ export function useBuildPanelModel(): XRWandBuildModel {
     },
   ]
   const wallActive = mode === 'build' && tool === 'wall'
-  const secondaryItems: XRWandBuildItem[] = wallActive ? WALL_DRAW_VARIANTS.map((variant) => ({
-    id: `wall-${variant.id}`, label: variant.label, section: 'Rooms',
-    icon: { src: variant.iconSrc }, active: wallVariant === variant.id,
-    onSelect: () => selectWallDrawVariant(variant.id),
-  })) : roofActive
-    ? [
-        ...ROOF_TYPE_OPTIONS.map((type) => ({
-          id: `roof-${type.value}`,
-          label: type.label,
-          section: 'Roof type',
-          active: tool === 'roof' && roofType === type.value,
-          onSelect: () => activateRoofType(type.value),
-        })),
-        ...features.map((feature) => ({
-          id: feature.id,
-          label: feature.label,
-          icon: { src: feature.iconSrc },
-          section: 'Features & extensions',
-          active: feature.kind === tool,
-          onSelect: () => activateRoofFeatureTool(feature),
-        })),
-      ]
-    : fenceActive
+  const secondaryItems: XRWandBuildItem[] = wallActive
+    ? WALL_DRAW_VARIANTS.map((variant) => ({
+        id: `wall-${variant.id}`,
+        label: variant.label,
+        section: 'Rooms',
+        icon: { src: variant.iconSrc },
+        active: wallVariant === variant.id,
+        onSelect: () => selectWallDrawVariant(variant.id),
+      }))
+    : roofActive
       ? [
-          ...(['gate', 'opening'] as const).map((kind) => ({
-            id: `fence-add-${kind}`,
-            label: kind === 'gate' ? 'Add Gate' : 'Add Open Passage',
-            section: 'Gates & openings',
-            active: false,
-            onSelect: () => {
-              activateFenceFeaturePlacement(kind)
-            },
+          ...ROOF_TYPE_OPTIONS.map((type) => ({
+            id: `roof-${type.value}`,
+            label: type.label,
+            section: 'Roof type',
+            active: tool === 'roof' && roofType === type.value,
+            onSelect: () => activateRoofType(type.value),
+          })),
+          ...features.map((feature) => ({
+            id: feature.id,
+            label: feature.label,
+            icon: { src: feature.iconSrc },
+            section: 'Features & extensions',
+            active: feature.kind === tool,
+            onSelect: () => activateRoofFeatureTool(feature),
           })),
         ]
-      : mepActive
+      : fenceActive
         ? [
-            ...MEP_ITEMS.map((item) => ({
-              id: item.id,
-              label: item.label,
-              icon: { src: item.iconSrc },
-              section: 'MEP',
-              active:
-                item.kind === 'duct-segment'
-                  ? duct
-                  : item.kind === 'pipe-segment'
-                    ? pipe
-                    : item.kind === tool,
-              onSelect: () => activateBuildTool(item.kind),
-            })),
-            ...(duct
-              ? [
-                  {
-                    id: 'duct-fitting',
-                    label: 'Add Fitting',
-                    section: 'Duct',
-                    icon: { src: '/icons/duct-fitting.webp' },
-                    active: tool === 'duct-fitting',
-                    onSelect: () =>
-                      activateBuildTool(tool === 'duct-fitting' ? 'duct-segment' : 'duct-fitting'),
-                  },
-                ]
-              : []),
-            ...(pipe
-              ? [
-                  {
-                    id: 'pipe-fitting',
-                    label: 'Add Fitting',
-                    section: 'DWV Pipe',
-                    icon: { src: '/icons/duct-fitting.webp' },
-                    active: tool === 'pipe-fitting',
-                    onSelect: () =>
-                      activateBuildTool(tool === 'pipe-fitting' ? 'pipe-segment' : 'pipe-fitting'),
-                  },
-                  {
-                    id: 'pipe-trap',
-                    label: 'Add Trap',
-                    section: 'DWV Pipe',
-                    icon: { src: '/icons/dwv-pipes.webp' },
-                    active: tool === 'pipe-trap',
-                    onSelect: () =>
-                      activateBuildTool(tool === 'pipe-trap' ? 'pipe-segment' : 'pipe-trap'),
-                  },
-                ]
-              : []),
-          ]
-        : kitchenActive
-          ? [
-              {
-                id: 'modular-cabinet',
-                label: 'Modular Cabinet',
-                section: 'Kitchen',
-                icon: { src: MODULAR_CABINET_ICON },
-                active: true,
-                onSelect: activateModularCabinetTool,
+            ...(['gate', 'opening'] as const).map((kind) => ({
+              id: `fence-add-${kind}`,
+              label: kind === 'gate' ? 'Add Gate' : 'Add Open Passage',
+              section: 'Gates & openings',
+              active: false,
+              onSelect: () => {
+                activateFenceFeaturePlacement(kind)
               },
+            })),
+          ]
+        : mepActive
+          ? [
+              ...MEP_ITEMS.map((item) => ({
+                id: item.id,
+                label: item.label,
+                icon: { src: item.iconSrc },
+                section: 'MEP',
+                active:
+                  item.kind === 'duct-segment'
+                    ? duct
+                    : item.kind === 'pipe-segment'
+                      ? pipe
+                      : item.kind === tool,
+                onSelect: () => activateBuildTool(item.kind),
+              })),
+              ...(duct
+                ? [
+                    {
+                      id: 'duct-fitting',
+                      label: 'Add Fitting',
+                      section: 'Duct',
+                      icon: { src: '/icons/duct-fitting.webp' },
+                      active: tool === 'duct-fitting',
+                      onSelect: () =>
+                        activateBuildTool(
+                          tool === 'duct-fitting' ? 'duct-segment' : 'duct-fitting',
+                        ),
+                    },
+                  ]
+                : []),
+              ...(pipe
+                ? [
+                    {
+                      id: 'pipe-fitting',
+                      label: 'Add Fitting',
+                      section: 'DWV Pipe',
+                      icon: { src: '/icons/duct-fitting.webp' },
+                      active: tool === 'pipe-fitting',
+                      onSelect: () =>
+                        activateBuildTool(
+                          tool === 'pipe-fitting' ? 'pipe-segment' : 'pipe-fitting',
+                        ),
+                    },
+                    {
+                      id: 'pipe-trap',
+                      label: 'Add Trap',
+                      section: 'DWV Pipe',
+                      icon: { src: '/icons/dwv-pipes.webp' },
+                      active: tool === 'pipe-trap',
+                      onSelect: () =>
+                        activateBuildTool(tool === 'pipe-trap' ? 'pipe-segment' : 'pipe-trap'),
+                    },
+                  ]
+                : []),
             ]
-          : []
+          : kitchenActive
+            ? [
+                {
+                  id: 'modular-cabinet',
+                  label: 'Modular Cabinet',
+                  section: 'Kitchen',
+                  icon: { src: MODULAR_CABINET_ICON },
+                  active: true,
+                  onSelect: activateModularCabinetTool,
+                },
+              ]
+            : []
   const section = roofActive
     ? 'roof'
     : fenceActive
@@ -248,7 +269,15 @@ export function useBuildPanelModel(): XRWandBuildModel {
   return {
     items,
     secondaryItems,
-    secondaryTitle: wallActive ? 'Rooms' : roofActive ? 'Roof' : fenceActive ? 'Fence' : mepActive ? 'MEP' : 'Kitchen',
+    secondaryTitle: wallActive
+      ? 'Rooms'
+      : roofActive
+        ? 'Roof'
+        : fenceActive
+          ? 'Fence'
+          : mepActive
+            ? 'MEP'
+            : 'Kitchen',
     section,
     title: 'Build',
     mark: `${items.length} tools`,

@@ -50,7 +50,10 @@ export const BaseNode = z.object({
   camera: CameraSchema.optional(),
   // Existing saved scenes may contain any JSON metadata. Keep the common
   // object fast path without rejecting or rewriting those historical values.
-  metadata: z.union([z.record(z.string(), z.unknown()), z.json()]).optional().default({}),
+  metadata: z
+    .union([z.record(z.string(), z.unknown()), z.json()])
+    .optional()
+    .default({}),
   provenance: Provenance.optional(),
 })
 

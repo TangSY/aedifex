@@ -310,7 +310,10 @@ function chordFractionAtParameter(wall: WallCurveLike, t: number): number {
   const chord = getWallChordFrame(wall)
   if (chord.length < CURVE_EPSILON) return 0
   const point = getWallCurveFrameAt(wall, t).point
-  return clamp01(((point.x - chord.start.x) * chord.tangent.x + (point.y - chord.start.y) * chord.tangent.y) / chord.length)
+  return clamp01(
+    ((point.x - chord.start.x) * chord.tangent.x + (point.y - chord.start.y) * chord.tangent.y) /
+      chord.length,
+  )
 }
 
 export function getWallChordFractionAt(wall: WallCurveLike, station: number): number {

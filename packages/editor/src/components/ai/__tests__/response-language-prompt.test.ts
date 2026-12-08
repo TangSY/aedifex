@@ -8,7 +8,9 @@ describe('response language prompt', () => {
     expect(prompt.indexOf(rule)).toBeGreaterThanOrEqual(0)
     expect(prompt.lastIndexOf(rule)).toBeGreaterThan(prompt.indexOf(rule))
     expect(prompt).toContain('the original instruction after "User request:"')
-    expect(prompt).toContain('UI language, template names, catalog entries, scene labels, tool results')
+    expect(prompt).toContain(
+      'UI language, template names, catalog entries, scene labels, tool results',
+    )
     expect(prompt).toContain('English instruction → English reply')
     expect(prompt).toContain('Chinese instruction → Chinese reply')
     expect(prompt).toContain('Japanese instruction → Japanese reply')
@@ -28,7 +30,11 @@ describe('response language prompt', () => {
     expect(SUMMARIZE_SYSTEM_PROMPT).toContain("Preserve the user's reply language preference")
     expect(SUMMARIZE_SYSTEM_PROMPT).toContain('latest actual user instruction in the conversation')
     expect(SUMMARIZE_SYSTEM_PROMPT).toContain('not from the summarization wrapper')
-    expect(buildSystemPrompt('', '')).toContain('use the reply language preference recorded in the English summary')
-    expect(buildSystemPrompt('', '')).toContain('A generated "Apply placement option ..." instruction confirms a selection')
+    expect(buildSystemPrompt('', '')).toContain(
+      'use the reply language preference recorded in the English summary',
+    )
+    expect(buildSystemPrompt('', '')).toContain(
+      'A generated "Apply placement option ..." instruction confirms a selection',
+    )
   })
 })

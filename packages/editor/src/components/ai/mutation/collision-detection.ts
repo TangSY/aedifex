@@ -1,5 +1,5 @@
-import { pointInPolygon, useScene, type AnyNode, type AnyNodeId } from '@aedifex/core'
-import { getWallsForLevel, getZonesForLevel, getMaxWallThickness } from './spatial-queries'
+import { type AnyNode, type AnyNodeId, pointInPolygon, useScene } from '@aedifex/core'
+import { getMaxWallThickness, getWallsForLevel, getZonesForLevel } from './spatial-queries'
 
 export { getMaxWallThickness }
 
@@ -26,7 +26,10 @@ function getEffectiveZonesForLevel(
     visited.add(id)
     const node = nodes[id as AnyNodeId] as AnyNode | undefined
     if (!node) continue
-    if ((node.type === 'slab' || node.type === 'ceiling') && Array.isArray((node as { polygon?: unknown }).polygon)) {
+    if (
+      (node.type === 'slab' || node.type === 'ceiling') &&
+      Array.isArray((node as { polygon?: unknown }).polygon)
+    ) {
       const poly = (node as { polygon: [number, number][] }).polygon
       if (poly.length >= 3) {
         out.push({ polygon: poly, name: (node as { name?: string }).name ?? node.type })
@@ -262,14 +265,18 @@ export function checkZoneBoundary(
     }
     // Indoor intent (default) but the AI gave a position outside every zone.
     // Pick the nearest zone (by centroid distance) and redirect the item there.
-    let nearestZone: typeof zones[number] | null = null
+    let nearestZone: (typeof zones)[number] | null = null
     let nearestDist = Infinity
     let cX = 0
     let cZ = 0
     for (const zone of zones) {
       if (zone.polygon.length < 3) continue
-      let zx = 0, zz = 0
-      for (const [px, pz] of zone.polygon) { zx += px; zz += pz }
+      let zx = 0,
+        zz = 0
+      for (const [px, pz] of zone.polygon) {
+        zx += px
+        zz += pz
+      }
       zx /= zone.polygon.length
       zz /= zone.polygon.length
       const dist = Math.hypot(x - zx, z - zz)
@@ -356,18 +363,24 @@ export function checkZoneBoundary(
   }
 
   // Check if item can fit in the zone at all (with wall inset)
-  const usableWidth = (zoneMaxX - zoneMinX) - WALL_INSET * 2
-  const usableDepth = (zoneMaxZ - zoneMinZ) - WALL_INSET * 2
+  const usableWidth = zoneMaxX - zoneMinX - WALL_INSET * 2
+  const usableDepth = zoneMaxZ - zoneMinZ - WALL_INSET * 2
   if (halfExtentX * 2 > usableWidth || halfExtentZ * 2 > usableDepth) {
     // Try without inset — item might still fit if it's nearly the room size
-    if (halfExtentX * 2 > (zoneMaxX - zoneMinX) || halfExtentZ * 2 > (zoneMaxZ - zoneMinZ)) {
+    if (halfExtentX * 2 > zoneMaxX - zoneMinX || halfExtentZ * 2 > zoneMaxZ - zoneMinZ) {
       return 'too-large'
     }
   }
 
   // Clamp center position so the AABB fits within zone AABB with wall margin.
-  const clampedX = Math.max(zoneMinX + halfExtentX + WALL_INSET, Math.min(zoneMaxX - halfExtentX - WALL_INSET, x))
-  const clampedZ = Math.max(zoneMinZ + halfExtentZ + WALL_INSET, Math.min(zoneMaxZ - halfExtentZ - WALL_INSET, z))
+  const clampedX = Math.max(
+    zoneMinX + halfExtentX + WALL_INSET,
+    Math.min(zoneMaxX - halfExtentX - WALL_INSET, x),
+  )
+  const clampedZ = Math.max(
+    zoneMinZ + halfExtentZ + WALL_INSET,
+    Math.min(zoneMaxZ - halfExtentZ - WALL_INSET, z),
+  )
 
   const newPos: [number, number, number] = [clampedX, y, clampedZ]
 
@@ -421,13 +434,15 @@ export function obbOverlap(cornersA: [number, number][], cornersB: [number, numb
       const axisZ = edgeX
 
       // Project both polygons onto this axis
-      let minA = Infinity, maxA = -Infinity
+      let minA = Infinity,
+        maxA = -Infinity
       for (const [cx, cz] of cornersA) {
         const proj = cx * axisX + cz * axisZ
         if (proj < minA) minA = proj
         if (proj > maxA) maxA = proj
       }
-      let minB = Infinity, maxB = -Infinity
+      let minB = Infinity,
+        maxB = -Infinity
       for (const [cx, cz] of cornersB) {
         const proj = cx * axisX + cz * axisZ
         if (proj < minB) minB = proj
@@ -460,8 +475,10 @@ export function obbOverlap(cornersA: [number, number][], cornersB: [number, numb
 const ENDPOINT_TOLERANCE = 0.3
 
 export function wallsCrossThrough(
-  a1: [number, number], a2: [number, number],
-  b1: [number, number], b2: [number, number],
+  a1: [number, number],
+  a2: [number, number],
+  b1: [number, number],
+  b2: [number, number],
 ): boolean {
   // Pre-check: walls sharing endpoints are never crossings.
   // This handles T-junctions, extensions, and corners where one wall's
@@ -476,8 +493,10 @@ export function wallsCrossThrough(
   }
 
   // Standard segment intersection test using cross products
-  const d1x = a2[0] - a1[0], d1z = a2[1] - a1[1]
-  const d2x = b2[0] - b1[0], d2z = b2[1] - b1[1]
+  const d1x = a2[0] - a1[0],
+    d1z = a2[1] - a1[1]
+  const d2x = b2[0] - b1[0],
+    d2z = b2[1] - b1[1]
 
   const cross = d1x * d2z - d1z * d2x
   // Nearly parallel — handled by collinear overlap check
@@ -513,8 +532,10 @@ export function wallsCrossThrough(
  * Returns overlap length in meters, or 0 if not collinear or no overlap.
  */
 export function computeCollinearOverlap(
-  a1: [number, number], a2: [number, number],
-  b1: [number, number], b2: [number, number],
+  a1: [number, number],
+  a2: [number, number],
+  b1: [number, number],
+  b2: [number, number],
 ): number {
   // Wall A direction
   const adx = a2[0] - a1[0]

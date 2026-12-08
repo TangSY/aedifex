@@ -13,10 +13,14 @@ export function isR3FPointerTarget(object: Object3D): boolean {
   if (useXRPlayerMode.getState().inputLocked) return false
   // Door/window systems intentionally hide their cutout selection proxy.
   // Only that proxy may bypass its own visibility, never a hidden ancestor.
-  const openingProxy = object.name === 'cutout' && object.parent != null &&
-    isDirectR3FPointerTarget(object.parent)
+  const openingProxy =
+    object.name === 'cutout' && object.parent != null && isDirectR3FPointerTarget(object.parent)
   for (let ancestor: Object3D | null = object; ancestor; ancestor = ancestor.parent) {
-    if ((!ancestor.visible && !(ancestor === object && openingProxy)) || ancestor.pointerEvents === 'none') return false
+    if (
+      (!ancestor.visible && !(ancestor === object && openingProxy)) ||
+      ancestor.pointerEvents === 'none'
+    )
+      return false
   }
   let current: Object3D | null = object
   while (current) {

@@ -1,9 +1,9 @@
 import {
   type AnyNodeId,
   type DoorNode,
+  useScene,
   type WallNode,
   type WindowNode,
-  useScene,
 } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
 import { clampToWall, hasWallChildOverlap } from '../../../lib/door-math-ai'
@@ -17,14 +17,18 @@ import type {
   ValidatedUpdateDoor,
   ValidatedUpdateWindow,
 } from '../types'
-import { avoidJunctions, findJunctionPositions } from './validate-wall'
 import { findAncestorLevelId } from './spatial-queries'
+import { avoidJunctions, findJunctionPositions } from './validate-wall'
 
 // ============================================================================
 // Door / Window Validators
 // ============================================================================
 
-export function validateAddDoor(call: AddDoorToolCall, _wallCache?: Map<string, WallNode[]>, pendingRemovalIds?: Set<string>): ValidatedAddDoor {
+export function validateAddDoor(
+  call: AddDoorToolCall,
+  _wallCache?: Map<string, WallNode[]>,
+  pendingRemovalIds?: Set<string>,
+): ValidatedAddDoor {
   const { nodes } = useScene.getState()
   const wallNode = nodes[call.wallId as AnyNodeId] as WallNode | undefined
 
@@ -71,7 +75,9 @@ export function validateAddDoor(call: AddDoorToolCall, _wallCache?: Map<string, 
   }
 
   // Check overlap with existing wall children (skip nodes pending removal in this batch)
-  if (hasWallChildOverlap(call.wallId, finalX, clampedY, width, height, undefined, pendingRemovalIds)) {
+  if (
+    hasWallChildOverlap(call.wallId, finalX, clampedY, width, height, undefined, pendingRemovalIds)
+  ) {
     return {
       type: 'add_door',
       status: 'invalid',
@@ -89,9 +95,13 @@ export function validateAddDoor(call: AddDoorToolCall, _wallCache?: Map<string, 
 
   const wasAdjusted = Math.abs(finalX - call.positionAlongWall) > 0.01 || junctionAdjusted
   const reasons = [
-    Math.abs(clampedX - call.positionAlongWall) > 0.01 ? 'Position clamped to wall bounds.' : undefined,
+    Math.abs(clampedX - call.positionAlongWall) > 0.01
+      ? 'Position clamped to wall bounds.'
+      : undefined,
     junctionReason,
-  ].filter(Boolean).join(' ')
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return {
     type: 'add_door',
@@ -108,7 +118,11 @@ export function validateAddDoor(call: AddDoorToolCall, _wallCache?: Map<string, 
   }
 }
 
-export function validateAddWindow(call: AddWindowToolCall, _wallCache?: Map<string, WallNode[]>, pendingRemovalIds?: Set<string>): ValidatedAddWindow {
+export function validateAddWindow(
+  call: AddWindowToolCall,
+  _wallCache?: Map<string, WallNode[]>,
+  pendingRemovalIds?: Set<string>,
+): ValidatedAddWindow {
   const { nodes } = useScene.getState()
   const wallNode = nodes[call.wallId as AnyNodeId] as WallNode | undefined
 
@@ -158,7 +172,17 @@ export function validateAddWindow(call: AddWindowToolCall, _wallCache?: Map<stri
   }
 
   // Check overlap with existing wall children (skip nodes pending removal in this batch)
-  if (hasWallChildOverlap(call.wallId, finalWinX, clampedY, width, height, undefined, pendingRemovalIds)) {
+  if (
+    hasWallChildOverlap(
+      call.wallId,
+      finalWinX,
+      clampedY,
+      width,
+      height,
+      undefined,
+      pendingRemovalIds,
+    )
+  ) {
     return {
       type: 'add_window',
       status: 'invalid',
@@ -172,13 +196,18 @@ export function validateAddWindow(call: AddWindowToolCall, _wallCache?: Map<stri
     }
   }
 
-  const wasAdjusted = Math.abs(finalWinX - call.positionAlongWall) > 0.01
-    || (call.heightFromFloor !== undefined && Math.abs(clampedY - call.heightFromFloor) > 0.01)
-    || winJunctionAdjusted
+  const wasAdjusted =
+    Math.abs(finalWinX - call.positionAlongWall) > 0.01 ||
+    (call.heightFromFloor !== undefined && Math.abs(clampedY - call.heightFromFloor) > 0.01) ||
+    winJunctionAdjusted
   const winReasons = [
-    Math.abs(clampedX - call.positionAlongWall) > 0.01 ? 'Position clamped to wall bounds.' : undefined,
+    Math.abs(clampedX - call.positionAlongWall) > 0.01
+      ? 'Position clamped to wall bounds.'
+      : undefined,
     winJunctionReason,
-  ].filter(Boolean).join(' ')
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return {
     type: 'add_window',
@@ -189,7 +218,7 @@ export function validateAddWindow(call: AddWindowToolCall, _wallCache?: Map<stri
     width,
     height,
     side: call.side,
-    adjustmentReason: wasAdjusted ? (winReasons || 'Position adjusted.') : undefined,
+    adjustmentReason: wasAdjusted ? winReasons || 'Position adjusted.' : undefined,
   }
 }
 
@@ -198,10 +227,20 @@ export function validateUpdateDoor(call: UpdateDoorToolCall): ValidatedUpdateDoo
   const node = nodes[call.nodeId as AnyNodeId]
 
   if (!node) {
-    return { type: 'update_door', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Door "${call.nodeId}" not found.` }
+    return {
+      type: 'update_door',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Door "${call.nodeId}" not found.`,
+    }
   }
   if (node.type !== 'door') {
-    return { type: 'update_door', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Node "${call.nodeId}" is a ${node.type}, not a door.` }
+    return {
+      type: 'update_door',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Node "${call.nodeId}" is a ${node.type}, not a door.`,
+    }
   }
 
   // If positionAlongWall is provided, clamp it to parent wall bounds
@@ -234,10 +273,20 @@ export function validateUpdateWindow(call: UpdateWindowToolCall): ValidatedUpdat
   const node = nodes[call.nodeId as AnyNodeId]
 
   if (!node) {
-    return { type: 'update_window', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Window "${call.nodeId}" not found.` }
+    return {
+      type: 'update_window',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Window "${call.nodeId}" not found.`,
+    }
   }
   if (node.type !== 'window') {
-    return { type: 'update_window', status: 'invalid', nodeId: call.nodeId as AnyNodeId, errorReason: `Node "${call.nodeId}" is a ${node.type}, not a window.` }
+    return {
+      type: 'update_window',
+      status: 'invalid',
+      nodeId: call.nodeId as AnyNodeId,
+      errorReason: `Node "${call.nodeId}" is a ${node.type}, not a window.`,
+    }
   }
 
   let localX: number | undefined

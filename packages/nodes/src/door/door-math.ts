@@ -14,12 +14,10 @@ export function scaleHandleHeight(
   return Math.min(Math.max(handleHeight * ratio, 0.5), Math.max(0.5, newHeight - 0.1))
 }
 
-export { wallLocalToWorld } from '../shared/wall-local-frame'
-
 /** Door centre on its wall: the shared rule in core (`clampDoorToWall`). */
 export { clampDoorToWall as clampToWall } from '@aedifex/core/building'
-
 // Wall-child overlap is shared by door + window placement (one source of
 // truth in `shared/wall-attach-target.ts`). Re-exported here so existing
 // `./door-math` importers don't change.
 export { hasWallChildOverlap } from '../shared/wall-attach-target'
+export { wallLocalToWorld } from '../shared/wall-local-frame'

@@ -1,11 +1,11 @@
 'use client'
 
-import { LineBasicNodeMaterial } from 'three/webgpu'
-import { XR_PANEL_RENDER_ORDER } from './theme'
-import { useSpatialScroll } from './spatial-scroll'
-import { useWebXRSceneLayers } from '../layers'
 import { useEffect, useMemo } from 'react'
 import { BufferGeometry, LineBasicMaterial, type Shape, Line as ThreeLine, Vector3 } from 'three'
+import { LineBasicNodeMaterial } from 'three/webgpu'
+import { useWebXRSceneLayers } from '../layers'
+import { useSpatialScroll } from './spatial-scroll'
+import { XR_PANEL_RENDER_ORDER } from './theme'
 
 export function shapeLinePoints(shape: Shape) {
   const points = shape.getPoints(6).map(({ x, y }) => [x, y, 0.007] as [number, number, number])

@@ -11,9 +11,8 @@ import type { AnyNode, AnyNodeId, SlabNode } from '../../schema'
 import { getFloorPlacedFootprints } from './floor-placed-footprints'
 import { activeSpatialGrid } from './spatial-grid-manager'
 
-export { getFloorPlacedFootprints } from './floor-placed-footprints'
-
 export { GROUND_SUPPORT_ID } from '../../lib/support-host'
+export { getFloorPlacedFootprints } from './floor-placed-footprints'
 
 /**
  * Sentinel `supportSlabId` meaning "hosted by the level base (ground)".

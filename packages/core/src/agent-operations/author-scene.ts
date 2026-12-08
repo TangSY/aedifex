@@ -1,4 +1,3 @@
-import { metadataRecord } from '../utils/metadata-record'
 import type { AuthorScenePayload } from '../agent-tools/author-scene'
 import { refuse } from '../agent-tools/refusal'
 import { doorTypeFields } from '../building/door-types'
@@ -46,6 +45,7 @@ import { resolveCeilingHeight } from '../services/level-height'
 import { CEILING_DRAW_OFFSET } from '../services/storey'
 import { getWallLocalFaceZ } from '../systems/wall/wall-frame'
 import { roomFaceCover } from '../systems/wall/wall-room-sides'
+import { metadataRecord } from '../utils/metadata-record'
 import { migrateRoomZones } from '../utils/room-zone-migration'
 import { addObject } from './add-object'
 import { authoredSceneChanges } from './authored-scene-merge'
@@ -582,7 +582,8 @@ export function authorScene(
     typeof saved.seed === 'string'
       ? saved
       : undefined
-  const converted = Boolean(previous) || existingLevels.some((l) => metadataRecord(l.metadata).authorScene)
+  const converted =
+    Boolean(previous) || existingLevels.some((l) => metadataRecord(l.metadata).authorScene)
   if (converted && !input.replace)
     refuse(
       'conversion_exists',
@@ -1387,7 +1388,9 @@ export function finalizeAuthorScene(
 ) {
   const building = scene[outcome.buildingId]
   if (building?.type !== 'building') refuse('no_building', 'The target building no longer exists.')
-  const previous = metadataRecord(building.metadata).authorSceneState as AuthorSceneState | undefined
+  const previous = metadataRecord(building.metadata).authorSceneState as
+    | AuthorSceneState
+    | undefined
   const base =
     previous?.nodes ??
     Object.fromEntries(
@@ -1418,7 +1421,9 @@ export function finalizeAuthorScene(
         ...(changes.update ?? []),
         {
           id: building.id,
-          data: { metadata: { ...metadataRecord(building.metadata), authorSceneState: outcome.candidate } },
+          data: {
+            metadata: { ...metadataRecord(building.metadata), authorSceneState: outcome.candidate },
+          },
         },
       ],
     },

@@ -99,7 +99,10 @@ describe('buildZoneFloorplan room documentation', () => {
       expect(textChildren(buildZoneFloorplan(zone, context)).length).toBeGreaterThan(0)
       const painting = buildZoneFloorplan(zone, {
         ...overlay,
-        extensions: createFloorplanContextExtensions({ roomLabelOverlay: true, focusedUnitId: 'unit_paint' }),
+        extensions: createFloorplanContextExtensions({
+          roomLabelOverlay: true,
+          focusedUnitId: 'unit_paint',
+        }),
         viewState: {
           selected: false,
           unit: 'metric',

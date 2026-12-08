@@ -66,6 +66,8 @@ export {
   withoutSourceIdentity,
 } from './subtree'
 export type {
+  AedifexBakeExtras,
+  AedifexPartTag,
   Affordance,
   AlignmentFootprint,
   AlignmentFootprintConfig,
@@ -155,8 +157,6 @@ export type {
   ParamField,
   ParamGroup,
   ParentFrameSnapMatch,
-  AedifexBakeExtras,
-  AedifexPartTag,
   PlacementNotice,
   Plugin,
   PortRef,

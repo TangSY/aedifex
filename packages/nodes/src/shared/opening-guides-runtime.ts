@@ -17,8 +17,8 @@ import {
   wallSupportForNodes,
 } from '@aedifex/core'
 import { type OpeningGuide3D, useOpeningGuides } from '@aedifex/editor'
-import { resolveWallOpeningCeiling } from './wall-opening-ceiling'
 import { wallLocalToWorld } from './wall-local-frame'
+import { resolveWallOpeningCeiling } from './wall-opening-ceiling'
 
 // Parity with `snapLocalXToNeighbors`' along-wall threshold.
 const SILL_SNAP_THRESHOLD_M = 0.08

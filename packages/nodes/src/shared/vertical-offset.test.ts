@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type AnyNode,
-  DuctFittingNode,
-  DuctSegmentNode,
-  type PortConnection,
-} from '@aedifex/core'
+import { type AnyNode, DuctFittingNode, DuctSegmentNode, type PortConnection } from '@aedifex/core'
 import type { ScenePort } from '@aedifex/editor/distribution'
 import { getDuctFittingPorts } from '../duct-fitting/ports'
 import { type DuctProfile, planElbowAtPort, profileDiameterIn } from './auto-fitting'

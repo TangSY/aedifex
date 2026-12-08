@@ -122,9 +122,10 @@ export function hashNode(node: AnyNode): string {
     children?: unknown
     metadata?: Record<string, unknown>
   }
-  const kept = metadata !== null && typeof metadata === 'object' && !Array.isArray(metadata)
-    ? Object.fromEntries(Object.entries(metadata).filter(([key]) => key !== 'coherence'))
-    : metadata
+  const kept =
+    metadata !== null && typeof metadata === 'object' && !Array.isArray(metadata)
+      ? Object.fromEntries(Object.entries(metadata).filter(([key]) => key !== 'coherence'))
+      : metadata
   let hash = 0x811c9dc5
   const text = stable({ ...rest, metadata: kept })
   for (let index = 0; index < text.length; index++) {

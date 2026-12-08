@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { AnyNode, type BlockNode, BlockTopology } from '@aedifex/core'
 import * as WebIFC from 'web-ifc'
-import { convertIfcToAedifex, type AedifexSceneGraph } from '../src'
+import { type AedifexSceneGraph, convertIfcToAedifex } from '../src'
 
 const fixture = new URL('./fixtures/beams.ifc', import.meta.url)
 const duplex = new URL(
@@ -111,7 +111,9 @@ describe('IFC beam import', () => {
 
   for (const swapYZ of [true, false]) {
     it(`converts millimeters, nested placements, slopes and storey offsets with swapYZ=${swapYZ}`, async () => {
-      const graph = await convertIfcToAedifex(await Bun.file(fixture).bytes(), undefined, { swapYZ })
+      const graph = await convertIfcToAedifex(await Bun.file(fixture).bytes(), undefined, {
+        swapYZ,
+      })
       const imported = beams(graph)
       expect(imported).toHaveLength(2)
       const horizontal = imported.find((node) => node.metadata.expressID === 100)!

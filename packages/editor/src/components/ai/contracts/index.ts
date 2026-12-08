@@ -4,36 +4,41 @@
  * No SaaS concepts (auth/quota/billing/rate-limit/MCP). Anything that
  * appears here must be meaningful on a standalone OSS deployment too.
  */
-export {
-  ALLOWED_CHAT_ROLES,
-  AI_INPUT_LIMITS,
-  validateChatRequest,
-  describeChatRequestError,
-  extractChatMessageText,
-  validateChatMessageContent,
-} from './chat-request'
+
 export type {
   AllowedChatRole,
-  ChatMessageInput,
   ChatContent,
   ChatContentPart,
+  ChatMessageInput,
   ChatRequestBody,
   ChatRequestError,
 } from './chat-request'
+export {
+  AI_INPUT_LIMITS,
+  ALLOWED_CHAT_ROLES,
+  describeChatRequestError,
+  extractChatMessageText,
+  validateChatMessageContent,
+  validateChatRequest,
+} from './chat-request'
+export { SUPPORTED_REMOTE_MCP_TOOL_NAMES } from './remote-tools'
 export type {
   AIRuntime,
-  ChatTransport,
+  AITelemetry,
   CatalogProvider,
   CatalogResolveResult,
   ChatPersistence,
-  AITelemetry,
-  StreamCallbacks,
-  StreamUsage,
+  ChatTransport,
   LoopExitReason,
   RoomPresetProvider,
   RoomPresetSummaryEntry,
+  StreamCallbacks,
+  StreamUsage,
 } from './runtime'
-
-export { SUPPORTED_REMOTE_MCP_TOOL_NAMES } from './remote-tools'
-export { SHARED_OPENAI_TOOLS, getSharedOpenAITools, sharedAgentContracts, isSharedAgentToolName } from './shared-agent-tools'
 export type { SharedAgentToolName } from './shared-agent-tools'
+export {
+  getSharedOpenAITools,
+  isSharedAgentToolName,
+  SHARED_OPENAI_TOOLS,
+  sharedAgentContracts,
+} from './shared-agent-tools'

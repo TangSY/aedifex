@@ -75,7 +75,10 @@ export default async function SettingsPage() {
 
           <Section title="About">
             <ExternalRow href="https://github.com/TangSY/aedifex" label="Source code" />
-            <ExternalRow href="https://github.com/TangSY/aedifex/blob/main/SETUP.md" label="Documentation" />
+            <ExternalRow
+              href="https://github.com/TangSY/aedifex/blob/main/SETUP.md"
+              label="Documentation"
+            />
           </Section>
         </div>
       </main>

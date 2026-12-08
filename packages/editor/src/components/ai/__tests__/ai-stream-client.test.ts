@@ -1,6 +1,6 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { parseSseChatStream, streamChat } from '../ai-stream-client'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StreamCallbacks } from '../ai-stream-client'
+import { parseSseChatStream, streamChat } from '../ai-stream-client'
 
 // ============================================================================
 // Helpers for building SSE responses
@@ -12,10 +12,12 @@ function encodeSSELines(lines: string[]): Uint8Array {
 
 function makeChunk(delta: Record<string, unknown>, finishReason?: string): string {
   return `data: ${JSON.stringify({
-    choices: [{
-      delta,
-      finish_reason: finishReason ?? null,
-    }],
+    choices: [
+      {
+        delta,
+        finish_reason: finishReason ?? null,
+      },
+    ],
   })}`
 }
 
@@ -25,20 +27,24 @@ function makeTextChunk(text: string): string {
 
 function makeToolCallChunk(index: number, id: string, name: string, args: string): string {
   return makeChunk({
-    tool_calls: [{
-      index,
-      id,
-      function: { name, arguments: args },
-    }],
+    tool_calls: [
+      {
+        index,
+        id,
+        function: { name, arguments: args },
+      },
+    ],
   })
 }
 
 function makeToolCallArgChunk(index: number, args: string): string {
   return makeChunk({
-    tool_calls: [{
-      index,
-      function: { arguments: args },
-    }],
+    tool_calls: [
+      {
+        index,
+        function: { arguments: args },
+      },
+    ],
   })
 }
 
@@ -74,10 +80,18 @@ function makeCallbacks(overrides?: Partial<StreamCallbacks>): StreamCallbacks & 
   const errors: string[] = []
 
   return {
-    onTextChunk: vi.fn((text) => { textChunks.push(text) }),
-    onToolCall: vi.fn((tc) => { toolCalls.push(tc) }),
-    onComplete: vi.fn((fullText, tcs, ids) => { completes.push([fullText, tcs, ids]) }),
-    onError: vi.fn((err) => { errors.push(err) }),
+    onTextChunk: vi.fn((text) => {
+      textChunks.push(text)
+    }),
+    onToolCall: vi.fn((tc) => {
+      toolCalls.push(tc)
+    }),
+    onComplete: vi.fn((fullText, tcs, ids) => {
+      completes.push([fullText, tcs, ids])
+    }),
+    onError: vi.fn((err) => {
+      errors.push(err)
+    }),
     textChunks,
     toolCalls,
     completes,
@@ -88,8 +102,19 @@ function makeCallbacks(overrides?: Partial<StreamCallbacks>): StreamCallbacks & 
 
 it('does not execute partial tool calls when a strict stream has no terminal frame', async () => {
   const callbacks = makeCallbacks()
-  const response = new Response(makeStream([makeToolCallChunk(0, 'call_partial', 'add_item', '{"catalogSlug":"sofa","position":[0,0,0],"rotationY":0}')]))
-  await expect(parseSseChatStream(response, callbacks, { requireFinishReason: true })).rejects.toThrow('before completion')
+  const response = new Response(
+    makeStream([
+      makeToolCallChunk(
+        0,
+        'call_partial',
+        'add_item',
+        '{"catalogSlug":"sofa","position":[0,0,0],"rotationY":0}',
+      ),
+    ]),
+  )
+  await expect(
+    parseSseChatStream(response, callbacks, { requireFinishReason: true }),
+  ).rejects.toThrow('before completion')
   expect(callbacks.onToolCall).not.toHaveBeenCalled()
   expect(callbacks.onComplete).not.toHaveBeenCalled()
 })
@@ -133,11 +158,7 @@ beforeEach(() => {
 
 describe('streamChat — text streaming', () => {
   it('calls onTextChunk for each text delta', async () => {
-    const stream = makeStream([
-      makeTextChunk('Hello'),
-      makeTextChunk(' world'),
-      makeFinishChunk(),
-    ])
+    const stream = makeStream([makeTextChunk('Hello'), makeTextChunk(' world'), makeFinishChunk()])
     mockFetchOk(stream)
 
     const cbs = makeCallbacks()
@@ -151,11 +172,7 @@ describe('streamChat — text streaming', () => {
   })
 
   it('calls onComplete with full concatenated text', async () => {
-    const stream = makeStream([
-      makeTextChunk('foo'),
-      makeTextChunk('bar'),
-      makeFinishChunk(),
-    ])
+    const stream = makeStream([makeTextChunk('foo'), makeTextChunk('bar'), makeFinishChunk()])
     mockFetchOk(stream)
 
     const cbs = makeCallbacks()
@@ -168,10 +185,7 @@ describe('streamChat — text streaming', () => {
   })
 
   it('calls onComplete with empty tool calls when response is text-only', async () => {
-    const stream = makeStream([
-      makeTextChunk('text only'),
-      makeFinishChunk(),
-    ])
+    const stream = makeStream([makeTextChunk('text only'), makeFinishChunk()])
     mockFetchOk(stream)
 
     const cbs = makeCallbacks()
@@ -191,7 +205,12 @@ describe('streamChat — text streaming', () => {
 describe('streamChat — tool call parsing', () => {
   it('parses add_item tool call from streamed chunks', async () => {
     const stream = makeStream([
-      makeToolCallChunk(0, 'call_abc', 'add_item', '{"catalogSlug":"sofa-modern","position":[1,0,2],"rotationY":0}'),
+      makeToolCallChunk(
+        0,
+        'call_abc',
+        'add_item',
+        '{"catalogSlug":"sofa-modern","position":[1,0,2],"rotationY":0}',
+      ),
       makeFinishChunk('tool_calls'),
     ])
     mockFetchOk(stream)
@@ -230,7 +249,12 @@ describe('streamChat — tool call parsing', () => {
 
   it('parses multiple tool calls with different indices', async () => {
     const stream = makeStream([
-      makeToolCallChunk(0, 'call_1', 'add_item', '{"catalogSlug":"sofa","position":[0,0,0],"rotationY":0}'),
+      makeToolCallChunk(
+        0,
+        'call_1',
+        'add_item',
+        '{"catalogSlug":"sofa","position":[0,0,0],"rotationY":0}',
+      ),
       makeToolCallChunk(1, 'call_2', 'remove_item', '{"nodeId":"item_123"}'),
       makeFinishChunk('tool_calls'),
     ])
@@ -269,7 +293,12 @@ describe('streamChat — tool call parsing', () => {
   // a network blip silently swallows the AI's intent.
   it('flushes accumulated tool calls when stream ends without finish_reason', async () => {
     const stream = makeStream([
-      makeToolCallChunk(0, 'call_drop', 'add_item', '{"catalogSlug":"sofa-modern","position":[0,0,0],"rotationY":0}'),
+      makeToolCallChunk(
+        0,
+        'call_drop',
+        'add_item',
+        '{"catalogSlug":"sofa-modern","position":[0,0,0],"rotationY":0}',
+      ),
       // No makeFinishChunk — stream just closes.
     ])
     mockFetchOk(stream)
@@ -287,7 +316,12 @@ describe('streamChat — tool call parsing', () => {
 
   it('calls onToolCall for each parsed tool call', async () => {
     const stream = makeStream([
-      makeToolCallChunk(0, 'call_1', 'add_item', '{"catalogSlug":"desk","position":[2,0,3],"rotationY":0}'),
+      makeToolCallChunk(
+        0,
+        'call_1',
+        'add_item',
+        '{"catalogSlug":"desk","position":[2,0,3],"rotationY":0}',
+      ),
       makeFinishChunk('tool_calls'),
     ])
     mockFetchOk(stream)
@@ -308,11 +342,7 @@ describe('streamChat — tool call parsing', () => {
 
 describe('streamChat — [DONE] signal', () => {
   it('skips [DONE] line without crashing', async () => {
-    const stream = makeStream([
-      makeTextChunk('final'),
-      makeFinishChunk(),
-      makeDoneSignal(),
-    ])
+    const stream = makeStream([makeTextChunk('final'), makeFinishChunk(), makeDoneSignal()])
     mockFetchOk(stream)
 
     const cbs = makeCallbacks()
@@ -332,11 +362,7 @@ describe('streamChat — [DONE] signal', () => {
 
 describe('streamChat — malformed JSON', () => {
   it('skips malformed JSON lines without crashing', async () => {
-    const stream = makeStream([
-      'data: {invalid json!!}',
-      makeTextChunk('valid'),
-      makeFinishChunk(),
-    ])
+    const stream = makeStream(['data: {invalid json!!}', makeTextChunk('valid'), makeFinishChunk()])
     mockFetchOk(stream)
 
     const cbs = makeCallbacks()
@@ -442,10 +468,7 @@ describe('streamChat — network errors', () => {
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
-        body: makeStream([
-          makeTextChunk('final'),
-          makeFinishChunk(),
-        ]),
+        body: makeStream([makeTextChunk('final'), makeFinishChunk()]),
       })
 
     const onRetry = vi.fn()

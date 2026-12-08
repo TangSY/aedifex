@@ -1,9 +1,4 @@
-import {
-  DuctFittingNode,
-  DuctSegmentNode,
-  PipeFittingNode,
-  PipeSegmentNode,
-} from '@aedifex/core'
+import { DuctFittingNode, DuctSegmentNode, PipeFittingNode, PipeSegmentNode } from '@aedifex/core'
 import type { RunBodyHit, ScenePort } from '@aedifex/editor/distribution'
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { fittingLegLength } from '../duct-fitting/ports'

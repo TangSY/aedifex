@@ -13,10 +13,15 @@ import {
   BuildPanelSection,
   BuildToolGrid,
   BuildToolTile,
+  cn,
   selectWallDrawVariant,
   startTerraceDraft,
   TerrainSculptPanel,
   ToolOptionsPanel,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
   triggerSFX,
   useEditor,
   useFloorplanMode,
@@ -26,13 +31,6 @@ import {
 import { useLiquidLineToolOptions } from '@aedifex/nodes'
 import { useViewer } from '@aedifex/viewer'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-  cn,
-} from '@aedifex/editor'
 import {
   activateBuildTool,
   activateFenceFeaturePlacement,

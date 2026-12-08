@@ -11,16 +11,12 @@ export const WRIST_BAND = {
 export function wristBandTile(angle: number) {
   const { radiusX, radiusZ } = WRIST_BAND
   return {
-    position: [radiusX * Math.sin(angle), 0, radiusZ * Math.cos(angle)] as [
+    position: [radiusX * Math.sin(angle), 0, radiusZ * Math.cos(angle)] as [number, number, number],
+    rotation: [0, Math.atan2(Math.sin(angle) / radiusX, Math.cos(angle) / radiusZ), 0] as [
       number,
       number,
       number,
     ],
-    rotation: [
-      0,
-      Math.atan2(Math.sin(angle) / radiusX, Math.cos(angle) / radiusZ),
-      0,
-    ] as [number, number, number],
   }
 }
 

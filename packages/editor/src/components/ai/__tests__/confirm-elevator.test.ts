@@ -11,7 +11,7 @@
  *  - silent skip when no resolvable building (current behavior — pin it)
  *  - update_wall.height propagates to ceilings on the same level (Issue-C guard)
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ============================================================================
 // Mocks
@@ -196,24 +196,54 @@ function reset() {
 function seedBuildingWithLevels(opts?: { withCustomLevels?: boolean }) {
   // Two-level building. By default level numbers are 1, 0 to verify .sort() works.
   mockNodes['building_1'] = {
-    id: 'building_1', type: 'building', parentId: 'site_1',
-    children: ['level_top', 'level_bottom'], visible: true, metadata: {}, name: 'Building 1',
+    id: 'building_1',
+    type: 'building',
+    parentId: 'site_1',
+    children: ['level_top', 'level_bottom'],
+    visible: true,
+    metadata: {},
+    name: 'Building 1',
   }
   mockNodes['level_top'] = {
-    id: 'level_top', type: 'level', parentId: 'building_1',
-    children: [], visible: true, metadata: {}, name: 'Top', level: 1,
+    id: 'level_top',
+    type: 'level',
+    parentId: 'building_1',
+    children: [],
+    visible: true,
+    metadata: {},
+    name: 'Top',
+    level: 1,
   }
   mockNodes['level_bottom'] = {
-    id: 'level_bottom', type: 'level', parentId: 'building_1',
-    children: [], visible: true, metadata: {}, name: 'Bottom', level: 0,
+    id: 'level_bottom',
+    type: 'level',
+    parentId: 'building_1',
+    children: [],
+    visible: true,
+    metadata: {},
+    name: 'Bottom',
+    level: 0,
   }
-  mockNodes['site_1'] = { id: 'site_1', type: 'site', parentId: null, children: ['building_1'], visible: true, metadata: {} }
+  mockNodes['site_1'] = {
+    id: 'site_1',
+    type: 'site',
+    parentId: null,
+    children: ['building_1'],
+    visible: true,
+    metadata: {},
+  }
 
   if (opts?.withCustomLevels) {
     // Add a basement at level -1 to verify sort ordering puts it first.
     mockNodes['level_basement'] = {
-      id: 'level_basement', type: 'level', parentId: 'building_1',
-      children: [], visible: true, metadata: {}, name: 'Basement', level: -1,
+      id: 'level_basement',
+      type: 'level',
+      parentId: 'building_1',
+      children: [],
+      visible: true,
+      metadata: {},
+      name: 'Basement',
+      level: -1,
     }
     mockNodes['building_1'].children = ['level_top', 'level_bottom', 'level_basement']
   }
@@ -245,8 +275,13 @@ describe('confirmGhostPreview — add_elevator', () => {
     seedBuildingWithLevels()
     // Add a second building to make sure we pick the explicit one, not the first.
     mockNodes['building_other'] = {
-      id: 'building_other', type: 'building', parentId: 'site_1',
-      children: [], visible: true, metadata: {}, name: 'Other',
+      id: 'building_other',
+      type: 'building',
+      parentId: 'site_1',
+      children: [],
+      visible: true,
+      metadata: {},
+      name: 'Other',
     }
 
     const op: ValidatedAddElevator = makeElevatorOp({ buildingId: 'building_other' })
@@ -260,14 +295,32 @@ describe('confirmGhostPreview — add_elevator', () => {
   it("resolves target building from currentLevel when buildingId absent (uses viewer's level_1 parent)", () => {
     // Build a level structure where level_1 (viewer selection) belongs to a specific building.
     mockNodes['building_main'] = {
-      id: 'building_main', type: 'building', parentId: 'site_1',
-      children: ['level_1'], visible: true, metadata: {}, name: 'Main',
+      id: 'building_main',
+      type: 'building',
+      parentId: 'site_1',
+      children: ['level_1'],
+      visible: true,
+      metadata: {},
+      name: 'Main',
     }
     mockNodes['level_1'] = {
-      id: 'level_1', type: 'level', parentId: 'building_main',
-      children: [], visible: true, metadata: {}, name: 'L1', level: 0,
+      id: 'level_1',
+      type: 'level',
+      parentId: 'building_main',
+      children: [],
+      visible: true,
+      metadata: {},
+      name: 'L1',
+      level: 0,
     }
-    mockNodes['site_1'] = { id: 'site_1', type: 'site', parentId: null, children: ['building_main'], visible: true, metadata: {} }
+    mockNodes['site_1'] = {
+      id: 'site_1',
+      type: 'site',
+      parentId: null,
+      children: ['building_main'],
+      visible: true,
+      metadata: {},
+    }
 
     const op: ValidatedAddElevator = makeElevatorOp()
     confirmGhostPreview([op])
@@ -280,8 +333,13 @@ describe('confirmGhostPreview — add_elevator', () => {
   it('skips silently when no building is resolvable (orphan level)', () => {
     // Viewer points at level_1 but its parent is not a building → resolveCurrentBuildingId returns null.
     mockNodes['level_1'] = {
-      id: 'level_1', type: 'level', parentId: 'orphan_parent',
-      children: [], visible: true, metadata: {}, level: 0,
+      id: 'level_1',
+      type: 'level',
+      parentId: 'orphan_parent',
+      children: [],
+      visible: true,
+      metadata: {},
+      level: 0,
     }
 
     const op: ValidatedAddElevator = makeElevatorOp()
@@ -358,7 +416,9 @@ describe('confirmGhostPreview — add_elevator', () => {
     const op = makeElevatorOp({ buildingId: 'building_1' })
     confirmGhostPreview([op])
 
-    const elevatorCreate = mockCreatedBatches.flat().find((e) => e.node.type === 'elevator' && e.node.id !== 'elev_a' && e.node.id !== 'elev_b')!
+    const elevatorCreate = mockCreatedBatches
+      .flat()
+      .find((e) => e.node.type === 'elevator' && e.node.id !== 'elev_a' && e.node.id !== 'elev_b')!
     expect(elevatorCreate.node.name).toBe('Elevator 3')
   })
 
@@ -388,23 +448,55 @@ describe('confirmGhostPreview — add_elevator', () => {
 // ============================================================================
 
 describe('confirmGhostPreview — update_wall propagates height to ceilings', () => {
-  it("changes ceiling.height on the same level when wall.height changes", () => {
+  it('changes ceiling.height on the same level when wall.height changes', () => {
     mockNodes['level_a'] = {
-      id: 'level_a', type: 'level', parentId: 'building_1',
-      children: ['wall_a', 'ceil_a'], visible: true, metadata: {}, level: 0,
+      id: 'level_a',
+      type: 'level',
+      parentId: 'building_1',
+      children: ['wall_a', 'ceil_a'],
+      visible: true,
+      metadata: {},
+      level: 0,
     }
     mockNodes['wall_a'] = {
-      id: 'wall_a', type: 'wall', parentId: 'level_a',
-      visible: true, metadata: {}, start: [0, 0], end: [3, 0], thickness: 0.2, height: 2.4,
+      id: 'wall_a',
+      type: 'wall',
+      parentId: 'level_a',
+      visible: true,
+      metadata: {},
+      start: [0, 0],
+      end: [3, 0],
+      thickness: 0.2,
+      height: 2.4,
     }
     mockNodes['ceil_a'] = {
-      id: 'ceil_a', type: 'ceiling', parentId: 'level_a',
-      visible: true, metadata: {}, polygon: [[0, 0], [3, 0], [3, 3], [0, 3]], height: 2.4,
+      id: 'ceil_a',
+      type: 'ceiling',
+      parentId: 'level_a',
+      visible: true,
+      metadata: {},
+      polygon: [
+        [0, 0],
+        [3, 0],
+        [3, 3],
+        [0, 3],
+      ],
+      height: 2.4,
     }
     mockNodes['ceil_other'] = {
       // Different level — should NOT be touched.
-      id: 'ceil_other', type: 'ceiling', parentId: 'level_b',
-      visible: true, metadata: {}, polygon: [[0, 0], [3, 0], [3, 3], [0, 3]], height: 2.4,
+      id: 'ceil_other',
+      type: 'ceiling',
+      parentId: 'level_b',
+      visible: true,
+      metadata: {},
+      polygon: [
+        [0, 0],
+        [3, 0],
+        [3, 3],
+        [0, 3],
+      ],
+      height: 2.4,
     }
 
     const op: ValidatedUpdateWall = {
@@ -417,27 +509,48 @@ describe('confirmGhostPreview — update_wall propagates height to ceilings', ()
     confirmGhostPreview([op as ValidatedOperation])
 
     // The ceiling on the SAME level must have been updated to the new height.
-    const ceilUpdate = mockUpdatedNodes.findLast((u) => u.id === 'ceil_a' && u.data?.height !== undefined)
+    const ceilUpdate = mockUpdatedNodes.findLast(
+      (u) => u.id === 'ceil_a' && u.data?.height !== undefined,
+    )
     expect(ceilUpdate).toBeDefined()
     expect((ceilUpdate!.data as any).height).toBe(3.2)
 
     // Ceiling on a DIFFERENT level must remain untouched.
-    const ceilOther = mockUpdatedNodes.find((u) => u.id === 'ceil_other' && u.data?.height !== undefined)
+    const ceilOther = mockUpdatedNodes.find(
+      (u) => u.id === 'ceil_other' && u.data?.height !== undefined,
+    )
     expect(ceilOther).toBeUndefined()
   })
 
   it('does not re-write ceiling.height when it already matches the new wall height', () => {
     mockNodes['level_a'] = {
-      id: 'level_a', type: 'level', parentId: 'building_1',
-      children: [], visible: true, metadata: {}, level: 0,
+      id: 'level_a',
+      type: 'level',
+      parentId: 'building_1',
+      children: [],
+      visible: true,
+      metadata: {},
+      level: 0,
     }
     mockNodes['wall_a'] = {
-      id: 'wall_a', type: 'wall', parentId: 'level_a',
-      visible: true, metadata: {}, start: [0, 0], end: [3, 0], thickness: 0.2, height: 2.8,
+      id: 'wall_a',
+      type: 'wall',
+      parentId: 'level_a',
+      visible: true,
+      metadata: {},
+      start: [0, 0],
+      end: [3, 0],
+      thickness: 0.2,
+      height: 2.8,
     }
     mockNodes['ceil_already_matching'] = {
-      id: 'ceil_already_matching', type: 'ceiling', parentId: 'level_a',
-      visible: true, metadata: {}, polygon: [], height: 3.0,
+      id: 'ceil_already_matching',
+      type: 'ceiling',
+      parentId: 'level_a',
+      visible: true,
+      metadata: {},
+      polygon: [],
+      height: 3.0,
     }
 
     const op: ValidatedUpdateWall = {

@@ -1,7 +1,4 @@
-import type {
-  RoomPresetProvider,
-  RoomPresetSummaryEntry,
-} from '../contracts/runtime'
+import type { RoomPresetProvider, RoomPresetSummaryEntry } from '../contracts/runtime'
 
 /**
  * Default RoomPresetProvider for OSS deployments.

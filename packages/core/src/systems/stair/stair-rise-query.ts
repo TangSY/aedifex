@@ -1,4 +1,3 @@
-import { metadataRecord } from '../../utils/metadata-record'
 import { containsPoint } from '../../lib/polygon-boolean'
 import { queryNodes } from '../../runtime/node-queries'
 import type { AnyNode, AnyNodeId, LevelNode, StairNode, StairSegmentNode } from '../../schema'
@@ -9,6 +8,7 @@ import {
   getLevelElevations,
   getLevelFloorToFloorHeight,
 } from '../../services/storey'
+import { metadataRecord } from '../../utils/metadata-record'
 import { stairBaseElevation } from './stair-base-elevation'
 import { stairArrivalOpening } from './stair-footprint'
 

@@ -15,16 +15,16 @@
  * 自己提供完整 node 数据。这是 minimum viable — 后续可逐个增加专用 case。
  */
 
-import { validateDesign } from '@aedifex/core/procedural-items'
 import { isAgentRefusal, RETIRED_MCP_TOOLS, retiredToolRefusal } from '@aedifex/core/agent-tools'
+import { validateDesign } from '@aedifex/core/procedural-items'
+import type { AnyNode, AnyNodeId } from '@aedifex/core/schema'
 import { placeDesign } from '@aedifex/mcp/operations'
 import { placeDesignInput } from '@aedifex/mcp/tools/place-design'
 import { validateDesignInput } from '@aedifex/mcp/tools/validate-design'
 import { z } from 'zod'
-import type { AnyNode, AnyNodeId } from '@aedifex/core/schema'
-import { getSceneOperations } from './scene-operations-adapter'
-import { isSharedAgentToolName } from './contracts/shared-agent-tools'
 import { runSharedAgentTool } from './ai-shared-agent-executor'
+import { isSharedAgentToolName } from './contracts/shared-agent-tools'
+import { getSceneOperations } from './scene-operations-adapter'
 
 const validateDesignArgs = z.object(validateDesignInput)
 const placeDesignArgs = z.object(placeDesignInput)
@@ -55,7 +55,12 @@ export async function executeRemoteMcpToolCall(
     const retired = RETIRED_MCP_TOOLS[call.toolName]
     if (retired) return { ok: false, ...retiredToolRefusal(call.toolName, retired) }
     if (isSharedAgentToolName(call.toolName)) {
-      const { result } = await runSharedAgentTool({ name: call.toolName, input: call.args, signal: call.signal, assertSessionCurrent: call.assertCurrent })
+      const { result } = await runSharedAgentTool({
+        name: call.toolName,
+        input: call.args,
+        signal: call.signal,
+        assertSessionCurrent: call.assertCurrent,
+      })
       return { ok: true, result }
     }
     const ops = getSceneOperations()
@@ -217,9 +222,7 @@ async function dispatch(
       const id = String(args.id ?? '') as AnyNodeId
       const position = args.position as [number, number, number] | undefined
       if (!id || !position) throw new Error(`${toolName}: missing id or position`)
-      return ops.applyPatch([
-        { op: 'update', id, data: { position } as Partial<AnyNode> },
-      ])
+      return ops.applyPatch([{ op: 'update', id, data: { position } as Partial<AnyNode> }])
     }
 
     default:

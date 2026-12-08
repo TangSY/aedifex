@@ -22,7 +22,7 @@ export const useWebXRSessionControls = create<{
   owner: null,
   controls: null,
   startingMode: 'god',
-  setStartingMode: startingMode => set({ startingMode }),
+  setStartingMode: (startingMode) => set({ startingMode }),
   publish: (owner, controls) => set({ owner, controls }),
-  clear: owner => set(state => state.owner === owner ? { owner: null, controls: null } : {}),
+  clear: (owner) => set((state) => (state.owner === owner ? { owner: null, controls: null } : {})),
 }))

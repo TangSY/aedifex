@@ -46,7 +46,12 @@ function makeLevel(id: string, children: string[]) {
 function makeWall(
   id: string,
   parentId: string,
-  opts: { visible?: boolean; metadata?: Record<string, unknown>; height?: number; thickness?: number } = {},
+  opts: {
+    visible?: boolean
+    metadata?: Record<string, unknown>
+    height?: number
+    thickness?: number
+  } = {},
 ) {
   mockNodes[id] = {
     id,

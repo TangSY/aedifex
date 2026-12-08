@@ -10,8 +10,8 @@ import {
   WallNode,
   WindowNode,
 } from '@aedifex/core'
-import { windowFloorplanMoveTarget } from './floorplan-move'
 import { doorFloorplanMoveTarget } from '../door/floorplan-move'
+import { windowFloorplanMoveTarget } from './floorplan-move'
 
 // 2D and 3D share the corner join: a window dragged in the plan to a corner where another waits
 // on the other wall lands joined to it, as the 3D move does; Alt drops it plain.

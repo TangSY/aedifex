@@ -23,15 +23,13 @@ export function resolveWallBaseElevation({
   levelBase = 0,
   nodes,
 }: ResolveWallBaseElevationArgs): number {
-  return (
-    computeWallSlabSupport(
-      wall,
-      slabs,
-      walls,
-      wall.supportSlabId ?? null,
-      null,
-      levelBase,
-      nodes,
-    ).elevation
-  )
+  return computeWallSlabSupport(
+    wall,
+    slabs,
+    walls,
+    wall.supportSlabId ?? null,
+    null,
+    levelBase,
+    nodes,
+  ).elevation
 }

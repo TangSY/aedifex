@@ -1,5 +1,5 @@
-import { resolveStaticMaterialPath } from './material-static-paths'
 import type { MaterialCategory, MaterialSurface } from './material-kinds'
+import { resolveStaticMaterialPath } from './material-static-paths'
 import {
   type MaterialPresetPayload,
   MaterialProperties,

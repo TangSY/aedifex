@@ -1,11 +1,5 @@
 import type { GutterNode } from '@aedifex/core'
-import {
-  Brush,
-  csgEvaluator,
-  csgGeometry,
-  prepareBrushForCSG,
-  SUBTRACTION,
-} from '@aedifex/viewer'
+import { Brush, csgEvaluator, csgGeometry, prepareBrushForCSG, SUBTRACTION } from '@aedifex/viewer'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {

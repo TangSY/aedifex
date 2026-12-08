@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
 import { emitter } from '@aedifex/core'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { requestSceneView } from '../ai-scene-view'
 
 const plan = {

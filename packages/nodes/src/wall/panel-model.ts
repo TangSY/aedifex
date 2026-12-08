@@ -19,12 +19,7 @@ import {
   type WallTrimProfile,
   wallTrimPatch,
 } from '@aedifex/core'
-import {
-  curveReshapeScope,
-  type PanelRow,
-  triggerSFX,
-  useInteractionScope,
-} from '@aedifex/editor'
+import { curveReshapeScope, type PanelRow, triggerSFX, useInteractionScope } from '@aedifex/editor'
 import { useViewer } from '@aedifex/viewer'
 import { resolveWallOpeningCeiling } from '../shared/wall-opening-ceiling'
 import { hasWallCurveBlockingChildren } from './curve-eligibility'

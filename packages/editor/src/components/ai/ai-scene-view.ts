@@ -4,7 +4,7 @@ import {
   type SnapshotCaptureFailedEvent,
   useScene,
 } from '@aedifex/core'
-import { photoCropSize, sceneViewPlan, type SceneViewInput } from '@aedifex/core/agent-operations'
+import { photoCropSize, type SceneViewInput, sceneViewPlan } from '@aedifex/core/agent-operations'
 import { refuse } from '@aedifex/core/agent-tools'
 import { useViewer } from '@aedifex/viewer'
 import { nanoid } from 'nanoid'

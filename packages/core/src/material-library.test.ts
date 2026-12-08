@@ -1,7 +1,11 @@
+import { describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, test } from 'bun:test'
-import { getLibraryMaterialIdFromRef, getSceneMaterialIdFromRef, MATERIAL_CATALOG } from './material-library'
+import {
+  getLibraryMaterialIdFromRef,
+  getSceneMaterialIdFromRef,
+  MATERIAL_CATALOG,
+} from './material-library'
 
 describe('material references', () => {
   test('rejects malformed runtime values instead of calling string methods', () => {

@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
-import {
-  BuildingNode,
-  emitter,
-  type GridEvent,
-  LevelNode,
-  useScene,
-} from '@aedifex/core'
+import { BuildingNode, emitter, type GridEvent, LevelNode, useScene } from '@aedifex/core'
 import {
   selectWallDrawVariant,
   useEditor,
@@ -87,7 +81,8 @@ afterEach(() => {
   else Reflect.deleteProperty(globalThis, 'HTMLCanvasElement')
   if (savedCancelFrame) Object.defineProperty(globalThis, 'cancelAnimationFrame', savedCancelFrame)
   else Reflect.deleteProperty(globalThis, 'cancelAnimationFrame')
-  if (savedRequestFrame) Object.defineProperty(globalThis, 'requestAnimationFrame', savedRequestFrame)
+  if (savedRequestFrame)
+    Object.defineProperty(globalThis, 'requestAnimationFrame', savedRequestFrame)
   else Reflect.deleteProperty(globalThis, 'requestAnimationFrame')
 })
 

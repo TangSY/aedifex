@@ -1,11 +1,5 @@
 import { expect, jest, test } from 'bun:test'
-import type {
-  AnyNode,
-  AnyNodeDefinition,
-  AnyNodeId,
-  BuildingNode,
-  LevelNode,
-} from '@aedifex/core'
+import type { AnyNode, AnyNodeDefinition, AnyNodeId, BuildingNode, LevelNode } from '@aedifex/core'
 import type { Catalogue } from '@react-three/fiber'
 import { resolveMoveRotationStep } from './move-registry-node-tool'
 

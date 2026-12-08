@@ -45,7 +45,13 @@ function makeLevel(id: string, children: string[] = []) {
 function makeWall(
   id: string,
   parentId: string | null,
-  opts: { start?: [number, number]; end?: [number, number]; height?: number; thickness?: number; children?: string[] } = {},
+  opts: {
+    start?: [number, number]
+    end?: [number, number]
+    height?: number
+    thickness?: number
+    children?: string[]
+  } = {},
 ) {
   mockNodes[id] = {
     id,
@@ -129,7 +135,9 @@ describe('validateAddDoor', () => {
     mockSelectionLevelId.value = 'lvl'
 
     const r = validateAddDoor({
-      tool: 'add_door', wallId: 'w1', positionAlongWall: 5,
+      tool: 'add_door',
+      wallId: 'w1',
+      positionAlongWall: 5,
     } as any)
     expect(r.width).toBe(0.9)
     expect(r.height).toBe(2.1)
@@ -179,7 +187,9 @@ describe('validateAddWindow', () => {
   it('rejects when wallId is not a wall', () => {
     mockNodes['x1'] = { id: 'x1', type: 'door', visible: true, metadata: {} }
     const r = validateAddWindow({
-      tool: 'add_window', wallId: 'x1', positionAlongWall: 2,
+      tool: 'add_window',
+      wallId: 'x1',
+      positionAlongWall: 2,
     } as any)
     expect(r.status).toBe('invalid')
   })
@@ -208,7 +218,9 @@ describe('validateAddWindow', () => {
     mockSelectionLevelId.value = 'lvl'
 
     const r = validateAddWindow({
-      tool: 'add_window', wallId: 'w1', positionAlongWall: 5,
+      tool: 'add_window',
+      wallId: 'w1',
+      positionAlongWall: 5,
     } as any)
     expect(r.width).toBe(1.5)
     expect(r.height).toBe(1.5)
@@ -251,7 +263,12 @@ describe('validateUpdateDoor', () => {
   it('clamps positionAlongWall to parent wall bounds when provided', () => {
     makeWall('w1', 'lvl', { start: [0, 0], end: [10, 0] })
     mockNodes['d1'] = {
-      id: 'd1', type: 'door', visible: true, parentId: 'w1', width: 1.0, height: 2.1,
+      id: 'd1',
+      type: 'door',
+      visible: true,
+      parentId: 'w1',
+      width: 1.0,
+      height: 2.1,
       position: [5, 1.05, 0],
     }
     const r = validateUpdateDoor({
@@ -275,7 +292,12 @@ describe('validateUpdateWindow', () => {
 
   it('passes through heightFromFloor as localY', () => {
     mockNodes['win1'] = {
-      id: 'win1', type: 'window', visible: true, parentId: null, width: 1.5, height: 1.5,
+      id: 'win1',
+      type: 'window',
+      visible: true,
+      parentId: null,
+      width: 1.5,
+      height: 1.5,
       position: [3, 1.2, 0],
     }
     const r = validateUpdateWindow({
