@@ -161,20 +161,21 @@ function readTranslationState(po: PoFile): Record<string, TranslationEntry> {
   )
 }
 
-function variableNames(tokens: CompiledToken[]): string[] {
-  const names = new Set<string>()
-  const visit = (entries: CompiledToken[]) => {
-    for (const token of entries) {
-      if (typeof token === 'string') continue
-      names.add(token[0])
-      const choices = token[2]
-      if (!(choices && typeof choices === 'object')) continue
-      for (const branch of Object.values(choices)) {
-        if (Array.isArray(branch)) visit(branch as CompiledToken[])
-      }
+function* tokenArguments(tokens: CompiledToken[]): Generator<Exclude<CompiledToken, string>> {
+  for (const token of tokens) {
+    if (typeof token === 'string') continue
+    yield token
+    const choices = token[2]
+    if (!(choices && typeof choices === 'object')) continue
+    for (const branch of Object.values(choices)) {
+      if (Array.isArray(branch)) yield* tokenArguments(branch as CompiledToken[])
     }
   }
-  visit(tokens)
+}
+
+function variableNames(tokens: CompiledToken[]): string[] {
+  const names = new Set<string>()
+  for (const [name] of tokenArguments(tokens)) names.add(name)
   return [...names].sort()
 }
 
@@ -202,29 +203,64 @@ function tags(message: string): string[] {
 
 function plurals(tokens: CompiledToken[]): Map<string, { type: string; categories: Set<string> }> {
   const found = new Map<string, { type: string; categories: Set<string> }>()
-  const visit = (entries: CompiledToken[]) => {
-    for (const token of entries) {
-      if (typeof token === 'string') continue
-      const type = token[1]
-      const choices = token[2]
-      if (
-        (type === 'plural' || type === 'selectordinal') &&
-        choices &&
-        typeof choices === 'object'
-      ) {
-        found.set(token[0], {
-          type,
-          categories: new Set(Object.keys(choices).filter((category) => category !== 'offset')),
-        })
-      }
-      if (!(choices && typeof choices === 'object')) continue
-      for (const branch of Object.values(choices)) {
-        if (Array.isArray(branch)) visit(branch as CompiledToken[])
-      }
+  for (const [name, type, choices] of tokenArguments(tokens)) {
+    if ((type !== 'plural' && type !== 'selectordinal') || !choices || typeof choices !== 'object')
+      continue
+    found.set(name, {
+      type,
+      categories: new Set(Object.keys(choices).filter((category) => category !== 'offset')),
+    })
+  }
+  return found
+}
+
+function selects(tokens: CompiledToken[]): Map<string, Set<string>[]> {
+  const found = new Map<string, Set<string>[]>()
+  for (const [name, type, choices] of tokenArguments(tokens)) {
+    if (type !== 'select' || !choices || typeof choices !== 'object') continue
+    const branches = new Set(Object.keys(choices))
+    const occurrences = found.get(name)
+    if (occurrences) occurrences.push(branches)
+    else found.set(name, [branches])
+  }
+  return found
+}
+
+function coversSelectOccurrences(required: Set<string>[], candidates: Set<string>[]): boolean {
+  if (candidates.length < required.length) return false
+  const matched = new Map<number, Set<string>>()
+  const match = (branches: Set<string>, visited: Set<number>): boolean => {
+    for (const [index, candidate] of candidates.entries()) {
+      if (visited.has(index) || !branches.isSubsetOf(candidate)) continue
+      visited.add(index)
+      const previous = matched.get(index)
+      // Reassign a flexible match if another occurrence needs this translation.
+      if (previous && !match(previous, visited)) continue
+      matched.set(index, branches)
+      return true
+    }
+    return false
+  }
+  return required.every((branches) => match(branches, new Set()))
+}
+
+function validateSelects(source: CompiledToken[], translation: CompiledToken[]): string[] {
+  const errors: string[] = []
+  const translated = selects(translation)
+  for (const [name, occurrences] of selects(source)) {
+    const candidates = translated.get(name) ?? []
+    if (!coversSelectOccurrences(occurrences, candidates)) {
+      errors.push(
+        `select selector "${name}" does not preserve every English occurrence and its branches`,
+      )
     }
   }
-  visit(tokens)
-  return found
+  for (const [name, occurrences] of translated) {
+    if (occurrences.some((branches) => !branches.has('other'))) {
+      errors.push(`select selector "${name}" is missing "other"`)
+    }
+  }
+  return errors
 }
 
 function requiredPluralCategories(locale: string, type: string): Intl.LDMLPluralRule[] {
@@ -304,6 +340,7 @@ export function validateTranslation(
       }
     }
   }
+  errors.push(...validateSelects(sourceTokens, translatedTokens))
   errors.push(...validateGlossary(source, translation, locale, glossary))
   return errors
 }

@@ -70,6 +70,47 @@ test('ICU plural validation follows the target locale categories', () => {
   expect(validateTranslation(english, english, 'en')).toEqual([])
 })
 
+test('ICU select validation preserves distinct occurrences with the same argument', () => {
+  const source =
+    '{role, select, member {Member} other {User}} {role, select, admin {Admin} other {User}}'
+  const expectedError =
+    'select selector "role" does not preserve every English occurrence and its branches'
+
+  expect(
+    validateTranslation(
+      source,
+      '{role, select, admin {Admin} member {Membre} other {Autre}}',
+      'fr',
+    ),
+  ).toContain(expectedError)
+  expect(
+    validateTranslation(
+      source,
+      '{role, select, other {Autre}} {role, select, admin {Admin} other {Autre}}',
+      'fr',
+    ),
+  ).toContain(expectedError)
+  expect(
+    validateTranslation(
+      source,
+      '{role, select, admin {Admin} member {Membre} other {Autre}} {role, select, member {Membre} other {Autre}}',
+      'fr',
+    ),
+  ).toEqual([])
+})
+
+test('ICU select validation finds nested branches and checks every fallback', () => {
+  const source =
+    '{count, plural, other {{role, select, member {Members} other {Users}}}} {role, select, other {User}}'
+  const translation =
+    '{role, select, other {Utilisateur}} {count, plural, other {{role, select, member {Membres} other {Utilisateurs}}}}'
+
+  expect(validateTranslation(source, translation, 'ja')).toEqual([])
+  expect(
+    validateTranslation(source, translation.replace(' other {Utilisateurs}', ''), 'ja'),
+  ).toContain('select selector "role" is missing "other"')
+})
+
 test('rich-text validation preserves attributed and self-closing tags', () => {
   expect(
     validateTranslation(
