@@ -136,6 +136,12 @@ msgid "editor.pointAsk.comment.send"
 msgstr "Send"
 
 #: packages/editor/src/components/point-ask/bubble.tsx
+#: packages/editor/src/components/point-ask/pins.tsx
+msgid "editor.pointAsk.comment.unavailable"
+msgstr "Show the comment target in the current view and try again."
+
+#: packages/editor/src/components/point-ask/bubble.tsx
+#: packages/editor/src/components/point-ask/pins.tsx
 msgid "editor.pointAsk.comment.write"
 msgstr "Write a comment"
 
@@ -159,9 +165,49 @@ msgstr "Length"
 msgid "editor.precisePlacement.offset"
 msgstr "Offset"
 
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.column.bind"
+msgstr "Bind to grid"
+
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.apply"
+msgstr "Apply axis changes"
+
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.conflict"
+msgstr "Check for overlapping geometry or invalid axes."
+
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.end"
+msgstr "End"
+
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.label"
+msgstr "Axis label"
+
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.linked"
+msgstr "Linked across levels"
+
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.share"
+msgstr "Share axis on all levels"
+
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.start"
+msgstr "Start"
+
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.unlink"
+msgstr "Unlink and keep geometry"
+
 #: packages/nodes/src/wall/panel.tsx
 msgid "node.wall.panel.endHeightOffset"
 msgstr "End height offset"
+
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.wall.span"
+msgstr "Extend wall through level"
 
 #: packages/editor/src/components/viewer/viewer-controls-bar.tsx
 msgid "viewer.camera.orbitLeft"

@@ -236,10 +236,19 @@ msgstr "コメントを削除"
 msgid "editor.pointAsk.comment.send"
 msgstr "送信"
 
+# English: "Show the comment target in the current view and try again."
+# Source-Hash: 0b3c6fdcdf9aebdc
+# Review: automatic
+#: packages/editor/src/components/point-ask/bubble.tsx
+#: packages/editor/src/components/point-ask/pins.tsx
+msgid "editor.pointAsk.comment.unavailable"
+msgstr "コメントの対象を現在のビューに表示してから、もう一度お試しください。"
+
 # Source-Hash: 3ba9ad4c49795d08
 # Review: automatic
 # English: "Write a comment"
 #: packages/editor/src/components/point-ask/bubble.tsx
+#: packages/editor/src/components/point-ask/pins.tsx
 msgid "editor.pointAsk.comment.write"
 msgstr "コメントを書く"
 
@@ -250,41 +259,104 @@ msgstr "コメントを書く"
 msgid "editor.pointAsk.modePill.clickOrDragToComment"
 msgstr "クリックするか範囲をドラッグしてコメント"
 
-# English: "Angle"
 # Source-Hash: c69865ec5d9d1ac9
 # Review: automatic
 # AI-Provider: openai
 # AI-Model: codex
+# English: "Angle"
 #: packages/editor/src/components/tools/shared/precise-placement-input.tsx
 msgid "editor.precisePlacement.angle"
 msgstr "角度"
 
-# English: "Distance"
 # Source-Hash: fe7ddb094aa8ff4d
 # Review: automatic
 # AI-Provider: openai
 # AI-Model: codex
+# English: "Distance"
 #: packages/editor/src/components/tools/shared/precise-placement-input.tsx
 msgid "editor.precisePlacement.distance"
 msgstr "距離"
 
-# English: "Length"
 # Source-Hash: 643687bc3adaac76
 # Review: automatic
 # AI-Provider: openai
 # AI-Model: codex
+# English: "Length"
 #: packages/editor/src/components/tools/shared/precise-placement-input.tsx
 msgid "editor.precisePlacement.length"
 msgstr "長さ"
 
-# English: "Offset"
 # Source-Hash: 0f0e13abf9b2bb67
 # Review: automatic
 # AI-Provider: openai
 # AI-Model: codex
+# English: "Offset"
 #: packages/editor/src/components/tools/shared/precise-placement-input.tsx
 msgid "editor.precisePlacement.offset"
 msgstr "オフセット"
+
+# Source-Hash: 135eaee0eb94e33f
+# Review: automatic
+# English: "Bind to grid"
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.column.bind"
+msgstr "通り芯に連動"
+
+# English: "Apply axis changes"
+# Source-Hash: c44d4d126f60cc67
+# Review: automatic
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.apply"
+msgstr "通り芯の変更を適用"
+
+# Source-Hash: 2aa16f865085af6b
+# Review: automatic
+# English: "Check for overlapping geometry or invalid axes."
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.conflict"
+msgstr "形状の重複や無効な通り芯がないか確認してください。"
+
+# Source-Hash: 135874d189176d13
+# Review: automatic
+# English: "End"
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.end"
+msgstr "終点"
+
+# Source-Hash: f8181d1c86c6d0fc
+# Review: automatic
+# English: "Axis label"
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.label"
+msgstr "通り芯の名称"
+
+# Source-Hash: 326fe3852e4f70a7
+# Review: automatic
+# English: "Linked across levels"
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.linked"
+msgstr "複数階に連動中"
+
+# Source-Hash: aa6fa740c7aa3667
+# Review: automatic
+# English: "Share axis on all levels"
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.share"
+msgstr "全階で通り芯を共有"
+
+# Source-Hash: 0a26a1e61c825660
+# Review: automatic
+# English: "Start"
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.start"
+msgstr "始点"
+
+# Source-Hash: 97ef6ae39771d559
+# Review: automatic
+# English: "Unlink and keep geometry"
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.structural-grid.unlink"
+msgstr "形状を保って連動を解除"
 
 # Source-Hash: 99ae1e9f13fca0ad
 # Review: automatic
@@ -294,6 +366,13 @@ msgstr "オフセット"
 #: packages/nodes/src/wall/panel.tsx
 msgid "node.wall.panel.endHeightOffset"
 msgstr "終点の高さオフセット"
+
+# Source-Hash: 817ada815c25e9d9
+# Review: automatic
+# English: "Extend wall through level"
+#: packages/nodes/src/structural-grid/binding-section.tsx
+msgid "node.wall.span"
+msgstr "壁を延長する階の上端"
 
 # Source-Hash: 8bf25afa3cb8baea
 # Review: human
