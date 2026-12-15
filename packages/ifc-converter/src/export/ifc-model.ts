@@ -36,13 +36,17 @@ export function relativeFrame(parent: PlanFrame, child: PlanFrame): PlanFrame {
 }
 
 export function signedArea(points: readonly Vec2[]): number {
-  let area = 0
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i]!
-    const b = points[(i + 1) % points.length]!
-    area += a[0] * b[1] - b[0] * a[1]
+  if (points.length < 3) return 0
+  // Integrate local trapezoids so large survey offsets never enter the products.
+  const baseline = points[0]![1]
+  let previous = points[points.length - 1]!
+  let twiceArea = 0
+  for (const point of points) {
+    const heightSum = previous[1] - baseline + (point[1] - baseline)
+    twiceArea += (previous[0] - point[0]) * heightSum
+    previous = point
   }
-  return area / 2
+  return twiceArea / 2
 }
 
 /** Drop repeated and closing vertices; returns [] for degenerate rings. */
