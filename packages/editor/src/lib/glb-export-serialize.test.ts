@@ -12,6 +12,7 @@ import type { ExportTextureUtils } from './export-texture-utils'
 import {
   exportSceneToGlb,
   type GlbExport,
+  prepareSceneForExportAsync,
   serializePreparedSceneToGlb,
   withExportDeadline,
 } from './glb-export'
@@ -252,6 +253,83 @@ describe('exportSceneToGlb', () => {
       ).rejects.toThrow('GLB export timed out')
     } finally {
       restoreRegistry()
+    }
+  })
+
+  test('portable GLB drops frozen weights but retains motion and matching clip metadata', async () => {
+    installExporterDom({ reads: 0, failAt: Number.POSITIVE_INFINITY })
+    const restore = nodeRegistry._snapshot()
+    try {
+      const kind = 'test:deform'
+      registerNode({
+        kind,
+        schemaVersion: 1,
+        schema: DoorNode,
+        category: 'furnish',
+        defaults: () => ({}) as never,
+        capabilities: {},
+        exportAnimation: ({ object }) => {
+          const mesh = object.children[0] as THREE.Mesh
+          const weights = `${mesh.uuid}.morphTargetInfluences`
+          const motion = new THREE.AnimationClip('part: slide', 2, [
+            new THREE.NumberKeyframeTrack(`${weights}[0]`, [0, 2], [0, 1]),
+            new THREE.VectorKeyframeTrack(`${mesh.uuid}.position`, [0, 1], [0, 0, 0, 1, 0, 0]),
+            new THREE.NumberKeyframeTrack(
+              `${object.children[1]!.uuid}.morphTargetInfluences`,
+              [0, 1],
+              [0, 1],
+            ),
+          ])
+          motion.userData = { loop: false }
+          return [
+            new THREE.AnimationClip('part: open', 1, [
+              new THREE.NumberKeyframeTrack(weights, [0, 1], [0, 1]),
+            ]),
+            motion,
+          ]
+        },
+      } as AnyNodeDefinition)
+      const geometry = new THREE.PlaneGeometry()
+      geometry.morphAttributes.position = [geometry.getAttribute('position').clone()]
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial())
+      const points = new THREE.Points(geometry.clone(), new THREE.MeshBasicMaterial())
+      const part = new THREE.Group().add(mesh, points)
+      const root = new THREE.Group().add(part)
+      sceneRegistry.nodes.set('part', part)
+      const nodes = { part: { id: 'part', type: kind, visible: true } } as unknown as Record<
+        string,
+        AnyNode
+      >
+      const viewer = await prepareSceneForExportAsync(root, nodes, { purpose: 'viewer' })
+      try {
+        expect(viewer.animations.map((clip) => clip.tracks.length)).toEqual([1, 3])
+        expect(viewer.scene.getObjectByName('part')?.userData.openable).toBe(true)
+      } finally {
+        viewer.dispose()
+      }
+
+      const warnings: string[] = []
+      const data = await exportSceneToGlb(root, nodes, {
+        onWarning: (message) => warnings.push(message),
+        textureUtils: passthroughUtils(),
+      })
+      const jsonLength = new DataView(data).getUint32(12, true)
+      const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 20, jsonLength)))
+      expect(gltf.animations).toHaveLength(1)
+      expect(gltf.animations[0].name).toBe('part: slide')
+      expect(gltf.animations[0].channels).toMatchObject([
+        { target: { path: 'translation' } },
+        { target: { path: 'weights' } },
+      ])
+      expect(gltf.animations[0].extras.loop).toBe(false)
+      const partNode = gltf.nodes.find((node: { name?: string }) => node.name === 'part')
+      expect(partNode.extras.clips).toEqual(['part: slide'])
+      expect(partNode.extras.openable).toBeUndefined()
+      expect(warnings.join(' ')).toContain('part: open')
+      expect(warnings.join(' ')).toContain('part: slide')
+      expect(mesh.morphTargetInfluences).toEqual([0])
+    } finally {
+      restore()
     }
   })
 

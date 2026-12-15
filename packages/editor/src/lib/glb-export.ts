@@ -570,8 +570,8 @@ async function completeSceneExportPreparation(
   try {
     await replaceBakeGeometryAsync(preparation)
     await appendSelectedPresentations(preparation)
-    const prepared = finishSceneExportPreparation(preparation)
     const { options } = preparation
+    const prepared = finishSceneExportPreparation(preparation, options.purpose !== 'viewer')
     const byReference = (options.textures ?? 'embed') === 'reference'
     const normalizeOptions = {
       preserveNormalMap: (texture: THREE.Texture) =>
@@ -592,7 +592,10 @@ async function completeSceneExportPreparation(
   }
 }
 
-function finishSceneExportPreparation(preparation: SceneExportPreparation): GlbExport {
+function finishSceneExportPreparation(
+  preparation: SceneExportPreparation,
+  freezeMorphs = false,
+): GlbExport {
   const { scene, cloneByOriginal, nodes, options, registryEntries } = preparation
   const identityNodes = new Set<THREE.Object3D>()
   for (const [, original] of registryEntries) {
@@ -617,7 +620,13 @@ function finishSceneExportPreparation(preparation: SceneExportPreparation): GlbE
     ? options.animations === 'keep'
     : options.purpose === 'viewer'
   const animation = keepClips
-    ? bakeAnimationClips(retainedCloneByOriginal, nodes, registryEntries)
+    ? bakeAnimationClips({
+        cloneByOriginal: retainedCloneByOriginal,
+        nodes,
+        registryEntries,
+        freezeMorphs,
+        warnings,
+      })
     : { clips: [], clipNamesByNode: new Map<string, string[]>() }
   if (!keepClips) {
     for (const [id, original] of registryEntries) {
@@ -1451,11 +1460,51 @@ function createReferencePlaceholder(texture: THREE.Texture): THREE.Texture {
 
 // --- Animation clip baking ----------------------------------------------
 
-function bakeAnimationClips(
-  cloneByOriginal: Map<THREE.Object3D, THREE.Object3D>,
-  nodes: Record<string, AnyNode>,
-  registryEntries: readonly RegistryEntry[],
-): { clips: THREE.AnimationClip[]; clipNamesByNode: Map<string, string[]> } {
+// Portable normalization bakes morph weights into vertices. Filter before stamping
+// clip names so openable and procedural motion metadata describe the surviving tracks.
+function portableClips({
+  clips,
+  target,
+  warnings,
+}: {
+  clips: THREE.AnimationClip[]
+  target: THREE.Object3D
+  warnings: string[]
+}): THREE.AnimationClip[] {
+  return clips.flatMap((clip) => {
+    const tracks = clip.tracks.filter((track) => {
+      const binding = /(?:^|[/:])([^/:]*)\.morphTargetInfluences(?:\[[^\]]+\])?$/.exec(track.name)
+      if (!binding) return true
+      const name = binding[1]!
+      const object = name
+        ? (target.getObjectByProperty('uuid', name) ?? target.getObjectByName(name))
+        : target
+      // Only meshes are frozen. Lines and points can still carry live weights.
+      return Boolean(
+        object &&
+          !(object as THREE.Mesh).isMesh &&
+          (object as THREE.Points).morphTargetInfluences?.length,
+      )
+    })
+    if (tracks.length === clip.tracks.length) return [clip]
+    warnings.push(`Portable export froze morph animation in "${clip.name}".`)
+    if (!tracks.length) return []
+    const motion = new THREE.AnimationClip(clip.name, clip.duration, tracks, clip.blendMode)
+    motion.userData = { ...clip.userData }
+    return [motion]
+  })
+}
+
+function bakeAnimationClips({
+  cloneByOriginal,
+  nodes,
+  registryEntries,
+  freezeMorphs,
+  warnings,
+}: Pick<SceneExportPreparation, 'cloneByOriginal' | 'nodes' | 'registryEntries'> & {
+  freezeMorphs: boolean
+  warnings: string[]
+}): { clips: THREE.AnimationClip[]; clipNamesByNode: Map<string, string[]> } {
   const clips: THREE.AnimationClip[] = []
   const clipNamesByNode = new Map<string, string[]>()
 
@@ -1479,7 +1528,8 @@ function bakeAnimationClips(
               : null)
 
     if (clip) {
-      const nodeClips = Array.isArray(clip) ? clip : [clip]
+      const source = Array.isArray(clip) ? clip : [clip]
+      const nodeClips = freezeMorphs ? portableClips({ clips: source, target, warnings }) : source
       clips.push(...nodeClips)
       clipNamesByNode.set(
         id,
