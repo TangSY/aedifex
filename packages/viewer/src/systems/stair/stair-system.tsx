@@ -20,6 +20,8 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 const pendingStairUpdates = new Set<AnyNodeId>()
+export const getPendingStairMergeCount = () => pendingStairUpdates.size
+
 const MAX_STAIRS_PER_FRAME = 2
 const MAX_SEGMENTS_PER_FRAME = 4
 const STAIR_TREAD_MATERIAL_INDEX = 0

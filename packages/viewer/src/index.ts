@@ -16,6 +16,7 @@ export { ErrorBoundary } from './components/error-boundary'
 export { NodeRenderer } from './components/renderers/node-renderer'
 export {
   default as Viewer,
+  hasCommittedSceneRoot,
   pendingSceneBuildCount,
   type ViewerHandle,
   type ViewerImmersiveSession,

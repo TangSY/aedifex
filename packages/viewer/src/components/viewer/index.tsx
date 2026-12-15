@@ -37,6 +37,7 @@ import { FloorElevationSystem } from '../../systems/floor-elevation/floor-elevat
 import { GeometrySystem } from '../../systems/geometry/geometry-system'
 import { PerfActionSettleSystem } from '../../systems/perf-action-settle/perf-action-settle-system'
 import { getPendingRoofMergeCount } from '../../systems/roof/roof-system'
+import { getPendingStairMergeCount } from '../../systems/stair/stair-system'
 import { subscribeWallBuildInteractions } from '../../systems/wall/wall-build-lifecycle'
 import { ImmersiveXRPresentationProvider } from '../../xr/presentation-context'
 import { SceneRenderer } from '../renderers/scene-renderer'
@@ -337,15 +338,15 @@ function hasPendingSceneBuildWork() {
 export function pendingSceneBuildCount(): number {
   if (!hasCommittedSceneRoot()) return 1
   const state = useScene.getState()
-  // A roof's dirty mark clears when its merged shell is queued, frames before it is built.
-  let count = getPendingRoofMergeCount()
+  // Roof and stair bodies leave the dirty set as soon as they enter their merge queues.
+  let count = getPendingRoofMergeCount() + getPendingStairMergeCount()
   for (const id of state.dirtyNodes) {
     if (isPendingSceneBuild(id, state)) count++
   }
   return count
 }
 
-function hasCommittedSceneRoot() {
+export function hasCommittedSceneRoot() {
   const { nodes, rootNodeIds } = useScene.getState()
   if (rootNodeIds.length === 0) return Object.keys(nodes).length === 0
   return rootNodeIds.some((id) => sceneRegistry.nodes.has(id))

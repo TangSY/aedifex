@@ -8,6 +8,7 @@ import {
 } from '@aedifex/core'
 import ReactThreeTestRenderer from '@react-three/test-renderer'
 import { BufferGeometry, Group, Mesh } from 'three'
+import { pendingSceneBuildCount } from '../../components/viewer'
 import { StairSystem } from './stair-system'
 
 const initialScene = useScene.getState()
@@ -61,4 +62,33 @@ test('rebuilds the visible stair body from a live snapped flight', async () => {
   expect(body.geometry.boundingBox!.max.y).toBeGreaterThan(original.max.y + 0.8)
   expect(body.geometry.boundingBox!.max.z).toBeGreaterThan(original.max.z + 1)
   await renderer.unmount()
+})
+
+test('a queued third stair still blocks completion after its dirty flag clears', async () => {
+  const stairs = [0, 1, 2].map((i) => StairNode.parse({ id: `stair_queue_${i}` }))
+  const bodies = stairs.map((stair) => {
+    const mesh = new Mesh(new BufferGeometry())
+    mesh.name = 'merged-stair'
+    sceneRegistry.nodes.set(stair.id, new Group().add(mesh))
+    return mesh
+  })
+  const rootNodeIds = stairs.map((stair) => stair.id)
+  useScene.setState({
+    nodes: Object.fromEntries(stairs.map((stair) => [stair.id, stair])),
+    rootNodeIds,
+    dirtyNodes: new Set(rootNodeIds),
+  })
+  const renderer = await ReactThreeTestRenderer.create(<StairSystem />)
+  try {
+    await renderer.advanceFrames(1, 1 / 60)
+    expect(useScene.getState().dirtyNodes.size).toBe(0)
+    expect(pendingSceneBuildCount()).toBe(1)
+    expect(bodies[2]!.geometry.getAttribute('position')).toBeUndefined()
+    await renderer.advanceFrames(1, 1 / 60)
+    expect(pendingSceneBuildCount()).toBe(0)
+    expect(bodies[2]!.geometry.getAttribute('position').count).toBeGreaterThan(3)
+  } finally {
+    await renderer.unmount()
+    for (const body of bodies) body.geometry.dispose()
+  }
 })

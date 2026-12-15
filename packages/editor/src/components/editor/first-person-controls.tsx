@@ -48,7 +48,9 @@ import {
   CROUCH_RUN_SPEED,
   CROUCH_WALK_SPEED,
   EYE_LERP_SPEED,
+  hasCommittedSceneRoot,
   type MovementInput,
+  pendingSceneBuildCount,
   STAND_CAPSULE,
   STAND_CLEARANCE,
   STAND_FLOAT_HEIGHT,
@@ -103,6 +105,7 @@ import {
   type FirstPersonColliderWorld,
   type FirstPersonSpawn,
 } from './first-person/build-collider-world'
+import { watchColliderBuilds } from './first-person/collider-refresh'
 import {
   hasNativeLeaf,
   mechanismHudInteract,
@@ -826,7 +829,12 @@ export const FirstPersonControls = () => {
     setElevatorColliderMeshes(nextMeshes)
   }, [])
 
+  const refreshDue = useRef<ReturnType<typeof watchColliderBuilds>>(null)
   const rebuildColliderWorld = useCallback(() => {
+    refreshDue.current = watchColliderBuilds({
+      count: pendingSceneBuildCount,
+      mounted: hasCommittedSceneRoot,
+    })
     replaceColliderWorld(buildFirstPersonColliderWorldFromRegistry())
     replaceElevatorColliderMeshes(buildElevatorColliderMeshes())
   }, [replaceColliderWorld, replaceElevatorColliderMeshes])
@@ -1305,6 +1313,7 @@ export const FirstPersonControls = () => {
     if (!isDroneMode) rebuildColliderWorld()
 
     return () => {
+      refreshDue.current = null
       worldRef.current?.dispose()
       worldRef.current = null
       disposeElevatorColliderMeshes(elevatorColliderMeshesRef.current)
@@ -1326,6 +1335,11 @@ export const FirstPersonControls = () => {
       stopWatching()
     }
   }, [isDroneMode, rebuildColliderWorld])
+
+  // Swap the BVH after the controller has stepped and the stair system has drained its frame.
+  useFrame(() => {
+    if (!isDroneMode && refreshDue.current?.(performance.now())) rebuildColliderWorld()
+  }, 6)
 
   // A walk session started before a drone detour would otherwise resume at its
   // original spawn; drop it so the next walk re-derives one.
