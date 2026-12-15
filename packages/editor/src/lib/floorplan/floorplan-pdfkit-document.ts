@@ -349,6 +349,13 @@ export class FloorplanPdfDocument {
 
   /** Splits `text` into runs each face can set, plus the symbols drawn as linework. */
   private textRuns(text: string, face: FloorplanPdfFace): TextRun[] {
+    // Keep fixed-width labels in their own face. Wrapping has already used the original text.
+    if (
+      text.includes('\u2011') &&
+      !(this.embedded && this.face(face).font.hasGlyphForCodePoint(0x2011))
+    ) {
+      text = text.replaceAll('\u2011', '-')
+    }
     // printable ASCII is in every face; the standard fonts have no glyph table to consult
     if (!this.embedded || /^[\x20-\x7e]*$/.test(text)) return [{ kind: 'text', face, text }]
     const runs: TextRun[] = []

@@ -217,6 +217,30 @@ describe('embedded PDF fonts', () => {
     }
   })
 
+  test('keeps non-breaking labels in their own face at the measured width', async () => {
+    const label = 'A\u201110\u2011B'
+    const fonts = await loadFloorplanPdfFonts()
+    for (const fontWeight of [400, 700]) {
+      for (const fontFamily of ['sans-serif', 'monospace']) {
+        const mono = fontFamily === 'monospace'
+        const printed = mono ? 'A-10-B' : label
+        const pdf = await renderTestPdf(textAt(label, fontFamily, fontWeight), 0, false)
+        expect(extractPdfText(pdf)).toBe(printed)
+        if (mono) expect(pdf).not.toContain('LiberationSans')
+
+        const style = { fontFamily, fontWeight, fontSize: 12 }
+        for (const embedded of [fonts, null]) {
+          const raw = new PDFDocument({ autoFirstPage: false })
+          const doc = new FloorplanPdfDocument(raw, [200, 200], embedded)
+          const expected = embedded ? printed : 'A-10-B'
+          expect(doc.measureText(label, style)).toBe(doc.measureText(expected, style))
+          expect(doc.splitTextToSize(label, 1)).toEqual([label])
+          raw.end()
+        }
+      }
+    }
+  })
+
   test('embeds subset TrueType faces, never the unembedded standard 14', async () => {
     const pdf = await renderTestPdf(textAt(PROBLEM_TEXT), 0, false)
     const baseFonts = [...pdf.matchAll(/\/BaseFont \/([^\n]+)/g)].map((match) => match[1])
