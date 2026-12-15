@@ -46,6 +46,7 @@ import useFollowAedifex from '../../store/use-follow-pascal'
 import useInteractionScope from '../../store/use-interaction-scope'
 import {
   type BubbleTarget,
+  draftKey,
   type PinRecord,
   type PointBubble,
   type PointHit,
@@ -68,6 +69,7 @@ import { type CapturedCrop, captureViewCrop } from './capture-crop'
 import { CLICK_SLOP_PX, MAX_TARGETS, TAP_LATCH_MS } from './choreography'
 import { createCompare } from './compare'
 import { describeTarget } from './describe-target'
+import { footprintRect, pinWorld } from './follow-up'
 import {
   createdSince,
   type HistoryMark,
@@ -113,6 +115,7 @@ type SessionCrop = CapturedCrop & { enriched?: EnrichedCapture }
 let enrichedRegions = false
 let freeClick = false
 let sessionEpoch = 0
+let workspaceEpoch = 0
 
 export function enrichedPointAskEnabled(): boolean {
   return enrichedRegions && canEnrichPointAsk()
@@ -341,7 +344,7 @@ export function enterPointMode(latched: boolean): boolean {
   return true
 }
 
-export function leavePointMode() {
+export function leavePointMode(restoreTool = true) {
   const state = usePointAsk.getState()
   if (!state.active) return
   endCompare()
@@ -369,9 +372,9 @@ export function leavePointMode() {
   state.setRegion(null)
   targetCache.clear()
   setCursor(false)
-  if (suspendedTool) {
-    const tool = suspendedTool
-    suspendedTool = null
+  const tool = suspendedTool
+  suspendedTool = null
+  if (tool && restoreTool) {
     useEditor
       .getState()
       .armToolMode(tool as Parameters<ReturnType<typeof useEditor.getState>['armToolMode']>[0])
@@ -407,9 +410,8 @@ function openBubble(
     regionFootprintBuilders.delete(state.bubble.capturedAt)
   }
   // Asking for more starts from an empty field; the words just sent are not a draft to come back to.
-  const draft = changesAsk
-    ? ''
-    : (state.bubble?.draft ?? state.drafts[targets[0]?.id ?? area?.ids.join() ?? ''] ?? '')
+  const key = draftKey({ targets, hit, anchor: hit.point, area, changesAsk })
+  const draft = state.bubble?.draft ?? state.drafts[key] ?? ''
   const surface = extra?.viewport ?? preferredPointViewport() ?? '3d'
   const frame = viewportRect(surface) ?? canvasRect(surface)
   const crop = down?.crop
@@ -561,7 +563,7 @@ export function closeBubble(kind: 'send' | 'dismiss' = 'dismiss') {
   // Words that were not sent are kept for the next time the same element is pointed at.
   if (kind === 'dismiss') {
     cancelCrop(bubble.capturedAt)
-    state.rememberDraft(bubble.targets[0]?.id ?? '', bubble.draft)
+    state.rememberDraft(draftKey(bubble), bubble.draft)
   } else {
     cropControllers.delete(bubble.capturedAt)
   }
@@ -1440,12 +1442,31 @@ function resolveLevelForIds(ids: readonly string[], nodes: Record<string, AnyNod
  */
 export async function sendBubble(
   text: string,
-  from: { x: number; y: number; width: number; height: number },
+  {
+    intent = 'ask',
+    ...from
+  }: { x: number; y: number; width: number; height: number; intent?: 'ask' | 'save' },
 ) {
   const state = usePointAsk.getState()
-  const bubble = state.bubble
+  let bubble = state.bubble
   const words = text.trim()
   if (!(bubble && words)) return
+  const follow = bubble.changesAsk
+  const source = follow && state.pins[follow.askId]
+  const view = source && followView(source, bubble.viewport ?? '3d')
+  if (follow) {
+    if (!view || !source || source.createdAt !== follow.createdAt) {
+      state.patchBubble({ error: 'target-unavailable' })
+      return
+    }
+    if (view.signature !== follow.signature || bubble.crop.state === 'failed') {
+      if (!changeMore(follow.askId, bubble.viewport)) {
+        state.patchBubble({ error: 'target-unavailable' })
+        return
+      }
+      bubble = usePointAsk.getState().bubble!
+    }
+  }
   const epoch = sessionEpoch
   const askId = newAskId()
   const nodes = useScene.getState().nodes as Record<string, AnyNode>
@@ -1500,9 +1521,30 @@ export async function sendBubble(
   askMarks.set(askId, { start: null, end: null, undoneSteps: 0, undone: false })
   const restore = bubble
   // "Change more": the earlier pin gives way to this ask's, which now stands where it stood.
-  const changes = bubble.changesAsk?.askId
+  const changes = source?.behavior === 'persistent' ? undefined : follow?.askId
+  const key = draftKey(bubble)
+  state.rememberDraft(key, '')
   if (changes) state.patchPin(changes, { supersededBy: askId })
   closeBubble('send')
+  const sent = usePointAsk.getState()
+  const workspace = workspaceEpoch
+  const refuse = (error: string) => {
+    const current = usePointAsk.getState()
+    removeAsk(askId)
+    if (changes) current.patchPin(changes, { supersededBy: undefined })
+    if (current.draftVersions[key] !== sent.draftVersions[key]) return
+    if (
+      !current.bubble &&
+      current.interaction === sent.interaction &&
+      workspaceEpoch === workspace
+    ) {
+      current.openBubble({ ...restore, draft: words, error, crop })
+      if (restore.area)
+        current.setRegion({ rect: restore.area.rect, sizeLabel: null, settled: true, flashKey: 0 })
+    } else if (!current.bubble || draftKey(current.bubble) !== key)
+      current.rememberDraft(key, words)
+    else if (!current.bubble.draft) current.patchBubble({ draft: words, error })
+  }
   state.dispatchPin(askId, { type: 'sent' })
 
   // Ordinary crops wait briefly; enriched regions allow their full correlated capture budget.
@@ -1518,7 +1560,7 @@ export async function sendBubble(
                 pendingController?.abort()
                 resolve(null)
               },
-              waitEnriched ? ENRICHED_CROP_WAIT_MS : CROP_WAIT_MS,
+              waitEnriched || follow ? ENRICHED_CROP_WAIT_MS : CROP_WAIT_MS,
             )
           }),
         ]).finally(() => clearTimeout(timer))
@@ -1536,6 +1578,20 @@ export async function sendBubble(
   }
   pendingSends.delete(askId)
   if (epoch !== sessionEpoch || !usePointAsk.getState().pins[askId]) return
+  if (follow) {
+    const current = usePointAsk.getState()
+    const pin = current.pins[follow.askId]
+    if (
+      !pin ||
+      pin.createdAt !== follow.createdAt ||
+      current.interaction !== sent.interaction ||
+      workspaceEpoch !== workspace ||
+      crop.state !== 'ready' ||
+      !view ||
+      followView(pin, surface)?.signature !== view.signature
+    )
+      return refuse('target-unavailable')
+  }
   if (crop.state === 'ready') usePointAsk.getState().patchPin(askId, { before: crop })
   const enriched =
     (area || freeEnriched) && crop.state === 'ready' && enrichedPointAskEnabled()
@@ -1651,7 +1707,7 @@ export async function sendBubble(
   })
   const submit = { askId, text: words, context, from }
   usePointAsk.getState().patchPin(askId, { submit })
-  const result = await submitPointAsk(submit)
+  const result = await submitPointAsk(submit, intent)
   if (epoch !== sessionEpoch || !usePointAsk.getState().pins[askId]) return
   if (result.ok) {
     if (result.retainPin) {
@@ -1666,14 +1722,7 @@ export async function sendBubble(
     return
   }
   // The chat did not take it: the pin goes, and the bubble returns with the reason and the words.
-  usePointAsk.getState().removePin(askId)
-  if (changes) usePointAsk.getState().patchPin(changes, { supersededBy: undefined })
-  askMarks.delete(askId)
-  usePointAsk.getState().openBubble({ ...restore, draft: words, error: result.message })
-  if (restore.area)
-    usePointAsk
-      .getState()
-      .setRegion({ rect: restore.area.rect, sizeLabel: null, settled: true, flashKey: 0 })
+  refuse(result.message)
 }
 
 /** The camera flies to what an ask is about (the edge marker's click): the targets' union box, as view_scene frames it. */
@@ -1849,59 +1898,103 @@ export async function retryAsk(askId: string): Promise<boolean> {
  * of them, the field focused, chips that move on) and sends as its own ask. The pin gives way while
  * the bubble is open, and goes when the new ask is taken.
  */
-export function changeMore(askId: string): boolean {
+function followView(pin: PinRecord, surface: PointViewport) {
+  if (pin.hidden || (typeof document !== 'undefined' && document.hidden)) return null
+  const frame = viewportRect(surface)
+  const anchor = pinWorld(pin)
+  const camera = currentCamera(surface, anchor)
+  const levelId = useViewer.getState().selection.levelId
+  if (
+    !frame ||
+    !camera ||
+    (pin.levelId && !useEditor.getState().isFirstPersonMode && levelId !== pin.levelId)
+  )
+    return null
+  const context = pin.submit?.context
+  const isArea = context?.gesture === 'region' || !!pin.footprint
+  const ids = isArea ? [] : (context?.targets.map((target) => target.id) ?? pin.model.targetIds)
+  const targets = ids.map(targetFor).filter((target): target is BubbleTarget => target !== null)
+  if (
+    targets.length !== ids.length ||
+    targets.some((t) => useScene.getState().nodes[t.id as AnyNodeId]?.visible === false)
+  )
+    return null
+  const center = projectWorldIn(anchor, surface)
+  const visible =
+    center.ok &&
+    center.x >= frame.left &&
+    center.x <= frame.right &&
+    center.y >= frame.top &&
+    center.y <= frame.bottom
+  const boxes = targets
+    .flatMap((t) => (t.box ? [projectBoxIn(t.box, surface)] : []))
+    .filter((r): r is Rect => !!r)
+  const box = pin.footprint
+    ? footprintRect({ footprint: pin.footprint, frame, surface })
+    : unionRect(boxes)
+  if (!box && !visible) return null
+  const rect = box
+    ? {
+        x0: Math.max(frame.left, box.x0),
+        y0: Math.max(frame.top, box.y0),
+        x1: Math.min(frame.right, box.x1),
+        y1: Math.min(frame.bottom, box.y1),
+      }
+    : localClickRect(center.x, center.y, surface)
+  if (!rect || !(rect.x1 > rect.x0 && rect.y1 > rect.y0)) return null
+  const signature = JSON.stringify([
+    rect,
+    anchor,
+    camera,
+    levelId,
+    ids,
+    frame.left,
+    frame.top,
+    frame.width,
+    frame.height,
+  ])
+  return { rect, frame, anchor, camera, targets, signature, isArea }
+}
+
+export function changeMore(askId: string, viewport?: PointViewport): boolean {
   const state = usePointAsk.getState()
   const pin = state.pins[askId]
-  if (!pin) return false
-  const targets = pin.model.targetIds
-    .map((id) => targetFor(id))
-    .filter((target): target is BubbleTarget => target !== null)
-    .slice(0, MAX_TARGETS)
-  if (targets.length === 0) return false
-  if (!state.active && !enterPointMode(true)) return false
-  endCompare()
-  if (usePointAsk.getState().bubble) closeBubble('dismiss')
-  const pinViewport = pin.viewport ?? pin.submit?.context.viewport
+  if (!pin || pin.supersededBy) return false
+  const original = pin.viewport ?? pin.submit?.context.viewport
   const surface =
-    usePointAsk.getState().cardViewport ??
-    (pinViewport && viewportRect(pinViewport) ? pinViewport : null) ??
-    preferredPointViewport() ??
+    viewport ??
+    state.cardViewport ??
+    (original && viewportRect(original) ? original : preferredPointViewport()) ??
     '3d'
+  endCompare()
+  const view = followView(pin, surface)
+  if (!view || (!state.active && !enterPointMode(true))) return false
+  if (usePointAsk.getState().bubble) closeBubble('dismiss')
   state.openCard(null)
-  const boxes = targets.flatMap((target) => {
-    const projected = target.box ? projectBoxIn(target.box, surface) : null
-    return projected ? [projected] : []
-  })
-  const rect =
-    boxes.length > 0
-      ? boxes.reduce((all, r) => ({
-          x0: Math.min(all.x0, r.x0),
-          y0: Math.min(all.y0, r.y0),
-          x1: Math.max(all.x1, r.x1),
-          y1: Math.max(all.y1, r.y1),
-        }))
-      : null
-  const cropPromise =
-    rect && surface === '2d'
-      ? getEditorFloorplanContext()?.captureCrop(rect)
-      : rect
-        ? captureViewCrop(rect)
-        : null
-  const crop = cropPromise
-    ? cropPromise.then(
-        (value) => value,
-        () => null,
-      )
-    : Promise.resolve(null)
+  const { rect, frame, anchor, camera, targets, isArea, signature } = view
+  const cropController = new AbortController()
+  const crop = captureRegionCrop(rect, surface, cropController.signal).catch(() => null)
+  const area = isArea
+    ? {
+        rect,
+        click: nearestEdgePoint(rect, { x: rect.x1, y: rect.y1 }),
+        ...elementsInRegion(rect, surface),
+      }
+    : undefined
   openBubble(
     targets,
-    { point: pin.anchor, normal: [0, 1, 0] },
-    targets.length > 1 ? 'multi' : 'click',
-    { crop, capturedAt: new Date().toISOString(), camera: currentCamera(surface, pin.anchor) },
-    undefined,
-    { askId, after: pin.model.text },
-    { viewport: surface },
+    {
+      point: anchor,
+      normal: pin.footprint?.normal ?? [0, 1, 0],
+      ...(pin.levelId && { levelId: pin.levelId }),
+    },
+    isArea ? 'region' : targets.length > 1 ? 'multi' : 'click',
+    { crop, cropController, capturedAt: new Date().toISOString(), camera },
+    area,
+    { askId, after: pin.model.text, createdAt: pin.createdAt, signature },
+    { viewport: surface, region: regionFractions(rect, frame), locationLabel: pin.label },
   )
+  if (pin.footprint) state.patchBubble({ footprint: pin.footprint })
   return true
 }
 
@@ -2132,7 +2225,15 @@ function clearPointAskSession() {
   pendingSends.clear()
   askMarks.clear()
   runningAskId = null
-  usePointAsk.setState({ pins: {}, pinOrder: [], cardFor: null, cardViewport: null })
+  usePointAsk.setState({
+    pins: {},
+    pinOrder: [],
+    cardFor: null,
+    cardViewport: null,
+    drafts: {},
+    draftVersions: {},
+    lastAsk: '',
+  })
 }
 
 export function startPointAskSession(
@@ -2162,7 +2263,11 @@ export function startPointAskSession(
   listen('pagehide', endCompare, false)
   listen('pointercancel', endCompare)
   const onHidden = () => {
-    if (document.hidden) endCompare()
+    if (document.hidden) {
+      endCompare()
+      for (const controller of pendingSends.values()) controller.abort()
+      for (const controller of cropControllers.values()) controller.abort()
+    }
   }
   document.addEventListener('visibilitychange', onHidden)
   offs.push(() => document.removeEventListener('visibilitychange', onHidden))
@@ -2191,6 +2296,7 @@ export function startPointAskSession(
         clearPointAskSession()
         return
       }
+      if (state.selection.levelId !== previous.selection.levelId) workspaceEpoch++
       if (usePointAsk.getState().active && state.hoverHighlightMode !== 'point')
         state.setHoverHighlightMode('point')
     }),
@@ -2198,11 +2304,20 @@ export function startPointAskSession(
   // Another interaction taking the pointer ends the mode; a level or view change drops stale hover.
   offs.push(
     useInteractionScope.subscribe((state) => {
-      if (usePointAsk.getState().active && state.scope.kind !== 'pointing') leavePointMode()
+      if (usePointAsk.getState().active && state.scope.kind !== 'pointing') leavePointMode(false)
     }),
   )
   offs.push(
     useEditor.subscribe((state, prev) => {
+      if (
+        state.mode !== prev.mode ||
+        state.toolMode !== prev.toolMode ||
+        state.workspaceMode !== prev.workspaceMode ||
+        state.isCaptureMode !== prev.isCaptureMode ||
+        state.isPreviewMode !== prev.isPreviewMode ||
+        state.isFirstPersonMode !== prev.isFirstPersonMode
+      )
+        workspaceEpoch++
       if (!usePointAsk.getState().active) return
       const hasScene = isViewVisible(state, VIEW_3D) || isViewVisible(state, VIEW_2D)
       if (
@@ -2211,14 +2326,14 @@ export function startPointAskSession(
         state.isCaptureMode ||
         state.workspaceMode !== 'edit'
       ) {
-        leavePointMode()
+        leavePointMode(false)
         return
       }
       if (
         state.isFirstPersonMode !== prev.isFirstPersonMode ||
         state.firstPersonMovementMode !== prev.firstPersonMovementMode
       ) {
-        leavePointMode()
+        leavePointMode(false)
         return
       }
       const point = usePointAsk.getState()

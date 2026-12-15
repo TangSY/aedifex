@@ -818,3 +818,61 @@ describe('point-ask Walkthrough mode', () => {
     }
   })
 })
+
+describe('continue a comment in the live pane', () => {
+  const from = { x: 400, y: 300, width: 10, height: 10 }
+  async function startRegion() {
+    useEditor.getState().setViewLayout(sceneLayout('2d'))
+    const fixture = makeFloorplanFixture({ left: 0, top: 0, width: 800, height: 600 })
+    setEditorFloorplanContext(fixture.context)
+    stopSession = startPointAskSession({ freeClick: true })
+    usePointAsk.setState({ active: true, latched: true })
+    dispatchPointer('pointerdown', fixture.svgElement, 300, 220)
+    dispatchPointer('pointermove', fixture.svgElement, 500, 380)
+    dispatchPointer('pointerup', fixture.svgElement, 500, 380)
+    await sendBubble('first', from)
+    const id = usePointAsk.getState().pinOrder[0]!
+    usePointAsk.getState().patchPin(id, { behavior: 'persistent' })
+    return { id, ...fixture }
+  }
+  test('reprojects a region into the current pane and keeps both comments', async () => {
+    const { id } = await startRegion()
+    expect(changeMore(id)).toBe(true)
+    const next = makeFloorplanFixture(
+      { left: 20, top: 0, width: 600, height: 400 },
+      { captureDataUrl: 'photo2' },
+    )
+    setEditorFloorplanContext(next.context)
+    await sendBubble('second', from)
+    expect(received).toHaveLength(2)
+    expect(received[1]?.context.image?.dataUrl).toBe('photo2')
+    expect(received[1]?.context.camera.viewWidth).toBe(12)
+    expect(received[1]?.context.gesture).toBe('region')
+    expect(next.captureSpy.mock.calls[0]?.[0]).toEqual({ x0: 220, x1: 420, y0: 120, y1: 280 })
+    expect(usePointAsk.getState().pinOrder).toHaveLength(2)
+  })
+  test('a hidden tab, a different level and a removed pin cannot submit stale evidence', async () => {
+    const { id } = await startRegion()
+    Object.assign(document, { hidden: true })
+    expect(changeMore(id)).toBe(false)
+    Object.assign(document, { hidden: false })
+    expect(changeMore(id)).toBe(true)
+    const selection = useViewer.getState().selection
+    useViewer.setState({ selection: { ...selection, levelId: 'level_other' } })
+    await sendBubble('changed level', from)
+    expect(usePointAsk.getState().bubble?.error).toBe('target-unavailable')
+    useViewer.setState({ selection })
+    usePointAsk.getState().removePin(id)
+    await sendBubble('removed', from)
+    expect(received).toHaveLength(1)
+  })
+  test('dropping the original pin during capture cancels the send', async () => {
+    const { id } = await startRegion()
+    expect(changeMore(id)).toBe(true)
+    const done = sendBubble('late', from)
+    usePointAsk.getState().removePin(id)
+    await done
+    expect(received).toHaveLength(1)
+    expect(usePointAsk.getState().pinOrder).toHaveLength(0)
+  })
+})

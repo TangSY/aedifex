@@ -87,7 +87,7 @@ export type PointBubble = {
    * Set when the bubble asks for more on what a done pin changed ("Change more"): that pin gives
    * way while the bubble is open and goes when this ask is sent. The chips offer something else.
    */
-  changesAsk?: { askId: string; after: string }
+  changesAsk?: { askId: string; after: string; createdAt: number; signature: string }
   viewport?: PointViewport
 }
 
@@ -124,7 +124,9 @@ type PointAskState = {
   alt: boolean
   shift: boolean
   bubble: PointBubble | null
-  /** Drafts kept per first target until the mode leaves ("no, that one" keeps the words). */
+  lastAsk: string
+  interaction: number
+  draftVersions: Record<string, number>
   drafts: Record<string, string>
   pins: Record<string, PinRecord>
   pinOrder: string[]
@@ -173,6 +175,28 @@ type PointAskState = {
   openCard: (askId: string | null, viewport?: PointViewport | null) => void
 }
 
+export function draftKey(
+  bubble: Pick<PointBubble, 'targets' | 'anchor' | 'area' | 'hit' | 'changesAsk'>,
+) {
+  if (bubble.changesAsk) return 'follow:' + bubble.changesAsk.askId
+  if (bubble.targets[0]) return bubble.targets[0].id
+  if (bubble.area?.ids.length) return 'area:' + bubble.area.ids.slice().sort().join(',')
+  return (
+    'point:' + (bubble.hit.levelId ?? '') + ':' + bubble.anchor.map((n) => n.toFixed(2)).join(',')
+  )
+}
+
+function advanceDraft(state: PointAskState, key: string) {
+  return { draftVersions: { ...state.draftVersions, [key]: (state.draftVersions[key] ?? 0) + 1 } }
+}
+
+function updateDraft(state: PointAskState, { key, text }: { key: string; text: string }) {
+  const drafts = { ...state.drafts }
+  if (text) drafts[key] = text
+  else delete drafts[key]
+  return { drafts, ...advanceDraft(state, key) }
+}
+
 export const usePointAsk = create<PointAskState>((set) => ({
   active: false,
   latched: false,
@@ -180,6 +204,9 @@ export const usePointAsk = create<PointAskState>((set) => ({
   alt: false,
   shift: false,
   bubble: null,
+  lastAsk: '',
+  interaction: 0,
+  draftVersions: {},
   drafts: {},
   pins: {},
   pinOrder: [],
@@ -194,13 +221,22 @@ export const usePointAsk = create<PointAskState>((set) => ({
   compareRefusal: null,
 
   setActive: (active, latched = false) =>
-    set((state) =>
-      active === state.active && latched === state.latched
-        ? state
-        : active
-          ? { active, latched }
-          : { active: false, latched: false, hover: null, bubble: null, region: null, drafts: {} },
-    ),
+    set((state) => {
+      if (state.active === active && state.latched === latched) return state
+      const interaction = state.interaction + 1
+      if (active) return { active, latched, interaction }
+      return {
+        active: false,
+        latched: false,
+        hover: null,
+        bubble: null,
+        region: null,
+        interaction,
+        ...(state.bubble
+          ? updateDraft(state, { key: draftKey(state.bubble), text: state.bubble.draft })
+          : {}),
+      }
+    }),
   setLatched: (latched) => set((state) => (state.latched === latched ? state : { latched })),
   setRegion: (region) => set((state) => (state.region === region ? state : { region })),
   setComparing: (comparing) =>
@@ -220,19 +256,24 @@ export const usePointAsk = create<PointAskState>((set) => ({
       }
       return { hover }
     }),
-  openBubble: (bubble) => set({ bubble }),
+  openBubble: (bubble) =>
+    set((state) => ({
+      bubble,
+      interaction: state.interaction + 1,
+      ...(bubble.draft ? advanceDraft(state, draftKey(bubble)) : {}),
+    })),
   patchBubble: (patch) =>
-    set((state) => (state.bubble ? { bubble: { ...state.bubble, ...patch } } : state)),
+    set((state) => {
+      if (!state.bubble) return state
+      const bubble = { ...state.bubble, ...patch }
+      return {
+        bubble,
+        ...(bubble.draft !== state.bubble.draft ? advanceDraft(state, draftKey(bubble)) : {}),
+      }
+    }),
   closeBubble: (kind = 'dismiss') =>
     set((state) => (state.bubble ? { bubble: null, closeKind: kind } : state)),
-  rememberDraft: (key, text) =>
-    set((state) => {
-      if ((state.drafts[key] ?? '') === text) return state
-      const drafts = { ...state.drafts }
-      if (text) drafts[key] = text
-      else delete drafts[key]
-      return { drafts }
-    }),
+  rememberDraft: (key, text) => set((state) => updateDraft(state, { key, text })),
   addPin: (pin) =>
     set((state) => ({
       pins: { ...state.pins, [pin.model.askId]: pin },

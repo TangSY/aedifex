@@ -1,9 +1,8 @@
 'use client'
 
-import { emitter, sceneRegistry, useAedifexI18n, usePointAskCommentOnly } from '@aedifex/core'
+import { emitter, useAedifexI18n, usePointAskCommentOnly } from '@aedifex/core'
 import { useViewer } from '@aedifex/viewer'
-import { type PointerEvent, useEffect, useRef, useState } from 'react'
-import { Vector3 } from 'three'
+import { type PointerEvent, useEffect, useId, useRef, useState } from 'react'
 import {
   CARD_AUTO_MS,
   CARD_CARRIED_MS,
@@ -22,6 +21,7 @@ import {
   PIN_RING_MS,
 } from '../../lib/point-ask/choreography'
 import { edgeMarker } from '../../lib/point-ask/edge-marker'
+import { pinWorld } from '../../lib/point-ask/follow-up'
 import { subscribeFrame } from '../../lib/point-ask/frame-loop'
 import { spreadPinMarkers } from '../../lib/point-ask/pin-layout'
 import { alsoChangedLine, cardCarriedFromPointer, cardTitle } from '../../lib/point-ask/pin-machine'
@@ -44,7 +44,7 @@ import {
 } from '../../lib/point-ask/session'
 import type { PointViewport, ScreenPoint } from '../../lib/point-ask/types'
 import useEditor from '../../store/use-editor'
-import { type PinRecord, usePointAsk } from '../../store/use-point-ask'
+import { usePointAsk } from '../../store/use-point-ask'
 import { isViewVisible, VIEW_2D, VIEW_3D } from '../../store/view-layout'
 import { finishOptionalAnimations, pointMotionCalm, usePointMotionCalm } from './optional-motion'
 import { PinFootprint } from './pin-footprint'
@@ -56,23 +56,6 @@ const COMPARE_REFUSAL_WORDS = {
 } as const
 
 const SETTLED = new Set(['done', 'answered', 'no-change', 'undone'])
-const scratch = new Vector3()
-
-/** The pin's spot now: in its first target's own frame while that exists, else where it was planted. */
-function pinWorld(pin: PinRecord): [number, number, number] {
-  if (pin.behavior === 'persistent') return pin.anchor
-  if (pin.local) {
-    const object = sceneRegistry.nodes.get(pin.local.nodeId)
-    if (object) {
-      object.updateWorldMatrix(true, false)
-      scratch.set(...pin.local.offset)
-      object.localToWorld(scratch)
-      return [scratch.x, scratch.y, scratch.z]
-    }
-  }
-  return pin.anchor
-}
-
 const markerCache: Record<
   PointViewport,
   {
@@ -324,6 +307,12 @@ function PinView({
           : null
       const display = placed ?? at
       node.style.transform = `translate3d(${display.x}px,${display.y}px,0)`
+      if (record.behavior === 'persistent' && frame && !hidden) {
+        const available = Math.max(frame.right - display.x, display.x - frame.left) - 26
+        node.style.setProperty('--preview-width', Math.min(230, Math.max(0, available)) + 'px')
+        node.toggleAttribute('data-face-left', display.x > (frame.left + frame.right) / 2)
+        node.toggleAttribute('data-open-down', display.y - frame.top < 112)
+      }
       const link = connector.current
       if (link) {
         link.style.visibility = hidden ? 'hidden' : ''
@@ -471,6 +460,7 @@ function PinView({
     }
   }, [model?.state, askId, model?.targetIds, persistent, viewport])
 
+  const description = useId()
   const hovering = useRef(false)
 
   // A settled pin retires 8 s after it was last in the person's way, with a short fade.
@@ -545,6 +535,9 @@ function PinView({
       </button>
       <div
         aria-expanded={cardOpen}
+        aria-describedby={
+          persistent && !cardOpen && model.text !== pin.label ? description : undefined
+        }
         aria-label={pin.label}
         className={`pa-pin ${model.state === 'sent' ? 'queued' : model.state}`}
         data-comment-glyph={
@@ -623,13 +616,19 @@ function PinView({
         tabIndex={0}
         title={
           persistent
-            ? pin.label
+            ? undefined
             : model.state === 'working' && model.sentence
               ? model.sentence
               : 'Sent to Aedifex'
         }
       >
         {PIN_SVG}
+        {persistent && !cardOpen && (
+          <span className="pa-preview">
+            {model.text && pin.label !== model.text && <strong>{pin.label}</strong>}
+            <span id={description}>{model.text || pin.label}</span>
+          </span>
+        )}
       </div>
     </>
   )
@@ -742,6 +741,15 @@ function PinCard() {
   }, [askId])
 
   if (!(askId && pin)) return null
+  const continueAtPin = () => {
+    if (!changeMore(askId))
+      setNote(
+        i18n._({
+          id: 'editor.pointAsk.comment.unavailable',
+          message: 'Show the comment target in the current view and try again.',
+        }),
+      )
+  }
   const { model } = pin
   if (pin.behavior === 'persistent') {
     return (
@@ -754,7 +762,17 @@ function PinCard() {
               <img alt={pin.label} src={pin.before.dataUrl} />
             </div>
           )}
+          {note && (
+            <div className="pa-err" role="alert">
+              {note}
+            </div>
+          )}
           <div className="pa-card-row">
+            {commentOnly && (
+              <button type="button" className="pa-btn primary" onClick={continueAtPin}>
+                {i18n._({ id: 'editor.pointAsk.comment.write', message: 'Write a comment' })}
+              </button>
+            )}
             {commentOnly && (
               <button
                 className="pa-btn"
@@ -893,13 +911,7 @@ function PinCard() {
               >
                 Keep
               </button>
-              <button
-                className="pa-btn"
-                onClick={() => {
-                  changeMore(askId)
-                }}
-                type="button"
-              >
+              <button className="pa-btn" onClick={continueAtPin} type="button">
                 Change more
               </button>
               <button

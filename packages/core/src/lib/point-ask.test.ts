@@ -107,3 +107,27 @@ describe('the point-ask handler', () => {
     }
   })
 })
+
+test('save requests never fall through to a question handler', async () => {
+  const received: string[] = []
+  const ask = async () => {
+    received.push('ask')
+    return { ok: true as const }
+  }
+  const save = async () => {
+    received.push('save')
+    return { ok: true as const, retainPin: true }
+  }
+  const off = registerPointAskHandler(ask)
+  expect((await submitPointAsk(submit, 'save')).ok).toBe(false)
+  off()
+  const both = registerPointAskHandler(ask, { saveHandler: save })
+  await submitPointAsk(submit)
+  await submitPointAsk(submit, 'save')
+  both()
+  const comments = registerPointAskHandler(save, { commentOnly: true })
+  await submitPointAsk(submit)
+  await submitPointAsk(submit, 'save')
+  comments()
+  expect(received).toEqual(['ask', 'save', 'save', 'save'])
+})

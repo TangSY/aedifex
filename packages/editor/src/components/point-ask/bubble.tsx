@@ -82,7 +82,6 @@ const bubbleIds = (bubble: PointBubble) =>
   (bubble.area ? bubble.area.ids : bubble.targets.map((t) => t.id)) as never
 
 /** The last words sent, for ↑ in an empty field. */
-let lastAsk = ''
 
 /** Keeps the last value mounted for `ms` after it goes, so an exit can play. */
 function useExitPresence<T>(value: T | null, ms: number): { shown: T | null; exiting: boolean } {
@@ -349,13 +348,14 @@ function BubbleView({
   // biome-ignore lint/correctness/useExhaustiveDependencies: the field grows whenever its text changes
   useLayoutEffect(grow, [bubble.draft, grow])
 
-  const send = useCallback((words?: string) => {
+  const send = useCallback((words?: string, intent: 'ask' | 'save' = 'ask') => {
     const text = (words ?? input.current?.value ?? '').trim()
     if (!text) return
-    lastAsk = text
+    usePointAsk.setState({ lastAsk: text })
     dictation.current?.stop()
     const rect = input.current?.getBoundingClientRect()
     void sendBubble(text, {
+      intent,
       x: rect?.left ?? 0,
       y: rect?.top ?? 0,
       width: rect?.width ?? 0,
@@ -510,9 +510,11 @@ function BubbleView({
             aria-label={commentOnly ? commentLabel : 'Ask Aedifex'}
             onChange={(event) => patch({ draft: event.target.value, error: null })}
             onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+              const lastAsk = usePointAsk.getState().lastAsk
+              if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault()
-                send()
+                if (!event.repeat) send(undefined, event.metaKey || event.ctrlKey ? 'save' : 'ask')
               } else if (
                 event.key === 'ArrowUp' &&
                 (input.current?.value ?? '') === '' &&
@@ -556,6 +558,7 @@ function BubbleView({
           <button
             aria-label={commentOnly ? postLabel : busy ? 'Queue' : 'Send'}
             className="pa-send"
+            aria-keyshortcuts={commentOnly ? 'Enter Control+Enter Meta+Enter' : 'Enter'}
             data-text={commentOnly || busy || undefined}
             disabled={empty}
             type="submit"
@@ -563,7 +566,16 @@ function BubbleView({
             {commentOnly ? postLabel : busy ? 'Queue' : ARROW}
           </button>
         </form>
-        {bubble.error ? <div className="pa-err">{bubble.error}</div> : null}
+        {bubble.error ? (
+          <div role="alert" className="pa-err">
+            {bubble.error === 'target-unavailable'
+              ? i18n._({
+                  id: 'editor.pointAsk.comment.unavailable',
+                  message: 'Show the comment target in the current view and try again.',
+                })
+              : bubble.error}
+          </div>
+        ) : null}
         {!commentOnly && (
           <div className="pa-sugs">
             {suggestions.map((text) => (

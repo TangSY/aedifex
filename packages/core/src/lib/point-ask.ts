@@ -9,6 +9,7 @@ export type PointAskHandler = (submit: PointAskSubmit) => Promise<PointAskSubmit
 export type PointAskHandlerOptions = {
   allowEnrichedRegions?: boolean | (() => boolean)
   commentOnly?: boolean
+  saveHandler?: PointAskHandler
 }
 
 type Registration = { handler: PointAskHandler; options: PointAskHandlerOptions }
@@ -53,13 +54,21 @@ export function canEnrichPointAsk(): boolean {
 }
 
 /** Hands an ask to the registered handler; with none, the person is told it is unavailable. */
-export async function submitPointAsk(submit: PointAskSubmit): Promise<PointAskSubmitResult> {
-  const handler = useHandlerStore.getState().registration?.handler
+export async function submitPointAsk(
+  submit: PointAskSubmit,
+  intent: 'ask' | 'save' = 'ask',
+): Promise<PointAskSubmitResult> {
+  const host = useHandlerStore.getState().registration
+  const handler =
+    intent === 'save' && !host?.options.commentOnly ? host?.options.saveHandler : host?.handler
   if (!handler)
     return {
       ok: false,
       code: 'unavailable',
-      message: 'Point and ask needs the chat, which is not available here.',
+      message:
+        intent === 'save'
+          ? 'Saving comments is unavailable here.'
+          : 'Point and ask needs the chat, which is not available here.',
     }
   try {
     const { context } = submit

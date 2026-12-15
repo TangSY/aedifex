@@ -62,6 +62,13 @@ export const POINT_ASK_CSS = `
 .pa-pin::after{content:"";position:absolute;left:50%;top:35px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--pa-accent);box-shadow:0 0 0 1.5px var(--pa-ink);opacity:.9;transition:background 180ms ease,transform 180ms var(--pa-ease)}
 .pa-pin[role="button"]:hover .pa-pdisc,.pa-pin[role="button"]:focus-visible .pa-pdisc{transform:scale(1.08);box-shadow:inset 0 0 0 2px var(--pa-accent),0 0 0 4px rgba(169,155,255,.16),0 8px 20px -6px rgba(0,0,0,.78)}
 .pa-pin[role="button"]:focus-visible{outline:2px solid var(--pa-accent);outline-offset:2px;border-radius:999px}
+.pa-preview{position:absolute;pointer-events:none;visibility:hidden;bottom:18px;left:38px;width:max-content;max-width:var(--preview-width,220px);background:var(--pa-ink);color:var(--pa-tx);border-radius:10px;box-shadow:0 4px 18px #0006;padding:8px 10px;overflow:hidden;font-size:12px}
+.pa-preview strong{display:block;color:var(--pa-accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-preview span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.pa-pin[data-face-left] .pa-preview{left:auto;right:38px}
+.pa-pin[data-open-down] .pa-preview{top:32px;bottom:auto}
+.pa-pin:is(:hover,:focus-visible){z-index:1}
+.pa-pin:is(:hover,:focus-visible) .pa-preview{visibility:inherit}
 .pa-pin-link{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
 .pa-pin-link line{stroke:var(--pa-accent);stroke-width:1;opacity:.5}
 .pa-pin-link circle{fill:var(--pa-accent);stroke:var(--pa-ink);stroke-width:1}
@@ -103,7 +110,7 @@ export const POINT_ASK_CSS = `
 .pa-card-s{margin-top:2px;font-size:12px;color:var(--pa-tx2)}
 .pa-card-comment{max-height:min(240px,33vh);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;overscroll-behavior:contain}
 .pa-card-a{margin-top:6px;font-size:12px;color:var(--pa-tx2);text-decoration:underline;text-decoration-color:rgba(255,255,255,.2);text-underline-offset:2px;cursor:default}
-.pa-card-row{display:flex;gap:6px;margin-top:8px}
+.pa-card-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pa-card-head{display:flex;align-items:center;gap:10px}
 .pa-card-head .pa-card-t{flex:1;min-width:0}
 .pa-card-thumb{flex:none;width:64px;height:48px;border-radius:8px;overflow:hidden;background:#0f1013;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}

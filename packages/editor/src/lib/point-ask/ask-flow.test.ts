@@ -378,3 +378,41 @@ describe('messages already queued or held', () => {
     expect(startCompare(askId)).toBe(true)
   })
 })
+
+describe('a refused request after another interaction', () => {
+  const from = { x: 0, y: 0, width: 10, height: 10 }
+  function pendingRefusal() {
+    unregisterHandler()
+    let release = () => {}
+    unregisterHandler = registerPointAskHandler(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ ok: false, code: 'busy', message: 'Busy' })
+        }),
+    )
+    openBubbleOnWall('older')
+    const done = sendBubble('older', from)
+    return async () => {
+      release()
+      await done
+    }
+  }
+  test('a newer draft survives even after the author erased it', async () => {
+    const finish = pendingRefusal()
+    openBubbleOnWall()
+    usePointAsk.getState().patchBubble({ draft: 'newer' })
+    usePointAsk.getState().patchBubble({ draft: '' })
+    await finish()
+    expect(usePointAsk.getState().bubble).toMatchObject({ draft: '', error: null })
+  })
+  test('leaving the mode keeps the words without bringing back the previous composer', async () => {
+    usePointAsk.getState().setActive(true, true)
+    const finish = pendingRefusal()
+    usePointAsk.getState().setActive(false)
+    await finish()
+    expect(usePointAsk.getState().bubble).toBeNull()
+    expect(usePointAsk.getState().drafts[wall.id]).toBe('older')
+    stopSession()
+    expect(usePointAsk.getState().drafts).toEqual({})
+  })
+})

@@ -87,7 +87,7 @@ export function registerSessionPointComments({
 /** Send the open Point and ask bubble through the session pipeline. */
 export function sendPointAskBubble(
   text: string,
-  from: { x: number; y: number; width: number; height: number },
+  from: { x: number; y: number; width: number; height: number; intent?: 'ask' | 'save' },
 ): Promise<void> {
   return sendBubble(text, from)
 }
