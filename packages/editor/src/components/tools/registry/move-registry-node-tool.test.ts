@@ -231,12 +231,20 @@ test('focus completion: mounted registry mover owns only outside R T and Alt', a
     const before = snapshot()
     expect(before.live.length).toBeGreaterThan(0)
     expect(before.history.past.length).toBeGreaterThan(0)
-    expect(before.history.tracking).toBe(false)
+    expect(before.history.tracking).toBe(true)
+    expect(before.history.pauseDepth).toBe(0)
     expect(before.scope.kind).toBe('moving')
     for (const value of ['r', 't', 'Alt']) {
       expect((await key(value, true)).defaultPrevented).toBe(false)
       expect(snapshot()).toEqual(before)
     }
+    await act(async () => {
+      core.useScene.getState().updateNode(id, { name: 'independent edit' })
+      flushFrames()
+    })
+    expect(core.useScene.temporal.getState().pastStates).toHaveLength(
+      before.history.past.length + 1,
+    )
     // Key-up reset remains active even if focus moved into a field.
     await key('Alt', false)
     expect(colours()).toContain(0x22c55e)
@@ -245,6 +253,15 @@ test('focus completion: mounted registry mover owns only outside R T and Alt', a
     expect((await key('t', false)).defaultPrevented).toBe(true)
     expect(mesh.rotation.y).toBeCloseTo(0.25)
     expect(core.useLiveTransforms.getState().transforms.get(id)?.rotation).toBeCloseTo(0.25)
+    await act(async () => {
+      core.emitter.emit('tool:cancel')
+      flushFrames()
+    })
+    expect(core.useScene.getState().nodes[id]?.name).toBe('independent edit')
+    expect(core.useLiveTransforms.getState().transforms.has(id)).toBe(false)
+    expect(core.useScene.temporal.getState().pastStates).toHaveLength(
+      before.history.past.length + 1,
+    )
   } finally {
     if (root)
       await act(async () => {

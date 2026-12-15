@@ -427,7 +427,7 @@ describe('registered staged move history', () => {
 })
 
 describe('2D item move history', () => {
-  test('a 2D tick preserves the co-mounted registry mover raw pause until cancellation', async () => {
+  test('a split-view move keeps concurrent edits independently undoable after cancellation', async () => {
     if (!nodeRegistry.get('shelf')) registerNode(shelfDefinition)
     const shelf = ShelfNode.parse({ parentId: LEVEL_ID, position: [6, 0, 6] })
     useScene.getState().createNode(shelf, LEVEL_ID)
@@ -441,11 +441,11 @@ describe('2D item move history', () => {
         </>,
       )
     })
-    expect(useScene.temporal.getState().isTracking).toBe(false)
+    expect(useScene.temporal.getState().isTracking).toBe(true)
     await pointer('pointermove', 6, 6)
     await pointer('pointermove', 8, 8)
     const trackingAfterTick = useScene.temporal.getState().isTracking
-    useScene.getState().updateNode(ITEM_ID, { name: 'Edit during legacy carry' })
+    useScene.getState().updateNode(ITEM_ID, { name: 'Edit during split carry' })
     const stepsDuringCarry = useScene.temporal.getState().pastStates.length
     await act(async () => {
       emitter.emit('tool:cancel')
@@ -454,9 +454,17 @@ describe('2D item move history', () => {
     renderer = null
     expect(useScene.temporal.getState().isTracking).toBe(true)
     expect((useScene.getState().nodes[shelf.id] as ShelfNode).position).toEqual(shelf.position)
-    expect(stepsDuringCarry).toBe(0)
-    expect(trackingAfterTick).toBe(false)
-    expect(useScene.temporal.getState().pastStates).toHaveLength(0)
+    expect(stepsDuringCarry).toBe(1)
+    expect(trackingAfterTick).toBe(true)
+    expect(getSceneHistoryPauseDepth()).toBe(0)
+    expect(useScene.temporal.getState().pastStates).toHaveLength(1)
+    expect(useScene.getState().nodes[ITEM_ID]?.name).toBe('Edit during split carry')
+    useScene.temporal.getState().undo()
+    expect(useScene.getState().nodes[ITEM_ID]?.name).toBe(item.name)
+    expect((useScene.getState().nodes[shelf.id] as ShelfNode).position).toEqual(shelf.position)
+    useScene.temporal.getState().redo()
+    expect(useScene.getState().nodes[ITEM_ID]?.name).toBe('Edit during split carry')
+    expect((useScene.getState().nodes[shelf.id] as ShelfNode).position).toEqual(shelf.position)
   })
 
   test('a refused fresh drop retains both the mover and its history draft', async () => {

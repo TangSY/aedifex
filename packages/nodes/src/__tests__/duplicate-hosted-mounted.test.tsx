@@ -691,8 +691,7 @@ for (const kind of ['item', 'shelf', 'procedural-item'])
       })
   }
 
-// Split view mounts both movers for a 3D-started move, and the 2D overlay pauses history for
-// the whole gesture too. The two co-own that pause, so the 3D drop still records one step.
+// The 2D and 3D views share one draft. Only the dropping view records the move.
 test('split view item 3d drop records one undo step', async () => {
   const { root } = lifecycleFixture('item', true, false)
   select(root)
@@ -1619,8 +1618,7 @@ for (const kind of ['item', 'procedural-item', 'procedural-generic'])
         kind === 'procedural-generic' ? 'procedural-item' : kind,
         false,
       )
-      const usesRawMover = kind !== 'item'
-      if (usesRawMover) {
+      if (kind !== 'item') {
         expect(root.type).toBe('procedural-item')
         const procedural = root as ProceduralItemNode
         expect(procedural.recipe.mounting).toBeUndefined()
@@ -1636,11 +1634,11 @@ for (const kind of ['item', 'procedural-item', 'procedural-generic'])
       const renderer = await create(<Scene menu panes={{ plan: true, spatial: true }} />)
       try {
         const copy = await duplicate(renderer)
-        expect(useScene.temporal.getState().isTracking).toBe(!usesRawMover)
+        expect(useScene.temporal.getState().isTracking).toBe(true)
         expect(Core.getSceneHistoryPauseDepth()).toBe(0)
         const origin = useEditor.getState().movingNodeOrigin
         await planPointer(1, 0)
-        expect(useScene.temporal.getState().isTracking).toBe(!usesRawMover)
+        expect(useScene.temporal.getState().isTracking).toBe(true)
         const obstacle = ItemNode.parse({ parentId: host.id, asset, position: [1, 0, 0] })
         useScene.getState().applyNodeChanges({
           create: [{ node: obstacle }],
@@ -1662,7 +1660,7 @@ for (const kind of ['item', 'procedural-item', 'procedural-generic'])
         expect(getMovingNode()?.id).toBe(copy.id)
         expect(snapshot()).toBe(atRelease)
         expect(useEditor.getState().movingNodeOrigin).toBe(origin)
-        expect(useScene.temporal.getState().isTracking).toBe(!usesRawMover)
+        expect(useScene.temporal.getState().isTracking).toBe(true)
         const attachments = {
           ...(useScene.getState().nodes[host.id] as ProceduralItemNode).attachments,
         }
@@ -1679,12 +1677,16 @@ for (const kind of ['item', 'procedural-item', 'procedural-generic'])
         else await pointer.send(new Vector3(1, 2, 0), 'grid first', true)
         await settle(renderer)
         expect(getMovingNode()).toBeNull()
-        // Items pause only their own writes. These unmounted recipes delegate to the generic
-        // 3D mover, whose raw lifetime pause applies with either 2D overlay path.
-        const foreignSteps = usesRawMover ? 0 : 2
+        // Adding and removing the obstacle remain separate, undoable edits in both views.
+        const foreignSteps = 2
         if (outcome === 'Escape') {
           expect(snapshot()).toBe(before)
           expect(useScene.temporal.getState().pastStates).toHaveLength(foreignSteps)
+          await act(async () => useScene.temporal.getState().undo())
+          expect(useScene.getState().nodes[obstacle.id]).toBeDefined()
+          expect(useScene.getState().nodes[copy.id]).toBeUndefined()
+          await act(async () => useScene.temporal.getState().undo())
+          expect(snapshot()).toBe(before)
         } else {
           expect(useScene.temporal.getState().pastStates).toHaveLength(foreignSteps + 1)
           const committed = snapshot()

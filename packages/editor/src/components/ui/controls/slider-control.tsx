@@ -1,10 +1,12 @@
 'use client'
 
-import { formatNumber, parseLocalizedNumber, useLocale, useScene } from '@aedifex/core'
+import { formatNumber, parseLocalizedNumber, useLocale } from '@aedifex/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { lingoUnitSpec, measurementHint, parseMeasurement } from '../../../lib/measurement-parser'
+import { isTypingTarget } from '../../../lib/typing-target'
 import { useLinearDisplay } from '../../../lib/use-linear-display'
 import { cn } from '../../../lib/utils'
+import { useNumberGesture } from './use-number-gesture'
 
 interface SliderControlProps {
   label: React.ReactNode
@@ -85,33 +87,23 @@ export function SliderControl({
     [locale, precision],
   )
 
-  const [isEditing, setIsEditing] = useState(false)
-  const [isDragging, setIsDragging] = useState(false)
+  const {
+    isEditing,
+    isDragging,
+    shown,
+    valueRef,
+    begin,
+    cancel,
+    commit,
+    nudge,
+    update,
+    pointerHandlers,
+    ownsPointer,
+  } = useNumberGesture({ value, onChange, onCommit, onCancel, mixed, restoreOnCommit })
   const [isHovered, setIsHovered] = useState(false)
   const [inputValue, setInputValue] = useState(() => formatDisplay(toDisplay(value)))
-  // Live readout while dragging. Multi-edit previews write live overrides
-  // instead of the scene, so `value` would otherwise stay frozen even though
-  // the meshes are moving.
-  const [dragDisplay, setDragDisplay] = useState<number | null>(null)
-
-  const dragRef = useRef<{
-    // Original value at drag start — preserved across modifier re-anchors so
-    // undo/redo rolls back to the pre-drag state, not to a mid-drag anchor.
-    originValue: number
-    // Anchor pointer position and value — updated whenever modifier keys
-    // change so the delta calculation continues smoothly from the current
-    // position at the new step size.
-    anchorX: number
-    anchorValue: number
-    stepMultiplier: number
-  } | null>(null)
-  const cancelRef = useRef(onCancel)
-  cancelRef.current = onCancel
-  const editingRef = useRef(false)
+  const dragRef = useRef({ anchorX: 0, anchorValue: 0, stepMultiplier: 1 })
   const labelRef = useRef<HTMLDivElement>(null)
-  const shown = dragDisplay ?? value
-  const valueRef = useRef(shown)
-  valueRef.current = shown
 
   const clamp = useCallback((val: number) => Math.min(Math.max(val, min), max), [min, max])
   // Apply a signed display-unit delta to a stored value, rounding in the
@@ -139,22 +131,22 @@ export function SliderControl({
     const el = labelRef.current
     if (!el) return
     const handleWheel = (e: WheelEvent) => {
-      if (isEditing) return
+      if (isEditing || isDragging || e.deltaY === 0) return
       e.preventDefault()
       const direction = e.deltaY < 0 ? 1 : -1
       const s = getAdjustedStep(step, e)
       const final = applyDisplayDelta(valueRef.current, direction * s, s)
-      if (final !== valueRef.current) onChange(final)
-      onCommit?.(final)
+      nudge(final)
     }
     el.addEventListener('wheel', handleWheel, { passive: false })
     return () => el.removeEventListener('wheel', handleWheel)
-  }, [isEditing, step, applyDisplayDelta, onChange, onCommit])
+  }, [isEditing, isDragging, step, applyDisplayDelta, nudge, valueRef])
 
   // Arrow key support while hovered
   useEffect(() => {
-    if (!isHovered || isEditing) return
+    if (!isHovered || isEditing || isDragging) return
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTypingTarget(e.target)) return
       let direction = 0
       if (e.key === 'ArrowUp' || e.key === 'ArrowRight') direction = 1
       else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') direction = -1
@@ -162,118 +154,46 @@ export function SliderControl({
         e.preventDefault()
         const s = getAdjustedStep(step, e)
         const final = applyDisplayDelta(valueRef.current, direction * s, s)
-        if (final !== valueRef.current) onChange(final)
-        onCommit?.(final)
+        nudge(final)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isHovered, isEditing, step, applyDisplayDelta, onChange, onCommit])
+  }, [isHovered, isEditing, isDragging, step, applyDisplayDelta, nudge, valueRef])
 
-  const handleLabelPointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (isEditing) return
-      e.preventDefault()
-      e.currentTarget.setPointerCapture(e.pointerId)
-      dragRef.current = {
-        originValue: valueRef.current,
-        anchorX: e.clientX,
-        anchorValue: valueRef.current,
-        stepMultiplier: getStepMultiplier(e),
-      }
-      setIsDragging(true)
-      useScene.temporal.getState().pause()
-    },
-    [isEditing],
-  )
-
-  const handleLabelPointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!dragRef.current) return
-      const multiplier = getStepMultiplier(e)
-      // If modifier keys changed mid-drag, re-anchor from the current pointer
-      // position and value — otherwise the accumulated dx would be applied
-      // with a new step size and jump the value (e.g. pressing Cmd while
-      // already far from the starting point would snap back toward it).
-      if (multiplier !== dragRef.current.stepMultiplier) {
-        dragRef.current.anchorX = e.clientX
-        dragRef.current.anchorValue = valueRef.current
-        dragRef.current.stepMultiplier = multiplier
-        return
-      }
-      const { anchorX, anchorValue } = dragRef.current
-      const dx = e.clientX - anchorX
-      const s = step * multiplier
-      // 4 px per step at default sensitivity
-      const newValue = applyDisplayDelta(anchorValue, (dx / 4) * s, s)
-      if (newValue !== valueRef.current) {
-        valueRef.current = newValue
-        setDragDisplay(newValue)
-        onChange(newValue)
-      }
-    },
-    [step, applyDisplayDelta, onChange],
-  )
-
-  const handleLabelPointerUp = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!dragRef.current) return
-      const { originValue } = dragRef.current
-      const finalVal = valueRef.current
-      dragRef.current = null
-      setIsDragging(false)
-      e.currentTarget.releasePointerCapture(e.pointerId)
-
-      if (originValue !== finalVal && restoreOnCommit) {
-        onChange(originValue)
-        useScene.temporal.getState().resume()
-        onChange(finalVal)
-        onCommit?.(finalVal)
-      } else {
-        useScene.temporal.getState().resume()
-        onCommit?.(finalVal)
-      }
-      setDragDisplay(null)
-    },
-    [onChange, onCommit, restoreOnCommit],
-  )
-
-  const cancelEdit = useCallback(() => {
-    const drag = dragRef.current
-    dragRef.current = null
-    editingRef.current = false
-    if (drag) {
-      if (!onCancel) onChange(drag.originValue)
-      useScene.temporal.getState().resume()
+  const handleLabelPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!begin(e)) return
+    dragRef.current = {
+      anchorX: e.clientX,
+      anchorValue: valueRef.current,
+      stepMultiplier: getStepMultiplier(e),
     }
-    onCancel?.()
-    setIsDragging(false)
-    setIsEditing(false)
-    setDragDisplay(null)
-  }, [onCancel, onChange])
+  }
 
-  useEffect(
-    () => () => {
-      if (dragRef.current) useScene.temporal.getState().resume()
-      if (dragRef.current || editingRef.current) cancelRef.current?.()
-    },
-    [],
-  )
-
-  useEffect(() => {
-    if (!isDragging) return
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') cancelEdit()
+  const handleLabelPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!ownsPointer(e)) return
+    const multiplier = getStepMultiplier(e)
+    // If modifier keys changed mid-drag, re-anchor from the current pointer
+    // position and value — otherwise the accumulated dx would be applied
+    // with a new step size and jump the value (e.g. pressing Cmd while
+    // already far from the starting point would snap back toward it).
+    if (multiplier !== dragRef.current.stepMultiplier) {
+      dragRef.current.anchorX = e.clientX
+      dragRef.current.anchorValue = valueRef.current
+      dragRef.current.stepMultiplier = multiplier
+      return
     }
-    window.addEventListener('keydown', escape)
-    return () => window.removeEventListener('keydown', escape)
-  }, [isDragging, cancelEdit])
+    const { anchorX, anchorValue } = dragRef.current
+    const dx = e.clientX - anchorX
+    const s = step * multiplier
+    // 4 px per step at default sensitivity
+    const newValue = applyDisplayDelta(anchorValue, (dx / 4) * s, s)
+    if (newValue !== valueRef.current) update(newValue)
+  }
 
-  const handleValueClick = useCallback(() => {
-    editingRef.current = true
-    setIsEditing(true)
-    setInputValue(formatDisplay(toDisplay(value)))
-  }, [value, toDisplay, formatDisplay])
+  const handleValueClick = () => {
+    if (begin()) setInputValue(formatDisplay(toDisplay(value)))
+  }
 
   const parseInputValue = useCallback(
     (text: string) => {
@@ -295,18 +215,8 @@ export function SliderControl({
   )
 
   const submitValue = useCallback(() => {
-    if (!editingRef.current) return
-    editingRef.current = false
-    const nextValue = parseInputValue(inputValue)
-    if (nextValue === null) {
-      onCancel?.()
-      setInputValue(formatDisplay(toDisplay(value)))
-    } else {
-      onChange(nextValue)
-      onCommit?.(nextValue)
-    }
-    setIsEditing(false)
-  }, [inputValue, parseInputValue, onCancel, onChange, onCommit, toDisplay, value, formatDisplay])
+    commit(parseInputValue(inputValue))
+  }, [inputValue, parseInputValue, commit])
 
   const spec = lingoUnitSpec(unit)
   const hint =
@@ -326,17 +236,18 @@ export function SliderControl({
       if (e.key === 'Enter') {
         submitValue()
       } else if (e.key === 'Escape') {
-        cancelEdit()
+        e.stopPropagation()
+        cancel()
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault()
         const direction = e.key === 'ArrowUp' ? 1 : -1
         const adjustedStep = getAdjustedStep(step, e)
-        const newV = applyDisplayDelta(value, direction * adjustedStep, adjustedStep)
-        onChange(newV)
+        const newV = applyDisplayDelta(valueRef.current, direction * adjustedStep, adjustedStep)
+        update(newV)
         setInputValue(formatDisplay(toDisplay(newV)))
       }
     },
-    [submitValue, cancelEdit, value, step, applyDisplayDelta, onChange, toDisplay, formatDisplay],
+    [submitValue, cancel, valueRef, step, applyDisplayDelta, update, toDisplay, formatDisplay],
   )
 
   const displayValue = toDisplay(shown)
@@ -354,16 +265,12 @@ export function SliderControl({
       {/* Label — drag handle */}
       <div
         className={cn(
-          'flex shrink-0 cursor-ew-resize items-center gap-1.5 text-xs transition-colors',
+          'flex shrink-0 touch-none cursor-ew-resize items-center gap-1.5 text-xs transition-colors',
           isDragging ? 'text-foreground' : 'text-muted-foreground hover:text-foreground/80',
         )}
         onPointerDown={handleLabelPointerDown}
         onPointerMove={handleLabelPointerMove}
-        onPointerUp={handleLabelPointerUp}
-        onPointerCancel={cancelEdit}
-        onLostPointerCapture={() => {
-          if (dragRef.current) cancelEdit()
-        }}
+        {...pointerHandlers}
         ref={labelRef}
       >
         {/* Grip dots — 2×3 grid */}
@@ -397,10 +304,7 @@ export function SliderControl({
               onBlur={submitValue}
               onChange={(e) => {
                 setInputValue(e.target.value)
-                if (previewWhileTyping) {
-                  const next = parseInputValue(e.target.value)
-                  if (next !== null) onChange(next)
-                }
+                update(parseInputValue(e.target.value), previewWhileTyping)
               }}
               onKeyDown={handleInputKeyDown}
               type="text"

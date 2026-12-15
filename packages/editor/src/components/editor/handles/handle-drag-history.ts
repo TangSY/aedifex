@@ -6,9 +6,9 @@ export function commitHandleDragPatch<T>({
 }: {
   commit: (patch: T) => void
   patch: T
-  resumeHistory: () => void
+  resumeHistory?: () => void
   runAsSingleHistoryStep: (run: () => void) => void
 }) {
-  resumeHistory()
+  resumeHistory?.()
   runAsSingleHistoryStep(() => commit(patch))
 }

@@ -7,7 +7,6 @@ import {
   cascadeDirty,
   createSceneApi,
   type HandleDragModifiers,
-  runAsSingleSceneHistoryStep,
   useLiveNodeOverrides,
   useScene,
 } from '@aedifex/core'
@@ -23,9 +22,10 @@ import {
   Vector2,
   type Vector3,
 } from 'three'
-import { beginGesture, scopeMatcher } from '../../../lib/gesture-lifecycle'
+import { scopeMatcher } from '../../../lib/gesture-lifecycle'
 import { isHistoryShortcut } from '../../../lib/history'
 import { isModalKeyboardTarget } from '../../../lib/modal-keyboard'
+import { runGesture } from '../../../lib/run-gesture'
 import { sfxEmitter } from '../../../lib/sfx-bus'
 import { intersectSpatialDragPlane } from '../../../lib/spatial-drag-plane'
 import { getSpatialPointerId, spatialPointerInput } from '../../../lib/spatial-pointer-input'
@@ -224,7 +224,6 @@ export function startHandleDrag(
   document.body.style.cursor = cursor
   sfxEmitter.emit('sfx:item-pick')
   useViewer.getState().setInputDragging(true)
-  useScene.temporal.getState().pause()
   setIsDragging(true)
   dragControls.onStart(handleIndex, initialNode)
   session.onBegin?.()
@@ -233,34 +232,31 @@ export function startHandleDrag(
   const nodeInScene = !!useScene.getState().nodes[nodeId]
 
   let lastPatch: Partial<AnyNode> | null = null
-  let historyPaused = true
   let releaseSpatialCapture: (() => void) | null = null
   let altKey = event.nativeEvent.altKey
   let shiftKey = event.nativeEvent.shiftKey
   let pendingMoveEvent: PointerEvent | null = null
   let moveFrame = 0
 
-  const resumeHistory = () => {
-    if (!historyPaused) return
-    historyPaused = false
-    useScene.temporal.getState().resume()
-  }
-
-  const processMove = (moveEvent: PointerEvent) => {
-    const patch = session.move({
-      event: moveEvent,
-      modifiers: { altKey, shiftKey },
-      getPointerRay,
-      intersectPlane,
+  const processMove = (moveEvent: PointerEvent) =>
+    gesture.preview(() => {
+      const patch = session.move({
+        event: moveEvent,
+        modifiers: { altKey, shiftKey },
+        getPointerRay,
+        intersectPlane,
+      })
+      if (!patch || !gesture.active) return
+      lastPatch = patch
+      useLiveNodeOverrides.getState().set(overrideId, patch as Record<string, unknown>)
+      if (markDirty) {
+        for (const id of cascadeDirty(overrideId, { scene: createSceneApi(useScene) }))
+          useScene.getState().markDirty(id)
+      }
     })
-    if (!patch) return
-    lastPatch = patch
-    useLiveNodeOverrides.getState().set(overrideId, patch as Record<string, unknown>)
-    if (markDirty) {
-      for (const id of cascadeDirty(overrideId, { scene: createSceneApi(useScene) }))
-        useScene.getState().markDirty(id)
-    }
-  }
+
+  const matchesPointer = (candidate: PointerEvent) =>
+    candidate.pointerId === undefined || candidate.pointerId === event.pointerId
 
   // Coalesce high-frequency pointer events so live React/store updates happen
   // at most once per animation frame while retaining the newest position.
@@ -271,6 +267,7 @@ export function startHandleDrag(
     if (moveEvent) processMove(moveEvent)
   }
   const onMove = (moveEvent: PointerEvent) => {
+    if (!matchesPointer(moveEvent)) return
     pendingMoveEvent = moveEvent
     if (moveFrame !== 0) return
     if (typeof window.requestAnimationFrame === 'function') {
@@ -289,7 +286,8 @@ export function startHandleDrag(
     pendingMoveEvent = null
     window.removeEventListener('pointermove', onMove)
     window.removeEventListener('pointerup', onUp)
-    window.removeEventListener('pointercancel', onCancel)
+    window.removeEventListener('pointercancel', onPointerCancel)
+    window.removeEventListener('blur', onCancel)
     window.removeEventListener('keydown', onKeyDown, true)
     window.removeEventListener('keyup', onKeyUp, true)
     dragCleanupRef.current = null
@@ -299,7 +297,6 @@ export function startHandleDrag(
       if (document.body.style.cursor === cursor) {
         document.body.style.cursor = ''
       }
-      resumeHistory()
       useViewer.getState().setInputDragging(false)
       setIsDragging(false)
     } finally {
@@ -319,17 +316,14 @@ export function startHandleDrag(
     }
   }
 
-  const gesture = beginGesture({
+  const gesture = runGesture({
     kind: 'handle-drag',
-    onCancel: () => {
+    onCancel: session.onCancel,
+    onEnd: () => {
       try {
-        session.onCancel?.()
+        clearOverride()
       } finally {
-        try {
-          clearOverride()
-        } finally {
-          cleanup()
-        }
+        cleanup()
       }
     },
     ownsScope:
@@ -340,32 +334,28 @@ export function startHandleDrag(
     stale: nodeInScene ? () => !useScene.getState().nodes[nodeId] : undefined,
   })
 
-  const onUp = () => {
+  const onUp = (upEvent?: PointerEvent) => {
+    if (upEvent && !matchesPointer(upEvent)) return
     if (moveFrame !== 0) window.cancelAnimationFrame?.(moveFrame)
     flushMove()
+    if (!gesture.active) return
     swallowNextClick()
     sfxEmitter.emit('sfx:item-place')
-    gesture.finish(() => {
-      try {
-        if (lastPatch) {
-          commitHandleDragPatch({
-            patch: lastPatch,
-            resumeHistory,
-            runAsSingleHistoryStep: (run) => runAsSingleSceneHistoryStep(useScene, run),
-            commit: session.commit ?? ((patch) => sceneApi.update(overrideId, patch)),
-          })
-        }
-      } finally {
-        try {
-          clearOverride()
-        } finally {
-          cleanup()
-        }
-      }
+    if (!lastPatch) {
+      gesture.commit(() => {})
+      return
+    }
+    commitHandleDragPatch({
+      patch: lastPatch,
+      runAsSingleHistoryStep: gesture.commit,
+      commit: session.commit ?? ((patch) => sceneApi.update(overrideId, patch)),
     })
   }
 
   const onCancel = () => gesture.cancel('cancel')
+  const onPointerCancel = (cancelEvent: PointerEvent) => {
+    if (matchesPointer(cancelEvent)) onCancel()
+  }
 
   // Escape / ⌘Z abort the drag — capture phase so they win over the global
   // use-keyboard arms (⌘Z must never history-jump under a live pointer).
@@ -412,8 +402,9 @@ export function startHandleDrag(
   } else {
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onCancel)
+    window.addEventListener('pointercancel', onPointerCancel)
   }
+  window.addEventListener('blur', onCancel)
   window.addEventListener('keydown', onKeyDown, true)
   window.addEventListener('keyup', onKeyUp, true)
 }

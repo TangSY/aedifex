@@ -1,16 +1,19 @@
 'use client'
 
-import { formatNumber, parseLocalizedNumber, useLocale, useScene } from '@aedifex/core'
+import { formatNumber, parseLocalizedNumber, useLocale } from '@aedifex/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { lingoUnitSpec, measurementHint, parseMeasurement } from '../../../lib/measurement-parser'
+import { isTypingTarget } from '../../../lib/typing-target'
 import { useLinearDisplay } from '../../../lib/use-linear-display'
 import { cn } from '../../../lib/utils'
+import { useNumberGesture } from './use-number-gesture'
 
 interface MetricControlProps {
   label: React.ReactNode
   value: number
   onChange: (value: number) => void
   onCommit?: (value: number) => void
+  onCancel?: () => void
   min?: number
   max?: number
   precision?: number
@@ -35,11 +38,7 @@ export function parseMetricInput(
     : parseLocalizedNumber(text, options.locale)
 }
 
-export function formatMetricInputValue(
-  value: number,
-  precision: number,
-  locale: string,
-): string {
+export function formatMetricInputValue(value: number, precision: number, locale: string): string {
   return formatNumber(roundMetricValueForDisplay(value, precision), {
     locale,
     min: precision,
@@ -64,6 +63,7 @@ export function MetricControl({
   value,
   onChange,
   onCommit,
+  onCancel,
   min = Number.NEGATIVE_INFINITY,
   max = Number.POSITIVE_INFINITY,
   precision: storedPrecision = 2,
@@ -95,33 +95,30 @@ export function MetricControl({
     [clamp, precision, toDisplayValue, toStoredValue],
   )
 
-  const displayValue = toDisplayValue(value)
+  const {
+    isEditing,
+    isDragging,
+    shown,
+    valueRef,
+    begin,
+    cancel,
+    commit,
+    nudge,
+    update,
+    pointerHandlers,
+    ownsPointer,
+  } = useNumberGesture({ value, onChange, onCommit, onCancel, restoreOnCommit })
+  const displayValue = toDisplayValue(shown)
   const formatDisplayValue = useCallback(
     (nextValue: number) => formatMetricInputValue(nextValue, precision, locale),
     [locale, precision],
   )
 
-  const [isEditing, setIsEditing] = useState(false)
-  const [isDragging, setIsDragging] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
   const [inputValue, setInputValue] = useState(() => formatDisplayValue(displayValue))
   const startXRef = useRef(0)
   const startValueRef = useRef(0)
   const containerRef = useRef<HTMLDivElement>(null)
-
-  const valueRef = useRef(value)
-  valueRef.current = value
-
-  const applyCommittedValue = useCallback(
-    (nextValue: number) => {
-      if (onCommit) {
-        onCommit(nextValue)
-      } else {
-        onChange(nextValue)
-      }
-    },
-    [onChange, onCommit],
-  )
 
   useEffect(() => {
     if (!isEditing) {
@@ -129,172 +126,75 @@ export function MetricControl({
     }
   }, [displayValue, formatDisplayValue, isEditing])
 
+  const stepSize = useCallback(
+    (event: { shiftKey: boolean; altKey: boolean }) =>
+      toStoredValue(step * (event.shiftKey ? 10 : event.altKey ? 0.1 : 1)),
+    [toStoredValue, step],
+  )
   useEffect(() => {
     const container = containerRef.current
-    if (!container) return
-
-    const handleWheel = (e: WheelEvent) => {
-      if (isEditing) return
-
-      e.preventDefault()
-
-      const direction = e.deltaY < 0 ? 1 : -1
-      let scrollStep = toStoredValue(step)
-      if (e.shiftKey) scrollStep = toStoredValue(step * 10)
-      else if (e.altKey) scrollStep = toStoredValue(step * 0.1)
-
-      const newValue = clamp(valueRef.current + direction * scrollStep)
-      const finalValue = roundStoredValueForDisplayPrecision(newValue)
-
-      if (Math.abs(finalValue - valueRef.current) > 1e-6) {
-        applyCommittedValue(finalValue)
-      }
+    if (!container || isEditing || isDragging) return
+    const adjust = (event: KeyboardEvent | WheelEvent, direction: number) => {
+      event.preventDefault()
+      const next = roundStoredValueForDisplayPrecision(
+        valueRef.current + direction * stepSize(event),
+      )
+      if (Math.abs(next - valueRef.current) > 1e-6) nudge(next)
     }
-
+    const handleWheel = (event: WheelEvent) => {
+      if (event.deltaY) adjust(event, event.deltaY < 0 ? 1 : -1)
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isHovered || event.defaultPrevented || isTypingTarget(event.target)) return
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+        adjust(event, event.key === 'ArrowUp' ? 1 : -1)
+    }
     container.addEventListener('wheel', handleWheel, { passive: false })
-    return () => container.removeEventListener('wheel', handleWheel)
-  }, [
-    isEditing,
-    step,
-    clamp,
-    applyCommittedValue,
-    toStoredValue,
-    roundStoredValueForDisplayPrecision,
-  ])
-
-  useEffect(() => {
-    if (!isHovered || isEditing) return
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      let direction = 0
-      if (e.key === 'ArrowUp') direction = 1
-      else if (e.key === 'ArrowDown') direction = -1
-
-      if (direction !== 0) {
-        e.preventDefault()
-        let scrollStep = toStoredValue(step)
-        if (e.shiftKey) scrollStep = toStoredValue(step * 10)
-        else if (e.altKey) scrollStep = toStoredValue(step * 0.1)
-
-        const newValue = clamp(valueRef.current + direction * scrollStep)
-        const finalValue = roundStoredValueForDisplayPrecision(newValue)
-
-        if (Math.abs(finalValue - valueRef.current) > 1e-6) {
-          applyCommittedValue(finalValue)
-        }
-      }
-    }
-
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [
-    isHovered,
-    isEditing,
-    step,
-    clamp,
-    applyCommittedValue,
-    toStoredValue,
-    roundStoredValueForDisplayPrecision,
-  ])
-
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent) => {
-      if (isEditing) return
-      e.preventDefault()
-
-      setIsDragging(true)
-      startXRef.current = e.clientX
-      startValueRef.current = value
-      useScene.temporal.getState().pause()
-
-      let finalValue = value
-
-      const handlePointerMove = (moveEvent: PointerEvent) => {
-        const deltaX = moveEvent.clientX - startXRef.current
-
-        let dragStep = toStoredValue(step)
-        if (moveEvent.shiftKey) dragStep = toStoredValue(step * 10)
-        else if (moveEvent.altKey) dragStep = toStoredValue(step * 0.1)
-
-        const deltaValue = deltaX * dragStep
-        const newValue = clamp(startValueRef.current + deltaValue)
-        const newFinalValue = roundStoredValueForDisplayPrecision(newValue)
-
-        if (Math.abs(newFinalValue - finalValue) > 1e-6) {
-          finalValue = newFinalValue
-          onChange(finalValue)
-        }
-      }
-
-      const handlePointerUp = () => {
-        setIsDragging(false)
-        document.removeEventListener('pointermove', handlePointerMove)
-        document.removeEventListener('pointerup', handlePointerUp)
-
-        const changed = Math.abs(finalValue - startValueRef.current) > 1e-6
-        if (onCommit) {
-          if (changed && restoreOnCommit) {
-            onChange(startValueRef.current)
-          }
-          useScene.temporal.getState().resume()
-          onCommit(finalValue)
-        } else if (changed) {
-          onChange(startValueRef.current)
-          useScene.temporal.getState().resume()
-          onChange(finalValue)
-        } else {
-          useScene.temporal.getState().resume()
-        }
-      }
-
-      document.addEventListener('pointermove', handlePointerMove)
-      document.addEventListener('pointerup', handlePointerUp)
-    },
-    [
-      isEditing,
-      value,
-      onChange,
-      onCommit,
-      restoreOnCommit,
-      clamp,
-      step,
-      toStoredValue,
-      roundStoredValueForDisplayPrecision,
-    ],
-  )
-
-  const handleValueClick = useCallback(() => {
-    setIsEditing(true)
-    setInputValue(formatDisplayValue(toDisplayValue(value)))
-  }, [formatDisplayValue, value, toDisplayValue])
-
-  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setInputValue(e.target.value)
-  }, [])
-
-  const submitValue = useCallback(() => {
-    const spec = lingoUnitSpec(unit)
-    const parsed = parseMetricInput(inputValue, unit, { isImperial, locale, parseUnit })
-    const stored = parsed === null ? null : spec ? parsed : toStoredValue(parsed)
-    if (stored === null) {
-      setInputValue(formatDisplayValue(toDisplayValue(value)))
-    } else {
-      applyCommittedValue(clamp(stored))
+    return () => {
+      container.removeEventListener('wheel', handleWheel)
+      window.removeEventListener('keydown', handleKeyDown)
     }
-    setIsEditing(false)
   }, [
-    inputValue,
-    unit,
-    locale,
-    isImperial,
-    parseUnit,
-    applyCommittedValue,
-    clamp,
-    toStoredValue,
-    value,
-    formatDisplayValue,
-    toDisplayValue,
+    isEditing,
+    isDragging,
+    isHovered,
+    nudge,
+    roundStoredValueForDisplayPrecision,
+    stepSize,
+    valueRef,
   ])
+
+  const handlePointerDown = (event: React.PointerEvent) => {
+    if (!begin(event)) return
+    startXRef.current = event.clientX
+    startValueRef.current = value
+  }
+  const handlePointerMove = (event: React.PointerEvent) => {
+    if (!ownsPointer(event)) return
+    const delta = (event.clientX - startXRef.current) * stepSize(event)
+    const next = roundStoredValueForDisplayPrecision(startValueRef.current + delta)
+    if (Math.abs(next - valueRef.current) > 1e-6) update(next)
+  }
+
+  const handleValueClick = () => {
+    if (begin()) setInputValue(formatDisplayValue(toDisplayValue(value)))
+  }
+
+  const parseValue = useCallback(
+    (text: string) => {
+      const spec = lingoUnitSpec(unit)
+      const parsed = parseMetricInput(text, unit, { isImperial, locale, parseUnit })
+      const stored = parsed === null ? null : spec ? parsed : toStoredValue(parsed)
+      return stored === null ? null : clamp(stored)
+    },
+    [unit, locale, isImperial, parseUnit, clamp, toStoredValue],
+  )
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setInputValue(event.target.value)
+    update(parseValue(event.target.value), false)
+  }
+  const submitValue = () => commit(parseValue(inputValue))
 
   const spec = lingoUnitSpec(unit)
   const hint =
@@ -309,46 +209,28 @@ export function MetricControl({
         })
       : null
 
-  const handleInputBlur = useCallback(() => {
-    submitValue()
-  }, [submitValue])
-
-  const handleInputKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Enter') {
-        submitValue()
-      } else if (e.key === 'Escape') {
-        setInputValue(formatDisplayValue(toDisplayValue(value)))
-        setIsEditing(false)
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        const newV = clamp(value + toStoredValue(step))
-        applyCommittedValue(newV)
-        setInputValue(formatDisplayValue(toDisplayValue(newV)))
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        const newV = clamp(value - toStoredValue(step))
-        applyCommittedValue(newV)
-        setInputValue(formatDisplayValue(toDisplayValue(newV)))
-      }
-    },
-    [
-      submitValue,
-      value,
-      toDisplayValue,
-      formatDisplayValue,
-      step,
-      clamp,
-      applyCommittedValue,
-      toStoredValue,
-    ],
-  )
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      submitValue()
+    } else if (e.key === 'Escape') {
+      e.stopPropagation()
+      cancel()
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      const direction = e.key === 'ArrowUp' ? 1 : -1
+      const next = clamp(valueRef.current + direction * stepSize(e))
+      update(next)
+      setInputValue(formatDisplayValue(toDisplayValue(next)))
+    }
+  }
 
   return (
     <div
       className={cn(
         'group flex h-10 w-full items-center justify-between rounded-lg border border-border/50 px-3 text-sm transition-colors',
-        isDragging ? 'bg-black/8 dark:bg-[#3e3e3e]' : 'bg-black/4 dark:bg-[#2C2C2E] hover:bg-black/8 dark:hover:bg-[#3e3e3e]',
+        isDragging
+          ? 'bg-black/8 dark:bg-[#3e3e3e]'
+          : 'bg-black/4 dark:bg-[#2C2C2E] hover:bg-black/8 dark:hover:bg-[#3e3e3e]',
         className,
       )}
       onMouseEnter={() => setIsHovered(true)}
@@ -357,12 +239,14 @@ export function MetricControl({
     >
       <div
         className={cn(
-          'select-none truncate text-muted-foreground transition-colors',
+          'touch-none select-none truncate text-muted-foreground transition-colors',
           isDragging
             ? 'cursor-ew-resize text-foreground'
             : 'hover:cursor-ew-resize hover:text-foreground',
         )}
         onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        {...pointerHandlers}
       >
         {label}
       </div>
@@ -378,7 +262,7 @@ export function MetricControl({
             <input
               autoFocus
               className="w-full bg-transparent p-0 text-right font-mono text-foreground outline-none selection:bg-primary/30"
-              onBlur={handleInputBlur}
+              onBlur={submitValue}
               onChange={handleInputChange}
               onKeyDown={handleInputKeyDown}
               type="text"

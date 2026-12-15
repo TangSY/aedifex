@@ -8,6 +8,7 @@ import {
   type NodeEvent,
   nodeRegistry,
   resolveSurfacePlacement,
+  runSceneHistoryDraftWrite,
   sceneRegistry,
   useLiveTransforms,
   useScene,
@@ -160,16 +161,25 @@ export function createRegistryItemSurfaceMove(node: AnyNode) {
     surfaceId?: string | null,
   ) => {
     changed = true
+    // A surface transform can produce -0 on an unchanged axis. Preserve the
+    // exact stored tuple so a later preview never adopts that as its baseline.
+    const storedPosition = position.every(
+      (coordinate, axis) => coordinate === original.position[axis],
+    )
+      ? original.position
+      : position
     // Hosted renderers and floorplan builders need the same parent-local pose.
-    updateSurfaceNode(
-      node.id,
-      {
-        parentId,
-        position,
-        rotation: fullRotation ? [...fullRotation] : rotation(yaw),
-        supportSlabId: undefined,
-      } as Partial<AnyNode>,
-      surfaceId,
+    runSceneHistoryDraftWrite(() =>
+      updateSurfaceNode(
+        node.id,
+        {
+          parentId,
+          position: storedPosition,
+          rotation: fullRotation ? [...fullRotation] : rotation(yaw),
+          supportSlabId: undefined,
+        } as Partial<AnyNode>,
+        surfaceId,
+      ),
     )
     useLiveTransforms.getState().clear(node.id)
     // A floor move and host return can share a React batch with unchanged final props.
@@ -443,11 +453,14 @@ export function createRegistryItemSurfaceMove(node: AnyNode) {
       write(live.parentId, position, yaw)
       return { position, rotationY: yaw }
     },
-    restore() {
+    resetPreview() {
       feedback.clear()
       valid = true
       pointer.clear()
       grab = initialGrab()
+    },
+    restore() {
+      session.resetPreview()
       if (!changed || !useScene.getState().nodes[node.id]) return
       updateSurfaceNode(
         node.id,

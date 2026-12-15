@@ -374,6 +374,12 @@ export function FloorFoundationPanel({ node, onClose }: { node: SlabNode; onClos
     scrub.current ??= beginFootprintHeightPreview(plate.id)
     report(scrub.current.preview(value))
   }
+  const cancelScrub = (ref: typeof scrub) => {
+    const session = ref.current
+    ref.current = null
+    session?.cancel()
+    setNotice(null)
+  }
   const commitHeight = (value: number) => {
     const session = scrub.current ?? beginFootprintHeightPreview(plate.id)
     scrub.current = null
@@ -416,6 +422,7 @@ export function FloorFoundationPanel({ node, onClose }: { node: SlabNode; onClos
                 label="Floor thickness"
                 max={Math.max(MIN_SLAB_THICKNESS, maxHeight - underside)}
                 min={Math.max(MIN_SLAB_THICKNESS, minHeight - underside)}
+                onCancel={() => cancelScrub(scrub)}
                 onChange={(next) => previewHeight(underside + next)}
                 onCommit={(next) => commitHeight(underside + next)}
                 precision={2}
@@ -432,6 +439,7 @@ export function FloorFoundationPanel({ node, onClose }: { node: SlabNode; onClos
                 label="Slab thickness"
                 max={1}
                 min={minThickness}
+                onCancel={() => cancelScrub(thicknessScrub)}
                 onChange={(next) => {
                   thicknessScrub.current ??= beginFootprintThicknessPreview(plate.id)
                   report(thicknessScrub.current.preview(Math.max(minThickness, next)))
@@ -494,6 +502,7 @@ export function FloorFoundationPanel({ node, onClose }: { node: SlabNode; onClos
                     label="Foundation height"
                     max={Math.max(0.05, maxHeight)}
                     min={minHeight}
+                    onCancel={() => cancelScrub(scrub)}
                     onChange={previewHeight}
                     onCommit={commitHeight}
                     precision={2}

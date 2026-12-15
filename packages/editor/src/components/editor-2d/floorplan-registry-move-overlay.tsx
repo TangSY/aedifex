@@ -7,7 +7,6 @@ import {
   bboxAnchors,
   bboxCornerAnchors,
   beginSceneHistoryDraft,
-  beginSceneHistoryPauseSession,
   cascadeDirty,
   collectDescendants,
   createSceneApi,
@@ -17,7 +16,6 @@ import {
   getEffectiveNode,
   type MovableConfig,
   nodeRegistry,
-  runAsSingleSceneHistoryStep,
   runSceneHistoryDraftWrite,
   sceneHistoryDraftRevertUpdates,
   settleSceneHistoryDrafts,
@@ -37,6 +35,7 @@ import {
   resolveAttachmentPreviewRotation,
   rigidPlanSvgTransform,
 } from '../../lib/rigid-plan-svg-transform'
+import { recordMoveGesture, revertMoveDraft } from '../../lib/run-gesture'
 import { movementSfxStepKey } from '../../lib/sfx/movement-tick'
 import { sfxEmitter } from '../../lib/sfx-bus'
 import { surfaceAttachmentId } from '../../lib/surface-attachment'
@@ -184,22 +183,11 @@ export function FloorplanRegistryMoveOverlay() {
         })
         if (updates.length > 0) useScene.getState().updateNodes(updates)
       }
-      const revertOwnWrites = () =>
-        ownWrite(() => {
-          const updates = sceneHistoryDraftRevertUpdates(session.affectedIds)
-          if (updates.length > 0) useScene.getState().updateNodes(updates)
-        })
+      const revertOwnWrites = () => revertMoveDraft(session.affectedIds)
       const recordDrop = (write: () => void) => {
-        const drop = beginSceneHistoryPauseSession(useScene, { gesture: movingNode.id })
-        try {
-          // The move's write and its transient cleanup are one undo entry and one commit.
-          drop.commitStep(() => runAsSingleSceneHistoryStep(useScene, write))
-          // Only a successful drop ends ownership; a rejected write can still be retried.
-          settleSceneHistoryDrafts(session.affectedIds)
-          endDrafts()
-        } finally {
-          drop.end()
-        }
+        recordMoveGesture({ id: movingNode.id, affectedIds: session.affectedIds }, write)
+        // A rejected write can still be retried.
+        endDrafts()
       }
 
       const clearLivePreviews = () => {

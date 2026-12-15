@@ -8,6 +8,7 @@ import {
   type AnyNodeId,
   analyzePortConnectivity,
   bboxCornerAnchors,
+  beginSceneHistoryDraft,
   cascadeDirty,
   collectAlignmentAnchors,
   createSceneApi,
@@ -19,6 +20,7 @@ import {
   type GroupMoveSnapResult,
   getFloorPlacedElevation,
   getFloorPlacedFootprints,
+  getSceneHistoryPauseDepth,
   type MovableConfig,
   movingFootprintAnchors,
   NON_PHYSICAL_HOST_KINDS,
@@ -31,6 +33,7 @@ import {
   resolveFacingIndicator,
   resolveFrozenFloorPlacementPatch,
   resolveSupportSlabPatch,
+  runSceneHistoryDraftWrite,
   type SurfaceRejectReason,
   sceneRegistry,
   spatialGridManager,
@@ -54,6 +57,7 @@ import {
   resolvePrioritizedPlanarCursorPosition,
 } from '../../../lib/planar-cursor-placement'
 import { resolveAttachmentPreviewRotation } from '../../../lib/rigid-plan-svg-transform'
+import { recordMoveGesture, revertMoveDraft } from '../../../lib/run-gesture'
 import { createMovementSfxTick } from '../../../lib/sfx/movement-tick'
 import { sfxEmitter } from '../../../lib/sfx-bus'
 import { resolveSnapFlags } from '../../../lib/snapping-mode'
@@ -452,7 +456,16 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
 
   useEffect(() => {
     const ownsSubtree = useInteractionScope.getState().adoptSubtree(node.id)
-    useScene.temporal.getState().pause()
+    // Older duplicate/preset callers hand over a paused subtree. The draft
+    // takes over its exclusion from history. Never lift a counted owner.
+    if (
+      ownsSubtree &&
+      isFreshPlacement &&
+      !useScene.temporal.getState().isTracking &&
+      getSceneHistoryPauseDepth(useScene) === 0
+    ) {
+      useScene.temporal.getState().resume()
+    }
     const movementSfx = createMovementSfxTick()
     dragAnchorRef.current = null
     hasMovedRef.current = false
@@ -475,6 +488,8 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
     let floorY = originalPosition[1]
     let centeredAfterHost = false
     let committed = false
+    let cancelled = false
+    const finished = () => committed || cancelled || useEditor.getState().movingNodeOrigin === '2d'
     const isNew = isFreshPlacement
 
     const baseRotation = (node as { rotation?: unknown }).rotation
@@ -775,9 +790,20 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
       applySurfacePose(pose)
       applyMeshPose(pose.position)
     }
+    // Surface placement changes the parent-local pose in the live scene.
+    // Register the same draft key as the floor plan; a free move uses only
+    // live transforms. Neither path needs to pause other history writers.
+    const move = { id: node.id, affectedIds: [node.id] }
+    const restorePose = () => {
+      if (isNew) runSceneHistoryDraftWrite(() => itemSurfaceMove?.restore())
+      else {
+        itemSurfaceMove?.resetPreview()
+        revertMoveDraft(move.affectedIds)
+      }
+    }
     let lastSurfaceEvent: NodeEvent<AnyNode> | null = null
     const onItemMove = (event: NodeEvent<AnyNode>) => {
-      if (committed || !resolvedFootprint || !itemSurfaceMove) return
+      if (finished() || !resolvedFootprint || !itemSurfaceMove) return
       lastSurfaceEvent = event
       const pose = itemSurfaceMove.enter(event, resolvedFootprint, rotationRef.current)
       if (pose) {
@@ -803,7 +829,7 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
       }
     }
     const onItemLeave = (event: NodeEvent<AnyNode>) => {
-      if (!itemSurfaceMove?.hosted || committed) return
+      if (!itemSurfaceMove?.hosted || finished()) return
       if (event.node.id !== useScene.getState().nodes[node.id]?.parentId) return
       event.stopPropagation()
       detachSurface(event.position, event)
@@ -811,11 +837,11 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
 
     const onGridMove = (event: GridEvent) => {
       const blocked = Boolean(itemSurfaceMove?.blocksGrid(event, cameraRef.current))
-      if (!committed && !blocked) {
+      if (!finished() && !blocked) {
         itemSurfaceMove?.clearRejectionForGrid(event)
         detachSurface(event.position)
       }
-      if (committed || blocked) return
+      if (finished() || blocked) return
       // The pointer decides the target surface AND the cursor plan point,
       // both resolved from the true camera ray in one place. The event's
       // own hit can't be used directly: its plane rides at the ghost's
@@ -1106,7 +1132,7 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
       // re-renders after `exitMoveMode`. Without this guard the second pass
       // finds the fresh draft already deleted and takes the orphan re-create
       // path below, minting a hidden ghost copy and replaying the SFX.
-      if (committed) return
+      if (finished()) return
       gridDispatch.flush()
       movementSfx.flush()
       if (itemSurfaceMove?.rejection || (itemSurfaceMove?.hosted && !itemSurfaceMove.valid)) return
@@ -1176,36 +1202,36 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
               ).filter((u) => useScene.getState().nodes[u.id])
             : []
           const surfaceId = surfaceAttachmentId(effectiveNode)
-          itemSurfaceMove?.restore()
-          useScene.temporal.getState().resume()
-          useScene
-            .getState()
-            .updateNodes([
-              { id: node.id as AnyNodeId, data },
-              ...surfaceAttachmentUpdates(node.id, effectiveNode.parentId, surfaceId),
-              ...connectivityUpdates,
-            ])
-          // Kind-owned derived-state maintenance after a parent-frame move
-          // (cabinet run re-flow + linked corner-run re-anchor). Runs in the
-          // resumed window so its writes are undoable alongside the move.
-          if (parentFrame?.onCommit && frameParent) {
-            const liveNode = useScene.getState().nodes[node.id as AnyNodeId]
-            const liveParent = useScene.getState().nodes[frameParent.id as AnyNodeId]
-            if (liveNode && liveParent) {
-              parentFrame.onCommit(liveNode, liveParent, createSceneApi(useScene))
-              const committedNodes = useScene.getState().nodes
-              const committedParent = committedNodes[frameParent.id as AnyNodeId]
-              if (committedParent) {
-                useScene
-                  .getState()
-                  .updateNode(
-                    committedParent.id,
-                    resolveSupportSlabPatch(committedParent, committedNodes),
-                  )
+          restorePose()
+          recordMoveGesture(move, () => {
+            useScene
+              .getState()
+              .updateNodes([
+                { id: node.id as AnyNodeId, data },
+                ...surfaceAttachmentUpdates(node.id, effectiveNode.parentId, surfaceId),
+                ...connectivityUpdates,
+              ])
+            // Kind-owned derived-state maintenance after a parent-frame move
+            // (cabinet run re-flow + linked corner-run re-anchor). Runs in the
+            // same history transaction as the moved node.
+            if (parentFrame?.onCommit && frameParent) {
+              const liveNode = useScene.getState().nodes[node.id as AnyNodeId]
+              const liveParent = useScene.getState().nodes[frameParent.id as AnyNodeId]
+              if (liveNode && liveParent) {
+                parentFrame.onCommit(liveNode, liveParent, createSceneApi(useScene))
+                const committedNodes = useScene.getState().nodes
+                const committedParent = committedNodes[frameParent.id as AnyNodeId]
+                if (committedParent) {
+                  useScene
+                    .getState()
+                    .updateNode(
+                      committedParent.id,
+                      resolveSupportSlabPatch(committedParent, committedNodes),
+                    )
+                }
               }
             }
-          }
-          useScene.temporal.getState().pause()
+          })
           committed = true
         }
       } else if (node.parentId) {
@@ -1237,13 +1263,14 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
                   },
                 )),
           }) as AnyNode
-          useScene.temporal.getState().resume()
-          useScene.getState().createNode(committedNode, node.parentId as AnyNodeId)
-          useScene.temporal.getState().pause()
+          recordMoveGesture(move, () =>
+            useScene.getState().createNode(committedNode, node.parentId as AnyNodeId),
+          )
           committed = true
         }
       }
 
+      endDraft()
       // Clear after the scene write so React reconciles against the new
       // canonical position, then restamp the lifted presentation Y for the
       // current frame.
@@ -1280,7 +1307,7 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
     // item placement keys (and the "Rotate" hints the move HUD shows). Applied
     // imperatively + mirrored to the live transform; committed on drop.
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target)) return
+      if (finished() || isTypingTarget(e.target)) return
       // Hold Alt (free place) to force placement on an invalid (red) footprint,
       // matching the GLB item tool. Recolour the box to green while held.
       if (e.key === 'Alt') {
@@ -1384,25 +1411,33 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
     emitter.on('node:click', commitAtCursor)
 
     const onCancel = () => {
+      if (committed || cancelled) return
+      cancelled = true
       movementSfx.cancel()
       gridDispatch.cancel()
       useLiveTransforms.getState().clear(node.id)
       clearConnectivityOverrides()
       clearParentFramePreview()
       if (isNew) {
-        updateSurfaceNode(node.id, {}, null)
-        if (!ownsSubtree) useScene.getState().deleteNode(node.id)
+        runSceneHistoryDraftWrite(() => {
+          updateSurfaceNode(node.id, {}, null)
+          if (!ownsSubtree) useScene.getState().deleteNode(node.id)
+        })
       } else {
-        itemSurfaceMove?.restore()
+        restorePose()
         applyMeshPose(originalPosition, originalRotationY)
         markMovedNodeDirty()
       }
       useAlignmentGuides.getState().clear()
-      useScene.temporal.getState().resume()
+      endDraft()
       markToolCancelConsumed()
       exitMoveMode()
     }
     emitter.on('tool:cancel', onCancel)
+    const endDraft = beginSceneHistoryDraft(
+      node.id,
+      isNew ? null : (useScene.getState().nodes[node.id] ?? node),
+    )
 
     return () => {
       movementSfx.cancel()
@@ -1427,16 +1462,15 @@ export function MoveRegistryNodeTool({ node: source }: { node: AnyNode }) {
       // Drop any alignment guides this drag published — covers Esc / mid-drag
       // unmount / commit paths uniformly.
       useAlignmentGuides.getState().clear()
-      const finalisedBy2D = useEditor.getState().movingNodeOrigin === '2d'
-      if (!committed && !finalisedBy2D && (!isNew || (!ownsSubtree && itemSurfaceMove))) {
+      if (!finished() && (!isNew || (!ownsSubtree && itemSurfaceMove))) {
         useLiveTransforms.getState().clear(node.id)
         clearConnectivityOverrides()
         clearParentFramePreview()
-        itemSurfaceMove?.restore()
+        restorePose()
         applyMeshPose(originalPosition, originalRotationY)
         markMovedNodeDirty()
       }
-      useScene.temporal.getState().resume()
+      endDraft()
     }
   }, [
     boxDimensions,
