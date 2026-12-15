@@ -11,6 +11,11 @@ import { visibleMaterialsOf } from '../wall/wall-cutout-cache'
  * as it plays. What the cutaway showed, and any other wall mode, keep what they wear.
  */
 export function dressDeletionGhost(source: Object3D, clone: Object3D) {
+  // A departing copy is no longer part of the building. Its fading
+  // descendants would otherwise cast solid silhouettes until removal.
+  clone.traverse((object) => {
+    object.castShadow = false
+  })
   const visible = visibleMaterialsOf.get(source)
   const mesh = clone as Mesh
   if (

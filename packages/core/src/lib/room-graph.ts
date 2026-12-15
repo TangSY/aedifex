@@ -60,20 +60,34 @@ export function polygonArea(points: Point2D[]) {
 }
 
 function minRotationSignature(keys: string[]) {
-  if (keys.length === 0) return ''
-  let best = ''
-  for (let i = 0; i < keys.length; i++) {
-    const rotated = [...keys.slice(i), ...keys.slice(0, i)]
-    const value = rotated.join('|')
-    if (!best || value < best) best = value
+  // Comparing two rotations with a common prefix of k vertices also
+  // eliminates the next k starts on the losing side (same mismatch).
+  const n = keys.length
+  let left = 0
+  let right = 1
+  let matched = 0
+  while (left < n && right < n && matched < n) {
+    const a = keys[(left + matched) % n]!
+    const b = keys[(right + matched) % n]!
+    if (a === b) {
+      matched++
+      continue
+    }
+    if (a > b) left += matched + 1
+    else right += matched + 1
+    if (right === left) right++
+    matched = 0
   }
-  return best
+  const start = Math.min(left, right)
+  return keys.slice(start).concat(keys.slice(0, start)).join('').slice(0, -1)
 }
 
 export function polygonSignature(points: Point2D[]) {
-  const keys = points.map(pointKey)
+  // Include the delimiter in comparisons, even when a coordinate string
+  // is a prefix of another. Persisted room ids compare entire joined rings.
+  const keys = points.map((point) => `${pointKey(point)}|`)
   const forward = minRotationSignature(keys)
-  const reversed = minRotationSignature([...keys].reverse())
+  const reversed = minRotationSignature(keys.reverse())
   // biome-ignore lint/complexity/useMathMinMax: lexicographic string comparison
   return forward < reversed ? forward : reversed
 }
@@ -684,24 +698,9 @@ function bodyReach(
   return Math.abs((point.x - a.x) * (b.y - a.y) - (point.y - a.y) * (b.x - a.x)) / length
 }
 
-/**
- * Walls drawn a few centimetres short of a corner read as joined when their drawn
- * bodies touch there. A wall end that meets no other boundary joins the nearest
- * boundary end within the junction tolerance, or a wall body that close to its end,
- * whose drawn body touches its own (a visible gap, however small the walls, stays
- * open). Returns exact endpoint keys mapped to their junction point. A junction only
- * involves walls that touch within the tolerance, so incremental topology rebuilds of
- * one component elect the same point as full ones.
- */
-function nearMissJunctions(
-  boundaries: readonly BoundaryNode[],
-  bodyJoints: boolean,
-  diagnostics?: OpenWallEnd[],
-) {
-  const reachOf = (a: BoundaryNode, b: BoundaryNode) =>
-    bodyJoints ? junctionReach(a, b) : WALL_JUNCTION_TOLERANCE
-  // loose: a wall end meeting nothing. A loose end whose wall crosses another is
-  // blocked; that is only checked where a join is possible.
+// Scoped to one graph extraction. Plain and body joins share the same
+// as-drawn geometry, including endpoint classification and curved samples.
+function indexBoundaries(boundaries: readonly BoundaryNode[]) {
   type Group = {
     key: string
     point: Point2D
@@ -722,6 +721,38 @@ function nearMissJunctions(
     }
   const ordered = [...groups.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
   const nearGroups = spatialIndex(ordered, (group) => pointBox(group.point))
+  for (const group of ordered) {
+    const [only, ...rest] = group.boundaryIds
+    const wall = byId.get(only!)!
+    if (rest.length || wall.boundary.type !== 'wall') continue
+    let joined = false
+    for (const other of near(pointBox(group.point), WALL_JUNCTION_TOLERANCE))
+      if (other !== wall && joinsBoundaryInterior(group.point, other)) {
+        joined = true
+        break
+      }
+    if (!joined) group.state = 'loose'
+  }
+  return { boundaries, sampled, byId, near, groups, ordered, nearGroups }
+}
+
+/**
+ * Walls drawn a few centimetres short of a corner read as joined when their drawn
+ * bodies touch there. A wall end that meets no other boundary joins the nearest
+ * boundary end within the junction tolerance, or a wall body that close to its end,
+ * whose drawn body touches its own (a visible gap, however small the walls, stays
+ * open). Returns exact endpoint keys mapped to their junction point. A junction only
+ * involves walls that touch within the tolerance, so incremental topology rebuilds of
+ * one component elect the same point as full ones.
+ */
+function nearMissJunctions(
+  index: ReturnType<typeof indexBoundaries>,
+  { bodyJoints, diagnostics }: { bodyJoints: boolean; diagnostics?: OpenWallEnd[] },
+) {
+  const { boundaries, byId, near, groups, ordered, nearGroups } = index
+  type Group = (typeof ordered)[number]
+  const reachOf = (a: BoundaryNode, b: BoundaryNode) =>
+    bodyJoints ? junctionReach(a, b) : WALL_JUNCTION_TOLERANCE
   const crossing = new Map<string, boolean>()
   const looseEnd = (end: Point2D) => groups.get(pointKey(end))?.state === 'loose'
   // The graph is planar only at junctions; connecting a wall that crosses another
@@ -742,18 +773,6 @@ function nearMissJunctions(
       crossing.set(wall.boundary.id, value)
     }
     return value
-  }
-  for (const group of ordered) {
-    const [only, ...rest] = group.boundaryIds
-    const wall = byId.get(only!)!
-    if (rest.length || wall.boundary.type !== 'wall') continue
-    let joined = false
-    for (const other of near(pointBox(group.point), WALL_JUNCTION_TOLERANCE))
-      if (other !== wall && joinsBoundaryInterior(group.point, other)) {
-        joined = true
-        break
-      }
-    if (!joined) group.state = 'loose'
   }
   const blocked = (group: Group) =>
     group.state === 'loose' && crosses(byId.get([...group.boundaryIds][0]!)!)
@@ -943,14 +962,11 @@ function nearMissJunctions(
 
 export function wallEndJoinCandidates(nodes: Readonly<Record<string, AnyNode>>, levelId: string) {
   const ends: OpenWallEnd[] = []
-  nearMissJunctions(
-    Object.values(nodes).filter(
-      (node): node is BoundaryNode =>
-        (node.type === 'wall' || node.type === 'separator') && node.parentId === levelId,
-    ),
-    true,
-    ends,
+  const boundaries = Object.values(nodes).filter(
+    (node): node is BoundaryNode =>
+      (node.type === 'wall' || node.type === 'separator') && node.parentId === levelId,
   )
+  nearMissJunctions(indexBoundaries(boundaries), { bodyJoints: true, diagnostics: ends })
   return ends
 }
 
@@ -1091,16 +1107,16 @@ function extractRoomGraph(
   // enclosed area (e.g. a room added against the middle of an existing wall)
   // never forms a cycle.
   const openEnds: OpenWallEnd[] = []
-  const { junctions, freeEnd } = nearMissJunctions(
-    walls,
+  const index = indexBoundaries(walls)
+  const { junctions, freeEnd } = nearMissJunctions(index, {
     bodyJoints,
-    diagnostics ? openEnds : undefined,
-  )
+    diagnostics: diagnostics ? openEnds : undefined,
+  })
   // Whether the body joints change the graph at all: new junctions, or doubled spans
   // dropped where joints connect walls.
   let changed = false
-  if (bodyJoints) {
-    const plain = nearMissJunctions(walls, false).junctions
+  if (bodyJoints && index.ordered.some((group) => group.state === 'loose')) {
+    const plain = nearMissJunctions(index, { bodyJoints: false }).junctions
     changed =
       plain.size !== junctions.size ||
       [...junctions].some(([key, point]) => {
@@ -1124,8 +1140,7 @@ function extractRoomGraph(
   }
   const vertices = [...vertexByKey.values()]
   if (bodyJoints) {
-    const sampled = walls.map(sampleBoundary)
-    const near = spatialIndex(sampled, (item) => item.box)
+    const { sampled, near } = index
     for (const wall of sampled)
       for (const other of near(wall.box, 0)) {
         if (wall.boundary.id >= other.boundary.id) continue
@@ -1140,12 +1155,11 @@ function extractRoomGraph(
 
   const nearVertices = spatialIndex(vertices, (vertex) => pointBox(vertex))
   const parts: { wall: BoundaryNode; points: Point2D[]; subIndex: number; snapped: boolean }[] = []
-  for (const wall of walls) {
+  for (const { boundary: wall, points, box } of index.sampled) {
     const start = pointFromTuple(wall.start)
     const end = pointFromTuple(wall.end)
     if (samePointWithinTolerance(start, end)) continue
-    const points = sampleWallPointsForRoomDetection(wall)
-    const localVertices = [...nearVertices(bboxOf(points), WALL_JUNCTION_TOLERANCE)]
+    const localVertices = [...nearVertices(box, WALL_JUNCTION_TOLERANCE)]
 
     const subPolylines: Point2D[][] = isCurvedWall(wall)
       ? splitCurvedWallAtVertices(points, localVertices, wall)
@@ -1311,6 +1325,8 @@ function extractRoomGraph(
   const visitedDirected = new Set<string>()
   const rooms: ExtractedRoom[] = []
   const innerCycles: ExtractedRoom[] = []
+  const exteriorKeys = new Set<string>()
+  const interiorKeys = new Set<string>()
   // A face walk cannot revisit a half-edge, so the half-edge count bounds its
   // length. It can revisit a vertex when dangling walls or other graph bridges
   // are traced out and back; those excursions are removed below.
@@ -1379,7 +1395,9 @@ function extractRoomGraph(
 
       const cycles = signedArea > 0 ? rooms : innerCycles
       const signature = polygonSignature(polygon)
-      if (cycles.some((room) => polygonSignature(room.polygon) === signature)) continue
+      const signatures = signedArea > 0 ? exteriorKeys : interiorKeys
+      if (signatures.has(signature)) continue
+      signatures.add(signature)
 
       let first = 0
       for (let i = 1; i < referencePoints.length; i++) {

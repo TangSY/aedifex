@@ -14,6 +14,7 @@ import { SHADOW_ONLY_LAYER } from '../../lib/layers'
 import { registerSkyLights } from '../../lib/underground-ambiance'
 import useViewer, { groundVeiled } from '../../store/use-viewer'
 import { useSceneAtmosphere } from './scene-atmosphere'
+import { fitShadowBounds } from './shadow-bounds'
 import { UndergroundAmbiance } from './underground-ambiance'
 
 // Diagnostic toggle: `?disable=shadows` skips the shadow-map render pass
@@ -61,10 +62,7 @@ const SHADOW_NORMAL_BIAS = 0.08
 // matter how the user zooms or pans — fixing the previous camera-following
 // behaviour that fell apart when zoomed out (frustum too small) or zoomed into
 // an empty corner (frustum centred on nothing).
-//
-// `site` nodes (the ground/site plane, which can be arbitrarily large) are
-// excluded so they don't blow the frustum up to cover the whole lot.
-const SHADOW_EXCLUDED_TYPES = ['site'] as const
+// Exclude the site plane so the frustum does not cover the entire lot.
 // How often (seconds) to recompute building bounds. Bounds only change while
 // editing, so we throttle the (subtree-walking) union instead of doing it every
 // frame.
@@ -204,11 +202,10 @@ export function Lights() {
       const now = state.clock.elapsedTime
       if (!sourceCamera && now - lastBoundsTime.current >= BOUNDS_REFRESH_INTERVAL) {
         lastBoundsTime.current = now
-        const box = boundsBox.current.makeEmpty()
-        for (const [id, obj] of sceneRegistry.nodes) {
-          if (SHADOW_EXCLUDED_TYPES.some((type) => sceneRegistry.byType[type]!.has(id))) continue
-          box.expandByObject(obj)
-        }
+        const box = fitShadowBounds(boundsBox.current, {
+          nodes: sceneRegistry.nodes,
+          excluded: sceneRegistry.byType.site!,
+        })
         box.getBoundingSphere(boundsSphere.current)
         const center = boundsSphere.current.center
         const radius = boundsSphere.current.radius
@@ -283,13 +280,28 @@ export function Lights() {
               : SHADOW_NORMAL_BIAS)
           cam.layers.enable(SHADOW_ONLY_LAYER)
           // A retained source frustum keeps distant context from diluting the building's shadows.
-          cam.left = sourceCamera?.left ?? -size
-          cam.right = sourceCamera?.right ?? size
-          cam.top = sourceCamera?.top ?? size
-          cam.bottom = sourceCamera?.bottom ?? -size
-          cam.near = sourceCamera?.near ?? near
-          cam.far = sourceCamera?.far ?? far
-          cam.updateProjectionMatrix()
+          const left = sourceCamera?.left ?? -size
+          const right = sourceCamera?.right ?? size
+          const top = sourceCamera?.top ?? size
+          const bottom = sourceCamera?.bottom ?? -size
+          const clipNear = sourceCamera?.near ?? near
+          const clipFar = sourceCamera?.far ?? far
+          if (
+            cam.left !== left ||
+            cam.right !== right ||
+            cam.top !== top ||
+            cam.bottom !== bottom ||
+            cam.near !== clipNear ||
+            cam.far !== clipFar
+          ) {
+            cam.left = left
+            cam.right = right
+            cam.top = top
+            cam.bottom = bottom
+            cam.near = clipNear
+            cam.far = clipFar
+            cam.updateProjectionMatrix()
+          }
           if (SHADOW_CAMERA_DEBUG) {
             let helper = shadowHelpers.current[0]
             if (!helper) {

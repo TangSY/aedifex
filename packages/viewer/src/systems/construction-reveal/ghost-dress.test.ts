@@ -111,3 +111,18 @@ describe('the picture of a deleted wall', () => {
     expect(clone.material).toBe(worn)
   })
 })
+
+test('only the departing copy stops casting shadows, including nested meshes', () => {
+  const { source } = cutAway(wall(), false)
+  source.castShadow = true
+  const child = source.clone()
+  child.receiveShadow = true
+  source.add(child)
+  const copy = source.clone(true)
+  dressDeletionGhost(source, copy)
+  expect(copy.castShadow).toBe(false)
+  expect(copy.children[0]?.castShadow).toBe(false)
+  expect(copy.children[0]?.receiveShadow).toBe(true)
+  expect(source.castShadow).toBe(true)
+  expect(child.castShadow).toBe(true)
+})
