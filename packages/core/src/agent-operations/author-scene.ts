@@ -51,6 +51,7 @@ import { addObject } from './add-object'
 import { authoredSceneChanges } from './authored-scene-merge'
 import { paint } from './paint'
 import { pointInPolygon, projectWorldPointToWallLocalX, type Vec2 } from './plan-geometry'
+import { slabWarnings } from './room-findings'
 import { resolveInlinePaintMaterial } from './scene-materials'
 import { queryNodes } from './scene-queries'
 import type { AgentContext, AgentOperationOutcome, SceneNodes } from './types'
@@ -1359,6 +1360,20 @@ export function authorScene(
       report.lights++
     }
   })
+
+  if (report.slabs) {
+    const authored = new Map(
+      Object.entries(report.ids)
+        .filter(([key]) => key.startsWith('slab/'))
+        .map(([key, id]) => [id, key]),
+    )
+    for (const { id: levelId } of levelNodes) {
+      for (const finding of slabWarnings(written, { levelId })) {
+        const slab = finding.nodeIds.find((id) => authored.has(id))
+        if (slab) warn(authored.get(slab)!, finding.type, finding.message)
+      }
+    }
+  }
 
   const nodes = Object.fromEntries(Object.entries(written).filter(([id]) => !scaffoldIds.has(id)))
   const candidate: AuthorSceneState = {

@@ -18,6 +18,7 @@ import {
 import { applySceneChanges } from './apply-changes'
 import { type LevelTargetInput, targetLevel } from './level-target'
 import { polygonArea, type Vec2 } from './plan-geometry'
+import { slabWarnings } from './room-findings'
 import { levelRole, queryNodes } from './scene-queries'
 import type { AgentOperation, SceneNodes } from './types'
 
@@ -107,7 +108,12 @@ function derivedSurfaces(nodes: SceneNodes, levelId: string, zoneId: string) {
   const ceiling = children.find(
     (node) => node.type === 'ceiling' && node.boundary === 'auto' && node.zoneId === zoneId,
   )
-  return { slabId: slab?.id ?? null, ceilingId: ceiling?.id ?? null }
+  const warnings = slab && slabWarnings(nodes, { levelId, targetId: slab.id })
+  return {
+    slabId: slab?.id ?? null,
+    ceilingId: ceiling?.id ?? null,
+    ...(warnings?.length && { warnings }),
+  }
 }
 
 const roundArea = (value: number) => Math.round(value * 100) / 100

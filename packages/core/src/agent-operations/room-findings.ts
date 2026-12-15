@@ -1,9 +1,18 @@
+import { liftedManualSlab } from '../lib/floor-construction-lift'
+import { withHostedCutterHoles } from '../lib/object-cuts'
 import { area, intersection, type Polygon, type Ring, union } from '../lib/polygon-boolean'
 import { polygonInteriorPoint } from '../lib/polygon-label'
+import { roomDrawnFloor } from '../lib/room-drawn-floor'
 import { distanceToSegment } from '../lib/room-topology-index'
+import {
+  getRenderableSlabPolygon,
+  prepareSlabPolygonContext,
+  slabPolygonContextForLevel,
+} from '../lib/slab-polygon'
 import { detectSpacesForLevel } from '../lib/space-detection'
-import type { AnyNode } from '../schema'
-import { nodesOnLevel } from './scene-queries'
+import type { AnyNode, SlabNode } from '../schema'
+import { DEFAULT_SLAB_ELEVATION } from '../schema/nodes/slab'
+import { nodesOnLevel, queryNodes } from './scene-queries'
 import type { SceneNodes } from './types'
 
 /** A space the walls and separators enclose, where a finding about it places it. */
@@ -33,6 +42,24 @@ export type RoomFinding =
       zoneId: string
     }
   | { type: 'room_unnamed'; message: string; severity: 'info'; levelId: string; zoneId: string }
+  | SlabOverlap
+  | {
+      type: 'room_floor_replaced'
+      levelId: string
+      zoneId: string
+      nodeIds: string[]
+      severity: 'info'
+      message: string
+    }
+
+type SlabOverlap = {
+  type: 'slab_floor_overlap'
+  severity: 'warning'
+  levelId: string
+  nodeIds: string[]
+  area: number
+  message: string
+}
 
 type Zone = AnyNode & { type: 'zone' }
 type Wall = AnyNode & { type: 'wall' }
@@ -73,6 +100,71 @@ function covered(part: Shape, cover: readonly Shape[]): number {
   if (near.length === 0) return 0
   const joined = near.length === 1 ? near[0]!.polygon : union(near.map((shape) => shape.polygon))
   return area(intersection(part.polygon, joined)) / part.area
+}
+
+function floorSurfaces(nodes: SceneNodes, levelId: string) {
+  const slabs = queryNodes<SlabNode>(nodes, { type: 'slab', parentId: levelId }).filter(
+    (node) => node.visible !== false && !node.recessed && node.polygon.length >= 3,
+  )
+  const drawn = (slab: SlabNode) => !slab.autoFromWalls && !slab.plateRole && !slab.boundary
+  if (!slabs.some(drawn)) return []
+  const context = prepareSlabPolygonContext(
+    slabPolygonContextForLevel(nodes[levelId] ?? null, (id) => nodes[id], slabs),
+  )
+  return slabs.flatMap((raw) => {
+    const slab = withHostedCutterHoles(liftedManualSlab(nodes, raw), nodes)
+    const outline = getRenderableSlabPolygon(slab, context)
+    return outline.length < 3
+      ? []
+      : [{ slab, drawn: drawn(raw), shape: shapeOf(outline, slab.holes) }]
+  })
+}
+
+function findOverlaps({
+  levelId,
+  surfaces,
+  targetId,
+}: {
+  levelId: string
+  surfaces: ReturnType<typeof floorSurfaces>
+  targetId?: string
+}) {
+  const findings: SlabOverlap[] = []
+  for (const [index, a] of surfaces.entries()) {
+    if (targetId && a.slab.id !== targetId) continue
+    for (let j = targetId ? 0 : index + 1; j < surfaces.length; j++) {
+      const b = surfaces[j]!
+      if (
+        a === b ||
+        !(a.drawn || b.drawn) ||
+        Math.abs(a.slab.elevation - b.slab.elevation) > 1e-4 ||
+        !overlap(a.shape, b.shape)
+      )
+        continue
+      const shared = area(intersection(a.shape.polygon, b.shape.polygon))
+      if (shared < 0.01) continue
+      const advice =
+        a.drawn && b.drawn
+          ? 'Trim one slab to remove the duplicate area.'
+          : 'Keep the room floor and trim the separate slab to its exterior area.'
+      findings.push({
+        type: 'slab_floor_overlap',
+        severity: 'warning',
+        levelId,
+        nodeIds: [a.slab.id, b.slab.id],
+        area: round(shared),
+        message: `Slabs ${a.slab.id} and ${b.slab.id} overlap by ${round(shared)} m² at the same elevation. ${advice}`,
+      })
+    }
+  }
+  return findings
+}
+
+export function slabWarnings(
+  nodes: SceneNodes,
+  { levelId, targetId }: { levelId: string; targetId?: string },
+) {
+  return findOverlaps({ levelId, targetId, surfaces: floorSurfaces(nodes, levelId) })
 }
 
 /** How much of a zone's outline runs along a wall, 0 to 1: a zone mostly walled is meant as a room. */
@@ -141,7 +233,8 @@ export function roomFindings(
   // A wall with no height of its own stands as high as its storey.
   const roomWalls = walls.filter((wall) => (wall.height ?? ROOM_WALL_HEIGHT) >= ROOM_WALL_HEIGHT)
   const rooms = zones.map((zone) => zone.spaceRole === 'room' || walled(zone, roomWalls) >= HALF)
-  const issues: RoomFinding[] = []
+  const surfaces = floorSurfaces(nodes, levelId)
+  const issues: RoomFinding[] = findOverlaps({ levelId, surfaces })
 
   spaces.forEach((space, index) => {
     const shape = spaceShapes[index]!
@@ -177,6 +270,31 @@ export function roomFindings(
   zones.forEach((zone, index) => {
     if (!rooms[index]) return
     const room = zone.spaceRole === 'room'
+    if (
+      room &&
+      surfaces.length &&
+      zone.hasFloor === false &&
+      zone.floor?.support !== 'open' &&
+      !roomDrawnFloor(nodes, zone.id)
+    ) {
+      const expected = zone.floor?.elevation ?? DEFAULT_SLAB_ELEVATION
+      const covering = surfaces.filter(
+        ({ slab, drawn, shape }) =>
+          drawn &&
+          slab.support !== 'open' &&
+          Math.abs(slab.elevation - expected) <= 0.01 &&
+          covered(zoneShapes[index]!, [shape]) >= HALF,
+      )
+      if (covering.length)
+        issues.push({
+          type: 'room_floor_replaced',
+          severity: 'info',
+          levelId,
+          zoneId: zone.id,
+          nodeIds: [zone.id, ...covering.map(({ slab }) => slab.id)],
+          message: `Room ${label(zone)} has its floor disabled. A drawn slab covers at least half of the room at floor height. If unintended, restore the room floor and trim the drawn slab.`,
+        })
+    }
     const unnamed = PLACEHOLDER_NAME.test(zone.name)
     const declaredOpen = zone.enclosureStatus === 'open' && !zone.autoFromWalls
     const opened = zone.enclosureStatus === 'open' && zone.autoFromWalls
