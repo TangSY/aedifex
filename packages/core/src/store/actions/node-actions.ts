@@ -1,3 +1,4 @@
+import { resolveStructureEdits } from '../../commands/structure/bindings'
 import { planWallDeletion } from '../../commands/structure/plan-wall-deletion'
 import type { StructurePlan } from '../../commands/structure/shared'
 import { withoutFloorStepOverrideKeys } from '../../lib/floor-step-finish'
@@ -1521,6 +1522,12 @@ const applyNodeChangesActionImpl = (
 
     refreshDefaultGuttersForRoofIds(nextNodes, roofsToRefresh, nodesToMarkDirty, nodesToClearDirty)
 
+    resolveStructureEdits({
+      before: state.nodes,
+      next: nextNodes,
+      changed: [...updateOps.map((op) => op.id), ...allIdsToDelete],
+      dirty: nodesToMarkDirty,
+    })
     addActiveSceneCommitNodeIds([
       ...allIdsToDelete,
       ...nodesToMarkDirty,
@@ -1657,6 +1664,12 @@ const updateNodesActionImpl = (
       extraNodesToDelete,
     )
 
+    resolveStructureEdits({
+      before: state.nodes,
+      next: nextNodes,
+      changed: updates.map((op) => op.id),
+      dirty: extraNodesToUpdate,
+    })
     addActiveSceneCommitNodeIds([
       ...updates.map(({ id }) => id),
       ...parentsToUpdate,
@@ -2009,6 +2022,12 @@ export function planNodeDeletion(
     nodesToMarkDirty.add(id)
   }
 
+  resolveStructureEdits({
+    before: scene.nodes,
+    next: nextNodes,
+    changed: [...deletedIds, ...nodesToMarkDirty],
+    dirty: nodesToMarkDirty,
+  })
   const unsettledIds = new Set<AnyNodeId>()
   const regeneratedHostIds = new Set<AnyNodeId>()
   if (mintDefaults) {

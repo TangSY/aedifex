@@ -827,6 +827,25 @@ const meta = (path: string, r: Omit<Row, 'kind' | 'path'>) =>
   row({ kind: '*', path: `metadata.${path}`, ...r })
 
 export const METADATA_REFERENCES: readonly ExistingReference[] = [
+  meta('aedifexStructureV1.owner', {
+    ...policy('node', 'internal', 'drop', 'strip'),
+    dependents: ['metadata.aedifexStructureV1'],
+    note: 'A copied slice with a different owner keeps its geometry without driving the source.',
+  }),
+  meta('aedifexStructureV1.level', {
+    ...policy('node', 'membership', 'drop', 'strip'),
+    targetKinds: ['level'],
+  }),
+  meta('aedifexStructureV1.group', {
+    ...policy('label', 'connection', 'drop', 'strip'),
+    note: 'Shared span label scoped to one building and kind.',
+  }),
+  meta('aedifexStructureV1.axes[]', {
+    ...policy('node', 'control', 'freeze', 'strip'),
+    targetKinds: ['structural-grid'],
+    dependents: ['metadata.aedifexStructureV1.fraction'],
+    remaps: ['delete-nodes'],
+  }),
   meta('authorSceneState.buildingId', {
     ...policy('node', 'internal', 'drop', 'strip'),
     remaps: ['clone-scene-graph', 'clone-level-subtree'],

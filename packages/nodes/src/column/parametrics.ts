@@ -22,5 +22,6 @@ export const columnParametrics: ParametricDescriptor<ColumnNode> = {
       ],
     },
   ],
+  trailingSection: () => import('../structural-grid/binding-section'),
   customPanel: () => import('./panel'),
 }

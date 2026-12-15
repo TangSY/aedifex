@@ -5,6 +5,16 @@ export {
   resolveZoneTransformHosts,
   type SupportHostAssignment,
 } from './apply-zone-transform'
+export {
+  canLinkStructure,
+  gridAxisIntersection,
+  planColumnBinding,
+  planStructureSpan,
+  projectOnGridAxis,
+  structureLevels,
+  structureLink,
+  unlinkStructure,
+} from './bindings'
 export { type CreateMezzanineInput, createMezzanine } from './create-mezzanine'
 export {
   type CreateZoneInput,

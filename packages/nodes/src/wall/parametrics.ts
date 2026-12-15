@@ -34,5 +34,6 @@ export const wallParametrics: ParametricDescriptor<WallNode> = {
   // aware Curve slider that's only shown when no door / window / wall-
   // attached item lives on the wall. The auto-inspector can't express
   // "derived" or "conditionally visible" yet — kept as a custom panel.
+  trailingSection: () => import('../structural-grid/binding-section'),
   customPanel: () => import('./panel'),
 }

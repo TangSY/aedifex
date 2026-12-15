@@ -36,6 +36,7 @@ export const structuralGridDefinition: NodeDefinition<typeof StructuralGridNode>
     presettable: false,
   },
 
+  parametrics: { groups: [], trailingSection: () => import('./binding-section') },
   dirtyTracking: false,
   floorplan: buildStructuralGridFloorplan,
   toolHints: [

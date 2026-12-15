@@ -111,6 +111,16 @@ export function ParametricInspector({
 
   if (!selectedId || !def || !parametrics) return null
 
+  const TrailingSection = parametrics.trailingSection
+    ? resolveCustomPanel(parametrics.trailingSection)
+    : null
+
+  const extra = TrailingSection && (
+    <Suspense fallback={null}>
+      <CustomPanelSlot Component={TrailingSection} nodeId={selectedId} />
+    </Suspense>
+  )
+
   // `parametrics.customPanel` escape hatch — kind owns its panel
   // entirely (loaded lazily so the bundle isn't eager). Used by kinds
   // whose editor has non-parametric concerns (slab holes list, ceiling
@@ -122,7 +132,7 @@ export function ParametricInspector({
     // Custom panels render their own `<PanelWrapper>` and don't thread a
     // `footer` prop, so hand the host footer down via context.
     return (
-      <InspectorFooterContext.Provider value={footer}>
+      <InspectorFooterContext.Provider value={extra ? <>{extra}{footer}</> : footer}>
         <Suspense fallback={null}>
           <CustomPanelSlot Component={CustomPanel} nodeId={selectedId} />
         </Suspense>
@@ -136,10 +146,6 @@ export function ParametricInspector({
   const canMove = !!def.capabilities.movable
   const canDelete = def.capabilities.deletable
   const isZone = nodeType === 'zone'
-
-  const TrailingSection = parametrics.trailingSection
-    ? resolveCustomPanel(parametrics.trailingSection)
-    : null
 
   return (
     <PanelWrapper
@@ -165,11 +171,7 @@ export function ParametricInspector({
           ))}
         </PanelSection>
       ))}
-      {TrailingSection && (
-        <Suspense fallback={null}>
-          <CustomPanelSlot Component={TrailingSection} nodeId={selectedId} />
-        </Suspense>
-      )}
+      {extra}
       {(canMove || canDelete || (parametrics.actions && parametrics.actions.length > 0)) && (
         <PanelSection title="Actions">
           <ActionGroup
