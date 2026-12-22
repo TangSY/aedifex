@@ -63,7 +63,7 @@ const asset = {
   thumbnail: '',
   dimensions: [0.2, 0.2, 0.2],
 }
-const hostKinds = ['shelf', 'counter', 'bar', 'item', 'named', 'generated'] as const
+const hostKinds = ['shelf', 'counter', 'module', 'bar', 'item', 'named', 'generated'] as const
 let restore: () => void
 let savedScene: ReturnType<typeof useScene.getState>
 let savedEditor: ReturnType<typeof useEditor.getState>
@@ -195,6 +195,16 @@ function fixture(
       children: [module.id],
       withCountertop: true,
       barLedge: kind === 'bar' ? { edge: 'back', height: 1.2, depth: 0.4 } : undefined,
+    })
+  else if (kind === 'module')
+    host = CabinetModuleNode.parse({
+      ...module,
+      ...common,
+      rotation: 0.6,
+      showPlinth: false,
+      carcassHeight: 0.97,
+      withCountertop: true,
+      countertopThickness: 0.03,
     })
   else if (kind === 'item')
     host = ItemNode.parse({

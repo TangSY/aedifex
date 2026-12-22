@@ -783,17 +783,24 @@ for (const kind of ['column', 'block', 'plugin', 'shelf', 'item', 'procedural-it
       await renderer.unmount()
     }
   })
-/** Drops `child` at `point` with the given event order; returns the commit and the preview at release. */
-async function dropOnCounter(
-  mover: Mover,
-  order: string,
-  layout: 'run' | 'nested corner' | 'standalone module',
-  point: (nodes: ReturnType<typeof kitchen>) => Vector3,
-) {
+async function dropOnCounter({
+  mover,
+  order,
+  layout,
+  point,
+  fresh = false,
+}: {
+  mover: Mover
+  order: string
+  layout: 'run' | 'nested corner' | 'standalone module'
+  point: (nodes: ReturnType<typeof kitchen>) => Vector3
+  fresh?: boolean
+}) {
   const counters = kitchen(true)
   const { run, sink, plain } = counters
-  const child = childFor(mover)
-  if (layout === 'run') seed([run, sink, plain, child])
+  const child = childFor(mover, fresh)
+  const initialChildren = fresh ? [] : [child]
+  if (layout === 'run') seed([run, sink, plain, ...initialChildren])
   else {
     const outer = CabinetNode.parse({
       id: 'cabinet_outer',
@@ -812,10 +819,10 @@ async function dropOnCounter(
       plain.showPlinth = true
       plain.plinthHeight = 0.1
     }
-    seed([...(layout === 'nested corner' ? [outer, run, sink] : []), plain, child])
+    seed([...(layout === 'nested corner' ? [outer, run, sink] : []), plain, ...initialChildren])
   }
-  arm(mover, child, false)
-  const renderer = await create(<Scene mover={mover} child={child} />)
+  arm(mover, child, fresh)
+  const renderer = await create(<Scene mover={mover} child={child} fresh={fresh} />)
   try {
     await settle(renderer)
     const pointer = pointerDispatcher(layout === 'standalone module')
@@ -824,14 +831,17 @@ async function dropOnCounter(
     const target = point(counters)
     await pointer.send(target, order)
     await settle(renderer)
-    const previewMesh = sceneRegistry.nodes.get(child.id)!
+    const id = fresh ? liveChild(mover).id : child.id
+    const previewMesh = sceneRegistry.nodes.get(id)!
     previewMesh.updateWorldMatrix(true, false)
     const preview = previewMesh.matrixWorld.clone()
     await pointer.send(target, order, true)
     await settle(renderer)
     expect(useInteractionScope.getState().scope.kind).toBe('idle')
-    const committed = useScene.getState().nodes[child.id] as ItemNode | ProceduralItemNode
-    const mesh = sceneRegistry.nodes.get(child.id)!
+    if (fresh) expect(useScene.getState().nodes[id]).toBeUndefined()
+    const committed = liveChild(mover)
+    if (!fresh) expect(committed.id).toBe(child.id)
+    const mesh = sceneRegistry.nodes.get(committed.id)!
     mesh.updateWorldMatrix(true, false)
     return {
       committed,
@@ -862,7 +872,9 @@ for (const [x, y, z] of [
     const drops = []
     for (const mover of ['catalog', 'registry'] as const)
       for (const order of ['grid first', 'host first'])
-        drops.push(await dropOnCounter(mover, order, 'run', () => new Vector3(x, y, z)))
+        drops.push(
+          await dropOnCounter({ mover, order, layout: 'run', point: () => new Vector3(x, y, z) }),
+        )
     for (const { committed, preview, world, ray } of drops) {
       expect(committed.parentId).toBe('cabinet_browser')
       expect(committed.rotation).toEqual([0, 0, 0])
@@ -881,9 +893,13 @@ for (const mover of ['catalog', 'registry'] as const)
     const drops = []
     for (const order of ['grid first', 'host first'])
       drops.push(
-        await dropOnCounter(mover, order, 'nested corner', ({ run }) =>
-          sceneRegistry.nodes.get(run.id)!.localToWorld(new Vector3(1, 0.92, 0.1)),
-        ),
+        await dropOnCounter({
+          mover,
+          order,
+          layout: 'nested corner',
+          point: ({ run }) =>
+            sceneRegistry.nodes.get(run.id)!.localToWorld(new Vector3(1, 0.92, 0.1)),
+        }),
       )
     for (const { committed, preview, world } of drops) {
       expect(committed.parentId).toBe('cabinet_browser')
@@ -896,24 +912,54 @@ for (const mover of ['catalog', 'registry'] as const)
     expect({ ...drops[1]!.committed, id: null }).toEqual({ ...drops[0]!.committed, id: null })
   })
 
-test('a standalone module with a countertop hosts a registry drop on its top for either event order', async () => {
-  const drops = []
+for (const [mover, fresh] of [
+  ['catalog', true],
+  ['catalog', false],
+  ['registry', false],
+] as const)
   for (const order of ['grid first', 'host first'])
-    drops.push(
-      await dropOnCounter(
-        'registry',
+    test(`${mover} ${fresh ? 'fresh' : 'move'}: standalone countertop preserves the preview (${order})`, async () => {
+      const { committed, preview, world } = await dropOnCounter({
+        mover,
+        fresh,
         order,
-        'standalone module',
-        () => new Vector3(0.15, 0.92, 0.1),
-      ),
-    )
-  for (const { committed, preview, world } of drops) {
-    expect(committed.parentId).toBe('cabinet-module_plain')
-    expect(committed.position[0]).toBeCloseTo(0.15, 6)
-    expect(committed.position[1]).toBeCloseTo(0.92, 6)
-    expect(committed.position[2]).toBeCloseTo(0.1, 6)
-    expectSameMatrix(world, preview)
+        layout: 'standalone module',
+        point: () => new Vector3(0.15, 0.92, 0.1),
+      })
+      expect(committed.parentId).toBe('cabinet-module_plain')
+      expect(committed.position[0]).toBeCloseTo(0.15, 6)
+      expect(committed.position[1]).toBeCloseTo(0.92, 6)
+      expect(committed.position[2]).toBeCloseTo(0.1, 6)
+      expectSameMatrix(world, preview)
+    })
+
+test('catalog placement requires the finished module top even for an existing hit', () => {
+  const { run, plain } = kitchen(true)
+  const host = {
+    ...plain,
+    parentId: level.id,
+    showPlinth: false,
+    carcassHeight: 0.8,
+    withCountertop: true,
+    countertopThickness: 0.02,
   }
+  seed([run, host])
+  const scene = createSceneApi(useScene)
+  const place = (module: CabinetModuleNode, y: number) =>
+    resolveSurfacePlacement({
+      host: module,
+      childKind: 'item',
+      childFootprint: { size: [0.1, 0.2, 0.1], rotationY: 0 },
+      hit: { point: [0, y, 0], normalWorldY: 1 },
+      scene,
+    })
+  expect(place(host, 0.82)).not.toBeNull()
+  expect(place(host, 0.4)).toBeNull()
+  expect(place({ ...host, withCountertop: false }, 0.8)).toBeNull()
+  expect(place({ ...host, countertopThickness: 0 }, 0.8)).toBeNull()
+  const provider = getSurfaceProvider(host)
+  const top = provider.resolveHit(host, { point: [0, 0.82, 0], normalWorldY: 1 }, { scene })!
+  expect(provider.accepts!({ ...host, parentId: run.id }, 'item', top, { scene })).toBe(false)
 })
 
 for (const kind of ['column', 'box', 'L notch'] as const)

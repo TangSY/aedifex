@@ -11,6 +11,7 @@ import {
 } from '@aedifex/core'
 import { cooktopFootprint, sinkFaucetFootprint, sinkOpening } from './appliance-layout'
 import { type CabinetSlab, getCabinetCountertopLayout } from './countertop-layout'
+import { CABINET_EDGE_EPSILON, totalCabinetHeight } from './run-ops'
 import { isCooktopCompartmentType } from './stack'
 
 function rectangle(x: number, z: number, width: number, depth: number): [number, number][] {
@@ -135,14 +136,26 @@ export const cabinetSurfaceProvider: SurfaceProvider = {
   },
 }
 
+function belongsToRun(host: AnyNode, ctx: SurfaceContext) {
+  return !!host.parentId && ctx.scene.get(host.parentId as AnyNodeId)?.type === 'cabinet'
+}
+
 export const cabinetModuleSurfaceProvider: SurfaceProvider = {
   childFrame: 'host-local',
-  // Catalog placement has always targeted runs; standalone module hosting belongs to registry movers.
-  accepts: (_host, childKind) => childKind !== 'item',
+  accepts(host, childKind, surface, ctx) {
+    if (childKind !== 'item') return true
+    // The same mesh also exposes upward-facing interior boards.
+    return (
+      host.type === 'cabinet-module' &&
+      host.withCountertop &&
+      host.countertopThickness > 0 &&
+      !belongsToRun(host, ctx) &&
+      Math.abs(totalCabinetHeight(host) - surface.position[1]) <= CABINET_EDGE_EPSILON
+    )
+  },
   resolveHit(host, hit, ctx) {
-    const parent = host.parentId ? ctx.scene.get(host.parentId as AnyNodeId) : undefined
     // A run owns its counter and cutouts; its module meshes must let the hit bubble.
-    if (parent?.type === 'cabinet') return null
+    if (belongsToRun(host, ctx)) return null
     return hitDerivedSurfaceProvider.resolveHit(host, hit, ctx)
   },
 }
