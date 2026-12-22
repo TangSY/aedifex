@@ -12,17 +12,86 @@ const START_TIMEOUT_MS = 15_000
 const FRAME_CSP =
   "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:"
 const FRAME_HTML = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><script>
+const outstanding = new Set()
+const limit = 256 * 1024 * 1024
 let worker
-addEventListener('message', (event) => {
-  if (event.source !== parent) return
-  const data = event.data
-  if (data && data.type === 'start') {
-    worker = new Worker(URL.createObjectURL(new Blob([data.source], { type: 'text/javascript' })))
-    worker.onmessage = (e) => parent.postMessage(e.data, '*', e.data && e.data.output ? [e.data.output.glb] : [])
-    worker.onerror = (e) => parent.postMessage({ crashed: e.message || 'The compile worker crashed' }, '*')
+let ready = false
+
+function shortError(value) {
+  return typeof value === 'string' && value ? value.slice(0, 2000) : 'Geometry compilation failed'
+}
+
+// Only the GLB is binary. Bound the rest before cloning it into the editor.
+function validBuild(output) {
+  if (!output || Object.getPrototypeOf(output) !== Object.prototype) return false
+  if (!(output.glb instanceof ArrayBuffer) || !output.glb.byteLength) return false
+  let remaining = limit - output.glb.byteLength
+  const seen = new Set()
+  function fits(value, depth) {
+    if (depth > 64 || remaining < 0) return false
+    if (typeof value === 'string') remaining -= value.length * 2
+    if (value == null || ['number', 'string', 'boolean'].includes(typeof value)) return remaining >= 0
+    if (typeof value !== 'object') return false
+    if (Array.isArray(value)) {
+      if (value.length > remaining / 8) return false
+      remaining -= value.length * 8
+    } else if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
+      return false
+    }
+    if (seen.has(value)) return false
+    seen.add(value)
+    for (const key in value) {
+      if (!Object.hasOwn(value, key)) continue
+      remaining -= 16 + key.length * 2
+      if (!fits(value[key], depth + 1)) return false
+    }
+    seen.delete(value)
+    return true
+  }
+  const { glb, ...metadata } = output
+  return fits(metadata, 0)
+}
+
+function relay({ data }) {
+  if (!worker || !data || typeof data !== 'object') return
+  if (data.ready === true && !ready) {
+    ready = true
+    parent.postMessage({ ready: true }, '*')
     return
   }
-  if (worker) worker.postMessage(data)
+  const { id, ok, output } = data
+  if (!outstanding.delete(id)) return
+  if (ok === true && validBuild(output)) {
+    parent.postMessage({ id, ok: true, output }, '*', [output.glb])
+  } else {
+    const error = ok === true ? 'Invalid or oversized geometry result' : shortError(data.error)
+    parent.postMessage({ id, ok: false, error }, '*')
+  }
+}
+
+function crash(event) {
+  if (!worker) return
+  worker.terminate()
+  worker = null
+  outstanding.clear()
+  parent.postMessage({ crashed: shortError(event.message) }, '*')
+}
+
+addEventListener('message', ({ source, data }) => {
+  if (source !== parent || !data) return
+  if (data.type === 'start') {
+    if (worker || ready) return
+    const url = URL.createObjectURL(new Blob([data.source], { type: 'text/javascript' }))
+    worker = new Worker(url)
+    URL.revokeObjectURL(url)
+    worker.onmessage = relay
+    worker.onmessageerror = crash
+    worker.onerror = crash
+    return
+  }
+  if (!worker || !ready || !Number.isSafeInteger(data.id) || outstanding.has(data.id)) return
+  outstanding.add(data.id)
+  worker.postMessage(data)
 })
 parent.postMessage({ frame: true }, '*')
 </script>`
@@ -61,7 +130,12 @@ if (typeof window !== 'undefined') {
   window.addEventListener('message', (event: MessageEvent<FrameMessage>) => {
     if (!frame || event.source !== frame.contentWindow) return
     const message = event.data
-    if ('crashed' in message) return reset(new Error(message.crashed))
+    if (!message || typeof message !== 'object') return
+    if ('crashed' in message) {
+      if (onFrameMessage) onFrameMessage(message)
+      else reset(new Error(message.crashed))
+      return
+    }
     if ('id' in message) {
       const entry = pending.get(message.id)
       if (!entry) return
@@ -106,11 +180,17 @@ function startSandbox(): Promise<Window> {
     iframe.srcdoc = FRAME_HTML
     frame = iframe
     const ready = new Promise<Window>((resolve, reject) => {
-      const timer = setTimeout(
-        () => reject(new Error('The script sandbox did not start')),
-        START_TIMEOUT_MS,
-      )
+      const timer = setTimeout(() => {
+        onFrameMessage = null
+        reject(new Error('The script sandbox did not start'))
+      }, START_TIMEOUT_MS)
       onFrameMessage = (message) => {
+        if ('crashed' in message) {
+          clearTimeout(timer)
+          onFrameMessage = null
+          reject(new Error(message.crashed))
+          return
+        }
         const target = iframe.contentWindow
         if (!target) return
         if ('frame' in message)

@@ -26,6 +26,8 @@ const BLOCKED = [
   'Request',
   'Response',
   'FontFace',
+  'postMessage',
+  'reportError',
 ] as const
 
 const post = self.postMessage.bind(self)
@@ -52,12 +54,15 @@ type Request = {
 }
 
 self.addEventListener('message', async (event: MessageEvent<Request>) => {
+  if (!event.isTrusted) return
   const { id, code, params, inputs } = event.data
   try {
     const output = await compileGeometryScript({ code, params, inputs })
     post({ id, ok: true, output }, [output.glb])
   } catch (error) {
-    post({ id, ok: false, error: error instanceof Error ? error.message : String(error) })
+    const description = error instanceof Error ? error.message : error
+    const message = typeof description === 'string' ? description : 'Geometry compilation failed'
+    post({ id, ok: false, error: message.slice(0, 2000) })
   }
 })
 post({ ready: true })
