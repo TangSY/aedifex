@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { type AnyNode, BuildingNode, LevelNode, WallNode } from '../schema'
-import { findBuildingAncestorId, findLevelAncestorId } from './node-ancestry'
+import { findBuildingAncestorId, findLevelAncestorId, resolveLevelId } from './node-ancestry'
 
 test('finds each ancestor and terminates on a cyclic or missing parent', () => {
   const building = BuildingNode.parse({})
@@ -18,4 +18,20 @@ test('finds each ancestor and terminates on a cyclic or missing parent', () => {
   expect(
     findLevelAncestorId(wall.id, { ...nodes, [wall.id]: { ...wall, parentId: 'level_missing' } }),
   ).toBeNull()
+})
+
+test('level lookup treats a cycle as an orphan without truncating deep valid paths', () => {
+  const level = LevelNode.parse({})
+  const nodes: Record<string, AnyNode> = { [level.id]: level }
+  let parentId: string = level.id
+  for (let i = 0; i < 24; i++) {
+    const wall = WallNode.parse({ parentId, start: [0, 0], end: [1, 0] })
+    nodes[wall.id] = wall
+    parentId = wall.id
+  }
+  const last = nodes[parentId]!
+  expect(resolveLevelId(last, nodes)).toBe(level.id)
+  const first = Object.values(nodes).find((node) => node.parentId === level.id)!
+  first.parentId = last.id
+  expect(resolveLevelId(last, nodes)).toBe('default')
 })

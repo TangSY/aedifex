@@ -133,8 +133,11 @@ function hasSelectedAncestor(
 ) {
   let parentId = nodes[id]?.parentId as AnyNodeId | null
 
+  const visited = new Set<AnyNodeId>()
   while (parentId) {
     if (selectedIds.has(parentId)) return true
+    if (visited.has(parentId)) break
+    visited.add(parentId)
     parentId = nodes[parentId]?.parentId as AnyNodeId | null
   }
 

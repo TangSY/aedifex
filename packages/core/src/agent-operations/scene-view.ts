@@ -26,6 +26,7 @@ import { getActiveRoofHeight } from '../schema'
 import { isCeilingGeometry, isRoofGeometry } from '../services/roof-level'
 import { EXPLODED_GAP, getLevelElevations } from '../services/storey'
 import { resolveWallExteriorSide } from '../systems/wall/wall-assembly'
+import { itemHostChain } from './item-space'
 import { pointInPolygon } from './plan-geometry'
 import { queryNodes } from './scene-queries'
 
@@ -365,39 +366,41 @@ function itemLevelPose(
   item: ItemNode,
   storeyHeight: (levelId: string) => number,
 ): { x: number; y: number; z: number; yaw: number; levelId: string } | null {
-  const parent = nodes[item.parentId ?? '']
-  const [px, py, pz] = item.position
-  const yaw = item.rotation?.[1] ?? 0
-  if (parent?.type === 'level') return { x: px, y: py, z: pz, yaw, levelId: parent.id }
-  if (parent?.type === 'wall') {
+  const chain = itemHostChain(item, (id) => nodes[id])
+  if (!chain) return null
+  const { hosts, parent } = chain
+  const root = hosts.at(-1) ?? item
+  const [px, py, pz] = root.position
+  const yaw = root.rotation?.[1] ?? 0
+  if (!parent) return null
+  let pose: Standing & { levelId: string } = { x: px, y: py, z: pz, yaw, levelId: parent.id }
+  if (parent.type === 'wall') {
     const [dx, dz] = [parent.end[0] - parent.start[0], parent.end[1] - parent.start[1]]
     const length = Math.hypot(dx, dz) || 1
     const [ux, uz] = [dx / length, dz / length]
-    return {
+    pose = {
       x: parent.start[0] + ux * px - uz * pz,
       y: py,
       z: parent.start[1] + uz * px + ux * pz,
       yaw,
       levelId: parent.parentId ?? '',
     }
+  } else if (parent.type === 'ceiling') {
+    pose.levelId = parent.parentId ?? ''
+    pose.y += parent.height ?? storeyHeight(pose.levelId)
+  } else if (parent.type !== 'level') return null
+
+  for (let i = hosts.length - 1; i >= 0; i--) {
+    const child = i === 0 ? item : hosts[i - 1]!
+    const [x, y, z] = child.position
+    const c = Math.cos(pose.yaw)
+    const s = Math.sin(pose.yaw)
+    pose.x += c * x + s * z
+    pose.y += y
+    pose.z += c * z - s * x
+    pose.yaw += child.rotation?.[1] ?? 0
   }
-  if (parent?.type === 'ceiling') {
-    const levelId = parent.parentId ?? ''
-    return { x: px, y: (parent.height ?? storeyHeight(levelId)) + py, z: pz, yaw, levelId }
-  }
-  if (parent?.type === 'item') {
-    const host = itemLevelPose(nodes, parent, storeyHeight)
-    if (!host) return null
-    const [c, s] = [Math.cos(host.yaw), Math.sin(host.yaw)]
-    return {
-      x: host.x + c * px + s * pz,
-      y: host.y + py,
-      z: host.z - s * px + c * pz,
-      yaw: host.yaw + yaw,
-      levelId: host.levelId,
-    }
-  }
-  return null
+  return pose
 }
 
 /** A hosted item's box: its footprint squared (any turn), its height from where it rests. */

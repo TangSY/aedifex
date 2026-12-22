@@ -1,6 +1,21 @@
 import { type AnyNode, getScaledDimensions, type ItemNode } from '../schema'
 import { itemNodePlanAabb, type PlanAabb } from './door-clearance'
 
+export function itemHostChain(node: AnyNode, resolve: (id: string) => AnyNode | undefined) {
+  const hosts: ItemNode[] = []
+  let parent = node.parentId ? resolve(node.parentId) : undefined
+  if (parent?.type === 'item') {
+    const seen = new Set<string>([node.id])
+    while (parent?.type === 'item') {
+      if (seen.has(parent.id)) return null
+      seen.add(parent.id)
+      hosts.push(parent)
+      parent = parent.parentId ? resolve(parent.parentId) : undefined
+    }
+  }
+  return { hosts, parent }
+}
+
 /**
  * Where an item stands in its level's frame when it is hosted by another item (a lamp on a
  * nightstand): its position is local to the host, so the plan checks read it through the host
@@ -13,11 +28,9 @@ export function itemLevelPose(
 ): { position: [number, number, number]; yawDeg: number } | null {
   let [x, y, z] = node.position
   let yaw = node.rotation[1]
-  let parent = node.parentId ? byId.get(node.parentId) : undefined
-  while (parent && parent.type !== 'level') {
-    // A wall's child is wall-local: not this frame. A ceiling's or slab's child is already in plan metres.
-    if (parent.type === 'wall') return null
-    if (parent.type !== 'item') break
+  const chain = itemHostChain(node, (id) => byId.get(id))
+  if (!chain || chain.parent?.type === 'wall') return null
+  for (const parent of chain.hosts) {
     const turn = parent.rotation[1]
     const [px, py, pz] = parent.position
     const [rx, rz] = [
@@ -28,7 +41,6 @@ export function itemLevelPose(
     y = py + y
     z = pz + rz
     yaw += turn
-    parent = parent.parentId ? byId.get(parent.parentId) : undefined
   }
   return { position: [x, y, z], yawDeg: yaw }
 }
@@ -63,11 +75,6 @@ export function itemLevelHeightRange(
 
 /** Every item above this one in its host chain: a thing and what it rests on are stacked by design, not colliding. */
 export function itemHosts(node: AnyNode, byId: Map<string, AnyNode>): Set<string> {
-  const hosts = new Set<string>()
-  let parent = node.parentId ? byId.get(node.parentId) : undefined
-  while (parent?.type === 'item') {
-    hosts.add(parent.id)
-    parent = parent.parentId ? byId.get(parent.parentId) : undefined
-  }
-  return hosts
+  const chain = itemHostChain(node, (id) => byId.get(id))
+  return new Set(chain?.hosts.map((host) => host.id))
 }

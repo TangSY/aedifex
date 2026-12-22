@@ -1,24 +1,16 @@
 import type { AnyNode, AnyNodeId } from '../schema'
 
 export function resolveLevelId(node: AnyNode, nodes: Record<string, AnyNode>): string {
-  // If the node itself is a level
   if (node.type === 'level') return node.id
-
-  // Walk up parent chain to find level
-  // This assumes you track parentId or can derive it
-  let current: AnyNode | undefined = node
-
-  while (current) {
+  let current = node.parentId ? nodes[node.parentId] : undefined
+  if (current?.type === 'level') return current.id
+  const seen = new Set<string>([node.id])
+  while (current && !seen.has(current.id)) {
     if (current.type === 'level') return current.id
-    // Find parent (you might need to add parentId to your schema or derive it)
-    if (current.parentId) {
-      current = nodes[current.parentId]
-    } else {
-      current = undefined
-    }
+    seen.add(current.id)
+    current = current.parentId ? nodes[current.parentId] : undefined
   }
-
-  return 'default' // fallback for orphaned items
+  return 'default'
 }
 
 function findAncestorId({
