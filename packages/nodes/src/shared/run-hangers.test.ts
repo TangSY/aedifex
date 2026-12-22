@@ -367,3 +367,47 @@ test('unsupported slots remain available for editing', () => {
     PipeSegmentNode.safeParse({ ...pipe, hangerOverrides: { '0:0': { fraction: 2 } } }).success,
   ).toBe(false)
 })
+
+test('tiny saved spacing uses the inspector minimum without changing the duct', () => {
+  const { level, pipe } = fixture()
+  const duct = DuctSegmentNode.parse({
+    parentId: level.id,
+    path: pipe.path,
+    autoHangers: true,
+    hangerSpacing: Number.MIN_VALUE,
+  })
+  const slots = planRunHangerSlots(duct, {})
+  expect(slots).toHaveLength(60)
+  expect(slots[0]?.center.x).toBeCloseTo(0.025)
+  expect(slots.at(-1)?.center.x).toBeCloseTo(2.975)
+  expect(duct.hangerSpacing).toBe(Number.MIN_VALUE)
+})
+
+test('a long leg cannot starve a short final leg or renumber it past a zero-length step', () => {
+  const { pipe } = fixture()
+  const slots = planRunHangerSlots(
+    {
+      ...pipe,
+      path: [
+        [0, 1, 0],
+        [1000, 1, 0],
+        [1000, 1, 0],
+        [1000, 1, 0.25],
+      ],
+      hangerOverrides: { '2:0': { skipped: true, fraction: 0.7 } },
+    },
+    {},
+  )
+  expect(slots).toHaveLength(500)
+  expect(slots.at(-1)).toMatchObject({ id: '2:0', skipped: true, fraction: 0.7 })
+})
+
+test.each([187, 500, 501, 1200])('shares the budget across %i pipe segments', (count) => {
+  const { pipe } = fixture()
+  const path: PipeSegmentNode['path'] = Array.from({ length: count + 1 }, (_, i) => [i, i % 2, 0])
+  const slots = planRunHangerSlots({ ...pipe, path, hangerSpacing: 0.2 }, {})
+  expect(slots).toHaveLength(500)
+  expect(new Set(slots.map((s) => s.segmentIndex)).size).toBe(Math.min(500, count))
+  expect(slots[0]?.segmentIndex).toBe(0)
+  expect(slots.at(-1)?.segmentIndex).toBe(count - 1)
+})

@@ -37,7 +37,9 @@ export function hangerSceneNodes(ctx?: GeometryContext): Record<AnyNodeId, AnyNo
   if (ctx?.sceneNodes) return ctx.sceneNodes
   const nodes: Record<AnyNodeId, AnyNode> = {}
   let root = ctx?.parent
-  while (root?.parentId) {
+  const ancestors = new Set<string>()
+  while (root?.parentId && !ancestors.has(root.id)) {
+    ancestors.add(root.id)
     const parent = ctx?.resolve(root.parentId as AnyNodeId)
     if (!parent || parent.id === root.id) break
     root = parent
@@ -65,6 +67,46 @@ export type RunHangerSlot = {
   hanger: RunHanger | null
 }
 
+const MAX_RUN_SLOTS = 500
+
+function segmentAllocations(path: SupportedRun['path'], spacing: number) {
+  const segments: { index: number; count: number }[] = []
+  const cursor = new Vector3()
+  const step = new Vector3()
+  let total = 0
+  for (let index = 0; index + 1 < path.length; index++) {
+    const length = cursor.set(...path[index]!).distanceTo(step.set(...path[index + 1]!))
+    if (!Number.isFinite(length)) return []
+    if (length < 0.05) continue
+    const count = Math.ceil(length / spacing)
+    segments.push({ index, count })
+    total += count
+  }
+  if (total <= MAX_RUN_SLOTS) return segments
+
+  // Sample the two ends explicitly when even one slot per bend would exceed the limit.
+  if (segments.length > MAX_RUN_SLOTS) {
+    const stride = (segments.length - 1) / (MAX_RUN_SLOTS - 1)
+    return Array.from({ length: MAX_RUN_SLOTS }, (_, i) => ({
+      index: segments[Math.round(i * stride)]!.index,
+      count: 1,
+    }))
+  }
+
+  // Every usable segment keeps one slot. Round cumulative shares to avoid losing the tail.
+  const extras = MAX_RUN_SLOTS - segments.length
+  const weight = total - segments.length
+  let cumulative = 0
+  let allocated = 0
+  for (const segment of segments) {
+    cumulative += segment.count - 1
+    const target = Math.round((cumulative / weight) * extras)
+    segment.count = 1 + target - allocated
+    allocated = target
+  }
+  return segments
+}
+
 export function planRunHangerSlots(
   run: SupportedRun,
   nodes: Record<AnyNodeId, AnyNode>,
@@ -73,6 +115,8 @@ export function planRunHangerSlots(
   const spacing = run.hangerSpacing ?? 1.5
   const reach = run.hangerMaxReach ?? 2
   if (!(Number.isFinite(spacing) && spacing > 0 && Number.isFinite(reach) && reach > 0)) return []
+  const segments = segmentAllocations(run.path, Math.max(0.05, spacing))
+  if (!segments.length) return []
   const hosts = Object.values(nodes).filter(
     (n) => n.parentId === run.parentId && (n.type === 'wall' || n.type === 'ceiling'),
   )
@@ -81,15 +125,12 @@ export function planRunHangerSlots(
     { base: number; profile: ReturnType<typeof wallTopStationProfile> }
   >()
   const result: RunHangerSlot[] = []
-  for (let i = 1; i < run.path.length; i++) {
-    const start = new Vector3(...run.path[i - 1]!)
-    const delta = new Vector3(...run.path[i]!).sub(start)
-    const length = delta.length()
-    if (length < 0.05) continue
+  for (const { index, count } of segments) {
+    const start = new Vector3(...run.path[index]!)
+    const delta = new Vector3(...run.path[index + 1]!).sub(start)
     const direction = delta.clone().normalize()
-    const count = Math.max(1, Math.ceil(length / spacing))
     for (let j = 0; j < count; j++) {
-      const id = `${i - 1}:${j}`
+      const id = `${index}:${j}`
       const override = run.hangerOverrides?.[id]
       const fraction = override?.fraction ?? (j + 0.5) / count
       const center = start.clone().addScaledVector(delta, fraction)
@@ -154,7 +195,7 @@ export function planRunHangerSlots(
       }
       result.push({
         id,
-        segmentIndex: i - 1,
+        segmentIndex: index,
         fraction,
         center,
         skipped: !!override?.skipped,
