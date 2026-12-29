@@ -91,7 +91,7 @@
     "@types/react-dom": "19.3.0",
     "@types/three": "^0.187",
     "@typescript/typescript6": "6.0.2",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "typescript": "7.0.2"
   },
   "repository": {
