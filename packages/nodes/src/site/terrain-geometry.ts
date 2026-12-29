@@ -232,11 +232,13 @@ export function terrainBlockBase(field: TerrainField): number {
   return Math.min(minH * field.step, HORIZON_PLANE_Y) - SKIRT_DROP
 }
 
+const MAX_SKIRT_SAMPLES = 65_536
+
 /**
  * The lot's property line as the skirt walks it: counter-clockwise in x, z (the
  * field perimeter's own direction, so one winding and one normal formula serve
- * both), a point at least every half grid cell so the top edge follows the
- * ground between samples. Empty when the polygon is not a ring.
+ * both). Sample every half grid cell while the point budget allows.
+ * Always retain the original corners. Empty when the polygon is not a ring.
  */
 export function skirtRing(
   field: TerrainField,
@@ -245,18 +247,23 @@ export function skirtRing(
   const points = polygon.filter(([x, z]) => Number.isFinite(x) && Number.isFinite(z))
   if (points.length < 3 || field.cols < 2 || field.rows < 2) return new Float32Array(0)
   let area = 0
+  let perimeter = 0
   for (let i = 0; i < points.length; i++) {
     const [x0, z0] = points[i] as readonly [number, number]
     const [x1, z1] = points[(i + 1) % points.length] as readonly [number, number]
     area += x0 * z1 - x1 * z0
+    perimeter += Math.hypot(x1 - x0, z1 - z0)
   }
   const ordered = area > 0 ? points : [...points].reverse()
-  const step = field.spacing / 2
+  // Reserve every corner before distributing subdivisions by length. Rounding
+  // each edge up can then cost at most one reserved sample per edge.
+  const extra = MAX_SKIRT_SAMPLES - points.length
+  const step = extra > 0 ? Math.max(field.spacing / 2, perimeter / extra) : Infinity
   const out: number[] = []
   for (let i = 0; i < ordered.length; i++) {
     const [ax, az] = ordered[i] as readonly [number, number]
     const [bx, bz] = ordered[(i + 1) % ordered.length] as readonly [number, number]
-    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / step))
+    const n = step > 0 ? Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / step)) : 1
     for (let k = 0; k < n; k++) out.push(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n)
   }
   return Float32Array.from(out)
