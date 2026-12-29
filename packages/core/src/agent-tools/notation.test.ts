@@ -53,6 +53,8 @@ describe('roofPitch', () => {
     expect(twelfths.parse(8)).toBe(8)
     expect(twelfths.parse('8')).toBe(8)
     expect(twelfths.parse('8e0')).toBe(8)
+    expect(twelfths.parse(' .8e+1 ')).toBe(8)
+    expect(twelfths.parse('8.')).toBe(8)
     expect(twelfths.parse('８')).toBe(8)
   })
 
@@ -65,6 +67,8 @@ describe('roofPitch', () => {
       '6 in 12',
       '6in12',
       '6-in-12',
+      '6. - in - 12. pitch',
+      '.5 on 1',
       '6 on 12',
       '6:12 pitch',
       '3:6',

@@ -65,7 +65,8 @@ function boundsNote(
 /** A number read from text, in the field's unit, or why it could not be read. */
 type Reading = number | { error: string }
 
-const BARE_NUMBER = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i
+const DECIMAL = String.raw`(?:\d+(?:\.\d*)?|\.\d+)`
+const BARE_NUMBER = new RegExp(String.raw`^\s*[+-]?${DECIMAL}(?:e[+-]?\d+)?\s*$`, 'i')
 
 /** A conversion's float noise dropped: "6" read as inches is 6, not 5.999999999999999. */
 const clean = (value: number) => Number(value.toPrecision(12))
@@ -165,8 +166,10 @@ export function measurement(kind: Kind, unit: string, opts: MeasurementOptions =
 export type PitchUnit = 'deg' | 'twelfths'
 
 /** Rise over run, as a pitch is said: "6:12", "6/12", "6 in 12", "6-in-12", "6 on 12", "6:12 pitch". */
-const RISE_OVER_RUN =
-  /^\s*\+?(\d+\.?\d*|\.\d+)\s*(?::|\/|-?\s*(?:in|on)\s*-?)\s*(\d+\.?\d*|\.\d+)(\s*pitch)?\s*$/i
+const RISE_OVER_RUN = new RegExp(
+  String.raw`^\s*\+?(${DECIMAL})\s*(?:[:/]|(?:-\s*)?(?:in|on)(?:\s*-)?)\s*(${DECIMAL})(\s*pitch)?\s*$`,
+  'i',
+)
 
 /**
  * Angles a pitch is never given in: the marks of minutes and seconds (' " ′ ″) are a builder's

@@ -79,6 +79,7 @@ export function createAedifexMcpServer(opts: CreateAedifexMcpServerOptions): Mcp
   const server = new McpServer(
     { name: opts.name ?? 'pascal-mcp', version: opts.version ?? version },
     {
+      maxToolInputElements: 350_000,
       instructions: `Aedifex builds and edits 3D buildings; the agent guide is the resource aedifex://agent-guide.${opts.instructions ? `\n${opts.instructions}` : ''}`,
     },
   )
