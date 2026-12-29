@@ -65,6 +65,14 @@ describe('command parsing', () => {
     })
   })
 
+  test('keeps terminal errors on one line and preserves the original JSON value', async () => {
+    const command = 'east\nwing\tA\u202eB\u2028C'
+    const human = await runCli(command)
+    expect(human.stderr).toBe('Error: Unknown command: east wing A B C\n')
+    const json = await runCli(command, '--json')
+    expect(JSON.parse(json.stderr).details.command).toBe(command)
+  })
+
   test('reports unknown options as command errors', async () => {
     const result = await runCli('project', 'list', '--unknown', '--json')
 

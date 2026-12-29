@@ -65,7 +65,12 @@ await bundleMcpServer({
 await assertFile(path.join(standaloneAppDirectory, 'server.js'))
 await rm(outputDirectory, { recursive: true, force: true })
 await mkdir(path.dirname(outputDirectory), { recursive: true })
-await cp(standaloneDirectory, outputDirectory, { recursive: true, dereference: false })
+await cp(standaloneDirectory, outputDirectory, {
+  recursive: true,
+  dereference: false,
+  // Next may trace the build machine's environment files into the standalone tree.
+  filter: (source) => !/^\.env(?:\.|$)/i.test(path.basename(source)),
+})
 
 await cp(path.join(appDirectory, 'public'), path.join(outputDirectory, 'apps/editor/public'), {
   recursive: true,

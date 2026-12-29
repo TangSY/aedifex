@@ -157,8 +157,8 @@ async function runStart(args: string[], shouldOpen: boolean): Promise<void> {
     { ...result.state, mcp: result.mcp, alreadyRunning: result.alreadyRunning },
     [
       result.alreadyRunning
-        ? `Aedifex is already running at ${result.state.url}`
-        : `Aedifex is ready at ${result.state.url}`,
+        ? `Aedifex is already running at ${terminalLine(result.state.url)}`
+        : `Aedifex is ready at ${terminalLine(result.state.url)}`,
       `MCP is ready on port ${result.mcp.port}`,
       `Projects stay in ${paths.data}`,
       '',
@@ -254,7 +254,7 @@ async function runStop(args: string[]): Promise<void> {
 async function runRestart(args: string[]): Promise<void> {
   const json = booleanOption(args, 'json')
   const result = await restartEditor(paths)
-  output(json, result.state, `Aedifex restarted at ${result.state.url}`)
+  output(json, result.state, `Aedifex restarted at ${terminalLine(result.state.url)}`)
 }
 
 async function runStatus(args: string[]): Promise<void> {
@@ -265,13 +265,13 @@ async function runStatus(args: string[]): Promise<void> {
     { ...status, mcp },
     status.healthy
       ? [
-          `Aedifex ${status.state?.version} is running at ${status.state?.url}`,
+          `Aedifex ${terminalLine(status.state?.version ?? '')} is running at ${terminalLine(status.state?.url ?? '')}`,
           mcp.healthy ? `MCP is ready on port ${mcp.state?.port}` : 'MCP is stopped.',
         ].join('\n')
       : status.running
         ? 'Aedifex has a running but unhealthy process.'
         : status.installed
-          ? `Aedifex ${status.runtime?.version} is installed and stopped.`
+          ? `Aedifex ${terminalLine(status.runtime?.version ?? '')} is installed and stopped.`
           : 'The local Aedifex runtime is not installed yet.',
   )
   if (status.running && !status.healthy) process.exitCode = 1
@@ -290,7 +290,7 @@ async function runOpen(args: string[]): Promise<void> {
   if (positionals[0]) return runProjectOpen(args, false)
   const status = await ensureRunningEditor(values.runtime)
   openBrowser(status.state.url)
-  output(values.json, { url: status.state.url }, status.state.url)
+  output(values.json, { url: status.state.url }, terminalLine(status.state.url))
 }
 
 async function runLogs(args: string[]): Promise<void> {
@@ -319,7 +319,7 @@ async function runDoctorCommand(args: string[]): Promise<void> {
     checks
       .map(
         (check) =>
-          `${check.status === 'pass' ? '✓' : check.status === 'warn' ? '!' : '✗'} ${check.message}`,
+          `${check.status === 'pass' ? '✓' : check.status === 'warn' ? '!' : '✗'} ${terminalLine(check.message)}`,
       )
       .join('\n'),
   )
@@ -335,7 +335,7 @@ async function runInfo(args: string[]): Promise<void> {
     [
       `CLI: ${version}`,
       `Node: ${info.cli.node}`,
-      `Home: ${paths.root}`,
+      `Home: ${terminalLine(paths.root)}`,
       `Web runtime: ${info.editor.runtime?.version ?? 'not installed'}`,
       `Editor: ${info.editor.healthy ? info.editor.state?.url : 'stopped'}`,
       `MCP: ${info.mcp.healthy ? `ready on port ${info.mcp.state?.port}` : 'stopped'}`,
@@ -396,7 +396,7 @@ async function runProject(args: string[]): Promise<void> {
         ? projects
             .map(
               (project) =>
-                `${project.id}\t${project.name}\t${new Date(project.updatedAt).toLocaleString()}`,
+                `${terminalLine(project.id)}\t${terminalLine(project.name)}\t${new Date(project.updatedAt).toLocaleString()}`,
             )
             .join('\n')
         : 'No projects yet.',
@@ -437,7 +437,7 @@ async function runProjectOpen(args: string[], latestWhenMissing: boolean): Promi
   const project = resolveLocalProject(projects, positionals[0])
   const url = projectUrl(status.state, project)
   openBrowser(url)
-  output(values.json, { project, url }, `${project.name}\n${url}`)
+  output(values.json, { project, url }, `${terminalLine(project.name)}\n${terminalLine(url)}`)
 }
 
 async function runMcp(args: string[]): Promise<void> {
@@ -602,6 +602,10 @@ function parseIntegerOption(value: string | undefined, name: string): number | u
   return parsed
 }
 
+function terminalLine(value: string): string {
+  return value.replace(/[\p{Cc}\p{Bidi_Control}\u2028\u2029]/gu, ' ')
+}
+
 function output(json: boolean | undefined, value: unknown, human: string): void {
   print(json ? JSON.stringify(value, null, 2) : human)
 }
@@ -693,7 +697,7 @@ main().catch((error) => {
       `${JSON.stringify({ error: cliError.code, message: cliError.message, details: cliError.details })}\n`,
     )
   } else {
-    process.stderr.write(`Error: ${cliError.message}\n`)
+    process.stderr.write(`Error: ${terminalLine(cliError.message)}\n`)
   }
   process.exitCode = cliError.exitCode
 })
