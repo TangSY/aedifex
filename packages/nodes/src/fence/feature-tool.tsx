@@ -12,6 +12,7 @@ import {
   fenceFeaturePlacementIssue,
   fenceWithFeatures,
   type GridEvent,
+  generateId,
   useLiveNodeOverrides,
 } from '@aedifex/core'
 import {
@@ -28,7 +29,7 @@ export default function FenceFeatureTool({ kind }: { kind: 'gate' | 'opening' })
   useEffect(() => {
     let previewId: FenceNode['id'] | undefined
     let finished = false
-    const featureId = crypto.randomUUID()
+    const featureId = generateId('preview')
     const clear = () => {
       if (!previewId) return
       useLiveNodeOverrides.getState().clearFields(previewId, ['features'])

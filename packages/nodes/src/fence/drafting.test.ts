@@ -17,6 +17,7 @@ import { useEditor } from '@aedifex/editor'
 import { useViewer } from '@aedifex/viewer'
 import { z } from 'zod'
 import { createFenceOnCurrentLevel, getFenceDrawingSurface, snapFenceDraftPoint } from './drafting'
+import { beginFenceFeaturePlacement } from './features'
 
 const LEVEL_ID = 'level_test' as AnyNodeId
 
@@ -119,7 +120,7 @@ describe('createFenceOnCurrentLevel', () => {
 // Actual public ToolManager supplies the private registry context and mounts
 // FenceTool's curved branch. No private handler extraction, business mocks or
 // cross-package source import. This does not prove native focus or editing.
-test('focus completion: ready spline fence ignores fields and commits outside Enter', async () => {
+async function runFenceTool(scenario: 'curve' | 'features') {
   const core = await import('@aedifex/core')
   const editor = await import('@aedifex/editor')
   const viewer = await import('@aedifex/viewer')
@@ -263,6 +264,34 @@ test('focus completion: ready spline fence ignores fields and commits outside En
           },
         }),
       )
+    if (scenario === 'features') {
+      const fence = core.FenceNode.parse({ parentId: level, start: [0, 0], end: [4, 0] })
+      await act(async () => {
+        core.useScene.getState().createNode(fence, level)
+      })
+      const descriptor = Object.getOwnPropertyDescriptor(crypto, 'randomUUID')
+      try {
+        Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: undefined })
+        for (const kind of ['gate', 'opening'] as const) {
+          await act(async () => beginFenceFeaturePlacement(kind))
+          await settle()
+          await act(async () => {
+            core.emitter.emit('grid:move', { localPosition: [2, 0, 0] } as GridEvent)
+          })
+          const preview = () => core.useLiveNodeOverrides.getState().get(fence.id)?.features
+          expect(preview()).toMatchObject([{ kind, center: 2 }])
+          await act(async () => {
+            core.emitter.emit('tool:cancel')
+          })
+          expect(preview()).toBeUndefined()
+          expect(core.useScene.getState().nodes[fence.id]).toEqual(fence)
+        }
+      } finally {
+        if (descriptor) Object.defineProperty(crypto, 'randomUUID', descriptor)
+        else Reflect.deleteProperty(crypto, 'randomUUID')
+      }
+      return
+    }
     const empty = snapshot()
     const endpoints = [
       [0, 0],
@@ -357,7 +386,19 @@ test('focus completion: ready spline fence ignores fields and commits outside En
       else Reflect.deleteProperty(globalThis, key)
     })
   }
-}, 15_000)
+}
+
+test(
+  'focus completion: ready spline fence ignores fields and commits outside Enter',
+  () => runFenceTool('curve'),
+  15_000,
+)
+
+test(
+  'gate and passage previews work without a secure context and cancel cleanly',
+  () => runFenceTool('features'),
+  15_000,
+)
 
 test('railing snaps use inset edges and corners on the active floor at the deck top', () => {
   const kind = 'test:railing-platform'
