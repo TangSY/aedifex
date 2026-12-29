@@ -8,6 +8,7 @@ import type {
   RoofSegmentNode,
 } from '@aedifex/core'
 import { getRoofShapeEaveOverhang } from '@aedifex/core'
+import { rainwaterStrapLayout } from '../shared/rainwater-straps'
 import { computeGutterMitres, type GutterWithSegment } from './corner-mitre'
 import { EAVE_TUCK_INWARD } from './eave-snap'
 import { outletDims, outletShapeForProfile, profileFloorMidZ } from './profile-geometry'
@@ -219,12 +220,14 @@ export function buildGutterFloorplan(
   // Hanger straps — short ticks across the trough at the real hanger
   // spacing, so the strip reads as a gutter rather than a thin wall.
   if (node.hangerStyle === 'strap') {
-    const spacing = Math.max(node.hangerSpacing, 0.2)
     const inset = width * 0.15
     // Span the (possibly retracted) run between the two end corners.
     const mid = (backLeftX + backRightX) / 2
-    const runLen = backRightX - backLeftX
-    const count = Math.max(1, Math.floor(runLen / spacing))
+    const { count, stride: spacing } = rainwaterStrapLayout({
+      length: backRightX - backLeftX,
+      spacing: node.hangerSpacing ?? 0.6,
+      alignment: 'centered',
+    })
     const span = count * spacing
     for (let i = 0; i < count; i++) {
       const x = mid - span / 2 + spacing / 2 + i * spacing

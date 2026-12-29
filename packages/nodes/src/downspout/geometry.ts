@@ -8,6 +8,7 @@ import {
   applySphereWorldUvs,
   copyUvToSecondaryChannel,
 } from '../shared/primitive-uv'
+import { rainwaterStrapLayout } from '../shared/rainwater-straps'
 import {
   computeDownspoutPath,
   type DownspoutPath,
@@ -222,9 +223,11 @@ function buildStraps(
   const runLen = top - bottom
   if (runLen < STRAP_END_MARGIN * 2 + 0.05) return []
 
-  const usable = runLen - STRAP_END_MARGIN * 2
-  const count = Math.max(1, Math.floor(usable / Math.max(0.2, spacing)) + 1)
-  const stride = count > 1 ? usable / (count - 1) : 0
+  const { count, stride } = rainwaterStrapLayout({
+    length: runLen - STRAP_END_MARGIN * 2,
+    spacing,
+    alignment: 'ends',
+  })
   const w = 2 * dims.halfX + 2 * STRAP_OVERHANG
   const d = 2 * dims.halfZ + 2 * STRAP_OVERHANG
 

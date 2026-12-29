@@ -7,6 +7,7 @@ import {
   applyPlanarWorldUvs,
   copyUvToSecondaryChannel,
 } from '../shared/primitive-uv'
+import { rainwaterStrapLayout } from '../shared/rainwater-straps'
 import { type GutterMitres, NO_MITRES } from './corner-mitre'
 import {
   OUTLET_STUB_LENGTH,
@@ -575,7 +576,6 @@ function buildHangers(
   capRightLen: number,
   mitres: GutterMitres,
 ): THREE.BufferGeometry[] {
-  const spacing = Math.max(0.2, node.hangerSpacing ?? 0.6)
   const profile = node.profile ?? 'k-style'
   const rimWidth = profileRimWidth(profile, size)
   const strapDepth = rimWidth + HANGER_OVERHANG * 2
@@ -596,11 +596,11 @@ function buildHangers(
   const usable = rightBound - leftBound
   if (usable <= 0) return []
 
-  // Span the usable run with straps at `spacing` between centers, plus
-  // one at each end. Symmetric layout for any length, including very
-  // short gutters where two straps land at the bounds.
-  const count = Math.max(1, Math.floor(usable / spacing) + 1)
-  const stride = count > 1 ? usable / (count - 1) : 0
+  const { count, stride } = rainwaterStrapLayout({
+    length: usable,
+    spacing: node.hangerSpacing ?? 0.6,
+    alignment: 'ends',
+  })
 
   const pieces: THREE.BufferGeometry[] = []
   for (let i = 0; i < count; i++) {
