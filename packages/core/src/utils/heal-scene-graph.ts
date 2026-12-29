@@ -70,7 +70,6 @@ function isWallLike(node: unknown): node is { start: [number, number]; end: [num
  */
 export function healSceneNodes(input: Record<string, unknown>): HealSceneResult {
   const droppedWallIds: string[] = []
-  const repairedChildLinkNodeIds: string[] = []
   let repairedCoordinates = 0
 
   // Pass 1: drop childless zero-length walls. (Only childless ones — a wall
@@ -147,9 +146,7 @@ export function healSceneNodes(input: Record<string, unknown>): HealSceneResult 
 
   // Pass 3: repair null parent links (`repairClaimedParentLinks`), then the hosts' reverse links.
   const { nodes: parented, repairedParentLinkNodeIds } = repairClaimedParentLinks(cleanedNodes)
-  const { nodes, repairedChildLinkNodeIds: relinked } = repairHostChildLinks(parented)
-  for (const id of relinked)
-    if (!repairedChildLinkNodeIds.includes(id)) repairedChildLinkNodeIds.push(id)
+  const { nodes, repairedChildLinkNodeIds } = repairHostChildLinks(parented)
 
   return {
     nodes,
@@ -160,6 +157,13 @@ export function healSceneNodes(input: Record<string, unknown>): HealSceneResult 
     repairedParentLinkNodeIds,
     repairedChildLinkNodeIds,
   }
+}
+
+function childReferenceId(child: unknown): string | null {
+  if (typeof child === 'string') return child
+  if (!child || typeof child !== 'object') return null
+  const id = (child as { id?: unknown }).id
+  return typeof id === 'string' ? id : null
 }
 
 /**
@@ -175,33 +179,57 @@ export function repairHostChildLinks(input: Record<string, unknown>): {
   repairedChildLinkNodeIds: string[]
 } {
   const nodes = { ...input }
-  const repairedChildLinkNodeIds: string[] = []
-  for (const [id, node] of Object.entries(nodes)) {
+  const entries = Object.entries(input)
+  const rebuilt = new Map<string, unknown[]>()
+  for (const [id, node] of entries) {
     const level = node as { type?: unknown; children?: unknown } | null
     if (level?.type !== 'level' || Array.isArray(level.children)) continue
-    nodes[id] = {
-      ...level,
-      children: Object.entries(nodes)
-        .filter(([, child]) => (child as { parentId?: unknown })?.parentId === id)
-        .map(([childId]) => childId),
-    }
-    repairedChildLinkNodeIds.push(id)
+    const children: string[] = []
+    rebuilt.set(id, children)
+    nodes[id] = { ...level, children }
   }
-  for (const [id, node] of Object.entries(nodes).sort(([a], [b]) => a.localeCompare(b))) {
+
+  // Read each existing list once, even when thousands of items share one level.
+  const listed = new Map<string, Set<string>>()
+  const missing: [string, string][] = []
+  for (const [id, node] of entries) {
     const parentId = (node as { parentId?: unknown })?.parentId
-    if (typeof parentId !== 'string' || parentId === id) continue
-    const parent = nodes[parentId] as { type?: string; children?: unknown } | undefined
-    if (!parent || !(hostKinds.has(parent.type ?? '') || Array.isArray(parent.children))) continue
-    const children = Array.isArray(parent.children) ? parent.children : []
-    if (
-      children.some(
-        (child) => child === id || (child && typeof child === 'object' && child.id === id),
-      )
-    )
+    if (typeof parentId !== 'string') continue
+    const legacy = rebuilt.get(parentId)
+    if (legacy) {
+      legacy.push(id)
       continue
-    nodes[parentId] = { ...parent, children: [...children, id] }
-    if (!repairedChildLinkNodeIds.includes(parentId)) repairedChildLinkNodeIds.push(parentId)
+    }
+    if (parentId === id) continue
+    const parent = input[parentId] as { type?: string; children?: unknown } | undefined
+    if (!parent || !(hostKinds.has(parent.type ?? '') || Array.isArray(parent.children))) continue
+    let ids = listed.get(parentId)
+    if (!ids) {
+      ids = new Set<string>()
+      if (Array.isArray(parent.children)) {
+        for (const child of parent.children) {
+          const childId = childReferenceId(child)
+          if (childId !== null) ids.add(childId)
+        }
+      }
+      listed.set(parentId, ids)
+    }
+    if (!ids.has(id)) missing.push([id, parentId])
   }
+
+  // Sort only the new links. Preserve the saved order and copy each changed list once.
+  missing.sort(([a], [b]) => a.localeCompare(b))
+  for (const [id, parentId] of missing) {
+    let children = rebuilt.get(parentId)
+    if (!children) {
+      const parent = input[parentId] as { children?: unknown }
+      children = Array.isArray(parent.children) ? [...parent.children] : []
+      rebuilt.set(parentId, children)
+      nodes[parentId] = { ...parent, children }
+    }
+    children.push(id)
+  }
+  const repairedChildLinkNodeIds = [...rebuilt.keys()]
   return { nodes, repairedChildLinkNodeIds }
 }
 
@@ -223,12 +251,7 @@ export function repairClaimedParentLinks(input: Record<string, unknown>): {
     const children = (node as { children?: unknown })?.children
     if (!Array.isArray(children)) continue
     for (const child of children) {
-      const childId =
-        typeof child === 'string'
-          ? child
-          : child && typeof child === 'object' && typeof (child as { id?: unknown }).id === 'string'
-            ? (child as { id: string }).id
-            : null
+      const childId = childReferenceId(child)
       if (!(childId && childId in nodes)) continue
       const claimants = claimantsByChildId.get(childId) ?? []
       claimants.push(id)

@@ -214,3 +214,53 @@ describe('healSceneNodes', () => {
     expect(loaded.nodes).toEqual(healed.nodes)
   })
 })
+
+test('reverse links keep legacy scene order and append missing links by id without mutating hosts', () => {
+  const site = Object.freeze({ type: 'site', children: Object.freeze([{ id: 'b' }]) })
+  const wall = Object.freeze({ type: 'wall', children: Object.freeze(['door_z']) })
+  const input = {
+    item_z: { parentId: 'level_b' },
+    door_z: { parentId: 'wall' },
+    level_b: { type: 'level' },
+    level_a: { type: 'level' },
+    item_a: { parentId: 'level_b' },
+    site,
+    wall,
+    b: { parentId: 'site' },
+    door_y: { parentId: 'wall' },
+    door_a: { parentId: 'wall' },
+    c: { parentId: 'site' },
+  }
+  const result = repairHostChildLinks(input)
+  expect(result.nodes.level_b).toMatchObject({ children: ['item_z', 'item_a'] })
+  expect(result.nodes.level_a).toMatchObject({ children: [] })
+  expect(result.nodes.wall).toMatchObject({ children: ['door_z', 'door_a', 'door_y'] })
+  expect(result.nodes.site).toMatchObject({ children: [{ id: 'b' }, 'c'] })
+  expect(result.repairedChildLinkNodeIds).toEqual(['level_b', 'level_a', 'site', 'wall'])
+  expect(repairHostChildLinks(result.nodes).repairedChildLinkNodeIds).toEqual([])
+})
+
+test('a wide host and legacy levels do not rescan their children for each link', () => {
+  let idReads = 0
+  let parentReads = 0
+  const children = Array.from({ length: 512 }, (_, i) => ({
+    get id() {
+      idReads++
+      return String(i)
+    },
+  }))
+  const site = { type: 'site', children }
+  const input: Record<string, unknown> = { site }
+  for (let i = 0; i < 32; i++) input[`level_${i}`] = { type: 'level' }
+  for (let i = 0; i < children.length; i++) {
+    input[i] = {
+      get parentId() {
+        parentReads++
+        return 'site'
+      },
+    }
+  }
+  expect(repairHostChildLinks(input).nodes.site).toBe(site)
+  expect(idReads).toBeLessThanOrEqual(children.length * 2)
+  expect(parentReads).toBeLessThanOrEqual(children.length * 2)
+})
