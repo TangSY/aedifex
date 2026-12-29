@@ -48,7 +48,10 @@ export type StepValue =
 
 /** `*` — attribute re-declared as derived in a subtype. */
 export const DERIVED: typeof DERIVED_TOKEN = DERIVED_TOKEN
-export const enumValue = (value: string) => new StepEnum(value)
+export function enumValue(value: string | undefined) {
+  const valid = typeof value === 'string' && /^[A-Z][A-Z0-9_]*$/.test(value)
+  return new StepEnum(valid ? value : 'NOTDEFINED')
+}
 export const int = (value: number) => new StepInt(Math.round(value))
 export const typed = (type: string, value: StepValue) => new StepTyped(type, value)
 /** Pre-serialized attribute text, for large aggregates built in a tight loop. */
