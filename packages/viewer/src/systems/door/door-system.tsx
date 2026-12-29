@@ -1384,6 +1384,7 @@ const FOLDING_PANEL_NAME = 'door-fold-'
 // Sectional panels each ride the overhead curve independently (non-rigid as a
 // set), so each `<name><index>` group is posed on its own.
 const SECTIONAL_PANEL_NAME = 'door-sectional-'
+const MAX_ROLLUP_SLATS = 256
 const ROLLUP_CURTAIN_NAME = 'door-rollup-curtain'
 
 /**
@@ -2127,9 +2128,11 @@ function addGarageRollupDoor(
   },
 ) {
   const openAmount = clampDoorOperationState(operationState)
-  const slatHeight = Math.max(0.055, Math.min(0.11, leafHeight / 22))
+  // Base the pitch on the full curtain so partial opening never moves the remaining seams.
+  const nominalPitch = THREE.MathUtils.clamp(leafHeight / 22, 0.055, 0.11)
+  const slatHeight = Math.max(nominalPitch, leafHeight / MAX_ROLLUP_SLATS)
   const visibleHeight = leafHeight * (1 - openAmount)
-  const visibleSlatCount = Math.ceil(visibleHeight / slatHeight)
+  const visibleSlatCount = Math.min(Math.ceil(visibleHeight / slatHeight), MAX_ROLLUP_SLATS)
   const topY = leafCenterY + leafHeight / 2
   const drumMaxRadius = Math.max(0.12, Math.min(0.22, leafHeight * 0.075))
   const drumY = topY + drumMaxRadius * 0.12

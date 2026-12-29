@@ -57,3 +57,25 @@ describe('operation door open kinematics', () => {
     })
   }
 })
+
+test('tall roll-up curtains cover the full opening with a stable pitch', () => {
+  for (const operationState of [0, 0.5]) {
+    const node = DoorNode.parse({
+      id: 'door_tall',
+      doorType: 'garage-rollup',
+      height: 100,
+      operationState,
+    })
+    const mesh = buildDoorPreviewMesh(node)
+    const curtain = mesh.getObjectByName('door-rollup-curtain')!
+    // Exclude the backing panel and bottom bar.
+    const seams = curtain.children.slice(1, -1)
+    expect(seams.length).toBe(256 * (1 - operationState))
+    expect(seams.at(-1)!.position.y).toBeCloseTo(
+      (-(seams.length - 1) * (node.height - node.frameThickness)) / 256,
+    )
+    mesh.traverse((part) => {
+      if (part instanceof THREE.Mesh) part.geometry.dispose()
+    })
+  }
+})
