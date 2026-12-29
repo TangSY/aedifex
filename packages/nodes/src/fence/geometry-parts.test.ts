@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { FenceNode } from '@aedifex/core'
 import { generateFenceGeometry, generateFenceSlotGeometries } from './geometry-parts'
+import { fenceSegmentCount } from './piece-limits'
 
 const IN = 0.0254
 
@@ -351,6 +352,45 @@ describe('fence feature post heights', () => {
       expect(manual.posts.boundingBox!.max.y).toBeCloseTo(1.1)
       for (const slots of [matched, manual])
         for (const geometry of Object.values(slots)) geometry.dispose()
+    }
+  })
+})
+
+describe('bounded fence detail', () => {
+  test('each row shares the segment limit and ordinary runs keep their detail', () => {
+    expect(fenceSegmentCount(80, 10)).toBe(80)
+    expect(fenceSegmentCount(8000)).toBe(5000)
+    expect(fenceSegmentCount(8000, 500) * 500).toBe(100_000)
+  })
+
+  for (const guardInfill of ['boards', 'cable'] as const) {
+    test(`tall ${guardInfill} guards distribute the limited rows across the height`, () => {
+      const host = guardFence({ style: 'guard', guardInfill, height: 200, end: [0.35, 0] })
+      const slots = generateFenceSlotGeometries(host)
+      try {
+        expect(slots.infill.getAttribute('position').count).toBe(500 * 2 * 36)
+        slots.infill.computeBoundingBox()
+        expect(slots.infill.boundingBox!.min.y).toBeCloseTo(host.groundClearance)
+        expect(slots.infill.boundingBox!.max.y).toBeCloseTo(200 - 5 * IN)
+      } finally {
+        for (const geometry of Object.values(slots)) geometry.dispose()
+      }
+    })
+  }
+
+  test('long horizontal runs retain both end posts and the full rail', () => {
+    const host = fence({ style: 'horizontal', end: [2100, 0], showInfill: false, postCap: 'none' })
+    const slots = generateFenceSlotGeometries(host)
+    try {
+      expect(slots.posts.getAttribute('position').count).toBe(1001 * 36)
+      expect(slots.rail.getAttribute('position').count).toBe(5000 * 36)
+      for (const geometry of [slots.posts, slots.rail]) {
+        geometry.computeBoundingBox()
+        expect(geometry.boundingBox!.min.x).toBeLessThan(0.1)
+        expect(geometry.boundingBox!.max.x).toBeGreaterThan(2099.9)
+      }
+    } finally {
+      for (const geometry of Object.values(slots)) geometry.dispose()
     }
   })
 })

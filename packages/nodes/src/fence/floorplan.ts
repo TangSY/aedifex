@@ -14,6 +14,7 @@ import {
   sampleFenceCenterline,
 } from '@aedifex/core'
 import { buildFenceFeatureSymbol } from '../fence-feature/floorplan'
+import { fenceSegmentCount } from './piece-limits'
 import type { FenceNode } from './schema'
 
 /**
@@ -289,10 +290,12 @@ export function buildFenceFloorplan(
     features.length === 0
       ? [centerlinePoints]
       : visibleRanges.map(([start, end]) => {
-          const count = Math.max(
-            2,
-            Math.ceil(((end - start) * getFenceCenterlineLength(node)) / 0.2) + 1,
-          )
+          const count =
+            1 +
+            fenceSegmentCount(
+              Math.ceil(((end - start) * getFenceCenterlineLength(node)) / 0.2),
+              visibleRanges.length,
+            )
           return Array.from(
             { length: count },
             (_, index) =>
